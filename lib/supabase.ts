@@ -2,8 +2,8 @@ import { PRODUCTS, COLLECTIONS } from './products';
 import { createClient } from '@supabase/supabase-js';
 import { resolveProductPricing } from './pricing-utils';
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://tdttgbmoaskpmmkvjenq.supabase.co';
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRkdHRnYm1vYXNrcG1ta3ZqZW5xIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE3NDM4ODksImV4cCI6MjA4NzMxOTg4OX0.DXExFLSYSrtUf5636QmMvEwzNxoRCd88lVKTcHitzMM';
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);
 

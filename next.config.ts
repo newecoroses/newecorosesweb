@@ -43,11 +43,15 @@ const nextConfig: NextConfig = {
   // Optimize production builds
   poweredByHeader: false,
   reactStrictMode: false,
+  typescript: {
+    // Preserve strict TypeScript type checking during builds
+    ignoreBuildErrors: false,
+  },
   // Force Turbopack to resolve tailwindcss from THIS project's node_modules,
-  // not the parent C:\Users\FB0053AX\Downloads directory's package.json.
+  // using process.cwd() for safe cross-platform Node ESM compatibility (Linux/Vercel safe).
   turbopack: {
     resolveAlias: {
-      tailwindcss: path.resolve(__dirname, "node_modules/tailwindcss"),
+      tailwindcss: path.resolve(process.cwd(), "node_modules/tailwindcss"),
     },
   },
 };
