@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import confetti from 'canvas-confetti';
 import { fetchWhatsappSettings } from '@/lib/supabase';
+import { trackPurchase } from '@/lib/meta-pixel';
 
 const FALLBACK_PHONE = '919936911611';
 
@@ -76,6 +77,13 @@ function OrderConfirmationContent() {
         if (localMatch && Array.isArray(localMatch.items) && localMatch.items.length > 0) {
             setOrder(localMatch);
             setLoading(false);
+            // Deduplicated Purchase tracking (only fires if payment succeeded and not yet tracked)
+            trackPurchase({
+                orderNumber: localMatch.orderNumber || orderNumber,
+                value: localMatch.total || 0,
+                currency: 'INR',
+                items: localMatch.items,
+            });
         }
 
         // 2. Fetch fresh order from API
@@ -88,6 +96,13 @@ function OrderConfirmationContent() {
                         try {
                             localStorage.setItem('ner_last_order', JSON.stringify(data.order));
                         } catch {}
+                        // Deduplicated Purchase tracking (only fires if payment succeeded and not yet tracked)
+                        trackPurchase({
+                            orderNumber: data.order.orderNumber || orderNumber,
+                            value: data.order.total || 0,
+                            currency: 'INR',
+                            items: data.order.items,
+                        });
                     }
                     setLoading(false);
                 })

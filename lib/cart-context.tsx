@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react';
+import { trackAddToCart } from '@/lib/meta-pixel';
 
 /* ── Types ──────────────────────────────────────────────────────────────── */
 export interface CartItem {
@@ -75,6 +76,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
                 return prev.map(i => i.id === item.id ? { ...i, quantity: i.quantity + 1 } : i);
             }
             return [...prev, { ...item, quantity: 1 }];
+        });
+        trackAddToCart({
+            id: item.id,
+            name: item.name,
+            price: item.price ?? 0,
+            quantity: 1,
+            currency: 'INR',
         });
     }, []);
 

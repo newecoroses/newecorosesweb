@@ -29,6 +29,7 @@ import AnimatedDeliveryScooter, { FreeDeliveryPillButton } from '@/components/ui
 import { fetchProductBySlug, fetchProductsByCollection, fetchWhatsappSettings, DBProduct } from '@/lib/supabase';
 import { getProductBySlug, getProductsByCollection, PRODUCTS } from '@/lib/products';
 import { trackEnquiry } from '@/lib/analytics';
+import { trackViewContent } from '@/lib/meta-pixel';
 import { useCart } from '@/lib/cart-context';
 
 const FALLBACK_PHONE = '919936911611';
@@ -517,6 +518,19 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
     const originalPrice = rawOriginalPrice > rawPrice 
         ? (variantConfig ? Math.round(rawOriginalPrice * activeMultiplier) : rawOriginalPrice)
         : Math.round(price * 1.25);
+
+    // Meta Pixel ViewContent event
+    useEffect(() => {
+        if (product?.id && product.is_visible !== false) {
+            trackViewContent({
+                id: product.id,
+                name: product.name,
+                price: price || 0,
+                currency: 'INR',
+                category: product.collection_name,
+            });
+        }
+    }, [product?.id]);
 
     const displaySuggestions = relatedProducts.length > 0
         ? relatedProducts

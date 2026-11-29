@@ -9,6 +9,7 @@ import { AVAILABLE_COUPONS, calculateDiscount, Coupon } from '@/lib/coupons';
 import OtpModal from '@/components/checkout/otp-modal';
 import { evaluatePincode, PincodeCheckResult } from '@/lib/kolkata-pincodes';
 import AnimatedDeliveryScooter from '@/components/ui/animated-delivery-scooter';
+import { trackInitiateCheckout, trackPurchase } from '@/lib/meta-pixel';
 
 declare global {
     interface Window { Razorpay: any; }
@@ -55,6 +56,7 @@ function CheckoutContent() {
     const searchParams = useSearchParams();
     const { items: cartItems, clearCart, removeItem } = useCart();
     const razorpayLoadedRef = useRef(false);
+    const hasTrackedCheckoutRef = useRef(false);
 
     const [mounted, setMounted] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
@@ -205,6 +207,23 @@ function CheckoutContent() {
     const subtotal = items.reduce((sum, item) => sum + (Number(item.price) || 0) * item.quantity, 0);
     const total = Math.max(0, subtotal - discountAmount);
     const formatPrice = (v: number) => `₹${Math.round(v).toLocaleString('en-IN')}`;
+
+    // Meta Pixel InitiateCheckout event
+    useEffect(() => {
+        if (mounted && items.length > 0 && !hasTrackedCheckoutRef.current) {
+            hasTrackedCheckoutRef.current = true;
+            trackInitiateCheckout({
+                items: items.map(i => ({
+                    id: i.id,
+                    name: i.name,
+                    price: Number(i.price) || 0,
+                    quantity: i.quantity || 1,
+                })),
+                value: total,
+                currency: 'INR',
+            });
+        }
+    }, [mounted, items, total]);
 
     useEffect(() => {
         if (!appliedCoupon) return;
@@ -375,6 +394,15 @@ function CheckoutContent() {
                         localStorage.setItem('ner_order_history', JSON.stringify(filtered.slice(0, 25)));
                     } catch {}
                     try { await fetch('/api/payment/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ orderId: order.id, razorpay_order_id: response.razorpay_order_id, razorpay_payment_id: response.razorpay_payment_id, razorpay_signature: response.razorpay_signature }) }); } catch {}
+                    
+                    // Meta Pixel Purchase event (fires only after confirmed successful payment)
+                    trackPurchase({
+                        orderNumber: order.orderNumber,
+                        value: order.total || total,
+                        currency: 'INR',
+                        items: order.items || items,
+                    });
+
                     if (!isBuyNow) clearCart();
                     try { sessionStorage.removeItem('ner_buy_now'); } catch {}
                     router.push(`/order-confirmation?order=${order.orderNumber}`);
