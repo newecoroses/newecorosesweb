@@ -99,7 +99,6 @@ export default function PromoSlider() {
                                         alt={promo.title}
                                         fill
                                         className="object-cover"
-                                        unoptimized
                                     />
 
                                     {/* Order Now button overlay in bottom right */}

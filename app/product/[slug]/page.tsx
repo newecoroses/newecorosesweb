@@ -636,7 +636,6 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
                                             fill 
                                             className="object-cover" 
                                             sizes="80px"
-                                            unoptimized
                                         />
                                     </button>
                                 ))}
@@ -658,7 +657,6 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
                                 className="object-cover transition-transform duration-700 group-hover:scale-105"
                                 sizes="(max-width: 1024px) 100vw, 55vw"
                                 priority
-                                unoptimized
                             />
 
                             {/* Lightbox Maximize Icon */}
@@ -945,7 +943,6 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
                                                         fill
                                                         className="object-cover group-hover:scale-105 transition-transform duration-300"
                                                         sizes="90px"
-                                                        unoptimized
                                                     />
 
                                                     {/* In-cart count indicator badge on thumbnail */}
@@ -1150,7 +1147,6 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
                                 fill
                                 className="object-contain"
                                 sizes="90vw"
-                                unoptimized
                             />
                         </div>
                     </motion.div>

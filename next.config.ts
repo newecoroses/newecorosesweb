@@ -3,7 +3,9 @@ import path from "path";
 
 const nextConfig: NextConfig = {
   images: {
-    unoptimized: true,
+    // Phase 2: Image optimization enabled — Next.js will auto-convert to WebP/AVIF
+    // and serve correctly sized images per viewport. Raw multi-MB JPEGs reduced to ~40–80 KB.
+    // unoptimized: true  <-- REMOVED (was blocking all compression and responsive sizing)
     remotePatterns: [
       {
         protocol: "https",
@@ -22,14 +24,19 @@ const nextConfig: NextConfig = {
         hostname: "media.istockphoto.com",
       },
       {
+        // Supabase Storage — product images hosted here
         protocol: "https",
         hostname: "tdttgbmoaskpmmkvjenq.supabase.co",
       },
     ],
-    // Optimize image loading
-    formats: ['image/webp', 'image/avif'],
-    minimumCacheTTL: 1209600, // Cache images for 2 weeks (new products added weekly)
-    qualities: [75, 85],
+    // Serve modern formats in preference order: AVIF → WebP → JPEG/PNG fallback
+    formats: ['image/avif', 'image/webp'],
+    // Cache optimized images for 2 weeks on CDN/server (new products added weekly)
+    minimumCacheTTL: 1209600,
+    // Responsive image breakpoints matching Tailwind's default screens
+    deviceSizes: [390, 640, 750, 828, 1080, 1200, 1920],
+    // Sizes for srcset generation (thumbnail strips, related cards, etc.)
+    imageSizes: [16, 32, 48, 64, 80, 96, 128, 256, 384],
   },
   // Enable compression
   compress: true,

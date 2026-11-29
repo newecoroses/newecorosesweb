@@ -63,7 +63,6 @@ function PickSwiper({ items, breakpoints }: PickSwiperProps) {
                                 className="object-cover group-hover:scale-105 transition-transform duration-700"
                                 sizes="(max-width: 640px) 45vw, (max-width: 1024px) 25vw, 15vw"
                                 style={item.scale ? { transform: `scale(${item.scale})` } : undefined}
-                                unoptimized
                             />
                         </div>
                         <p className="text-center font-bold text-[#1c1917] text-xs sm:text-sm mt-2 group-hover:text-black transition-colors">

@@ -90,7 +90,6 @@ export default function HeroSlider() {
                                     fill
                                     className="object-cover"
                                     priority
-                                    unoptimized
                                 />
                             </Link>
                         </div>

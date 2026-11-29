@@ -65,7 +65,6 @@ function CategoryRow({ items, delay = 0 }: { items: typeof ROW_1; delay?: number
                                     fill
                                     className="object-cover rounded-2xl group-hover:scale-110 transition-transform duration-500"
                                     sizes="(max-width: 768px) 68px, 120px"
-                                    unoptimized
                                 />
                             </div>
                             <span className="text-[10px] md:text-xs font-semibold text-[#1c1917] text-center leading-tight line-clamp-2 group-hover:text-black transition-colors">

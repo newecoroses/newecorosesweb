@@ -1128,7 +1128,6 @@ export default function CartPage() {
                                                         width={28}
                                                         height={28}
                                                         className="object-cover w-full h-full"
-                                                        unoptimized
                                                     />
                                                 </div>
                                                 <span className="truncate flex-1 font-semibold">{occ.label}</span>
