@@ -2,8 +2,15 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import Image from 'next/image';
-import { X, Plus, Minus, Loader2 } from 'lucide-react';
-import { ADDON_CATEGORIES, ADDON_ITEMS, AddonItem, addonHasImage } from '@/lib/addons';
+import { X, Plus, Minus, Loader2, Check } from 'lucide-react';
+import {
+    ADDON_CATEGORIES,
+    ADDON_ITEMS,
+    AddonItem,
+    addonHasImage,
+    OCCASIONS,
+    OCCASION_RECOMMENDATION_MAP
+} from '@/lib/addons';
 import { useCart } from '@/lib/cart-context';
 import { useRouter } from 'next/navigation';
 
@@ -17,28 +24,80 @@ export default function AddonModal({ isOpen, onClose, onContinue }: AddonModalPr
     const router = useRouter();
     const { addItem, isBuyNowMode, addonModalTargetItem } = useCart();
     const [activeTab, setActiveTab] = useState<string>('all');
+    const [selectedOccasion, setSelectedOccasion] = useState<string>('');
     // Map of addon id -> selected quantity in modal
     const [selectedAddons, setSelectedAddons] = useState<Record<string, number>>({});
     const [isNavigating, setIsNavigating] = useState(false);
 
-    // Reset navigating state when modal opens
+    // Reset navigating state and sync stored occasion when modal opens
     useEffect(() => {
         if (isOpen) {
             setIsNavigating(false);
+            try {
+                const saved = localStorage.getItem('ner_cart_occasion') || '';
+                if (saved) {
+                    setSelectedOccasion(saved);
+                    setActiveTab('occasion');
+                } else {
+                    setSelectedOccasion('');
+                    setActiveTab('all');
+                }
+            } catch {
+                setSelectedOccasion('');
+                setActiveTab('all');
+            }
         }
     }, [isOpen]);
 
-    const availableCategories = useMemo(() => {
-        return ADDON_CATEGORIES.filter(cat => {
-            if (cat.id === 'all') return true;
-            return ADDON_ITEMS.some(item => item.category === cat.id && addonHasImage(item));
-        });
-    }, []);
+    const handleSelectOccasion = (occId: string) => {
+        if (selectedOccasion === occId) {
+            setSelectedOccasion('');
+            try {
+                localStorage.removeItem('ner_cart_occasion');
+            } catch {}
+            if (activeTab === 'occasion') {
+                setActiveTab('all');
+            }
+        } else {
+            setSelectedOccasion(occId);
+            try {
+                localStorage.setItem('ner_cart_occasion', occId);
+            } catch {}
+            setActiveTab('occasion');
+        }
+    };
 
-    const filteredItems = useMemo(() => (activeTab === 'all'
-        ? ADDON_ITEMS
-        : ADDON_ITEMS.filter(item => item.category === activeTab)
-    ).filter(addonHasImage), [activeTab]);
+    const availableCategories = useMemo(() => {
+        const cats: { id: string; label: string; image: string }[] = [];
+        if (selectedOccasion) {
+            cats.push({
+                id: 'occasion',
+                label: 'For Occasion',
+                image: '/images/cart/recommended-addons-icon.jpg',
+            });
+        }
+        ADDON_CATEGORIES.forEach(cat => {
+            if (cat.id === 'all') {
+                cats.push(cat);
+            } else if (ADDON_ITEMS.some(item => item.category === cat.id && addonHasImage(item))) {
+                cats.push(cat);
+            }
+        });
+        return cats;
+    }, [selectedOccasion]);
+
+    const filteredItems = useMemo(() => {
+        if (activeTab === 'occasion') {
+            const recIds = OCCASION_RECOMMENDATION_MAP[selectedOccasion] || [];
+            return recIds
+                .map(id => ADDON_ITEMS.find(a => a.id === id))
+                .filter((item): item is AddonItem => Boolean(item && addonHasImage(item)));
+        }
+        if (activeTab === 'all') {
+            return ADDON_ITEMS.filter(addonHasImage);
+        }
+        return ADDON_ITEMS.filter(item => item.category === activeTab && addonHasImage(item));
+    }, [activeTab, selectedOccasion]);
 
     if (!isOpen) return null;
 
@@ -71,6 +130,12 @@ export default function AddonModal({ isOpen, onClose, onContinue }: AddonModalPr
         const safetyTimer = setTimeout(() => {
             setIsNavigating(false);
         }, 8000);
+
+        if (selectedOccasion) {
+            try {
+                localStorage.setItem('ner_cart_occasion', selectedOccasion);
+            } catch {}
+        }
 
         if (isBuyNowMode && addonModalTargetItem) {
             // BUY NOW MODE:
@@ -157,10 +222,26 @@ export default function AddonModal({ isOpen, onClose, onContinue }: AddonModalPr
                 onClick={e => e.stopPropagation()}
             >
                 {/* ── Modal Header ── */}
-                <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-                    <h2 className="text-lg sm:text-xl font-bold text-[#1c1917] tracking-tight">
-                        Make It Extra Special!
-                    </h2>
+                <div className="flex items-center justify-between px-5 sm:px-6 py-3.5 border-b border-gray-100 shrink-0">
+                    <div className="flex items-center gap-2.5">
+                        <div className="relative w-7 h-7 rounded-lg overflow-hidden flex-shrink-0 shadow-2xs border border-black/10">
+                            <Image
+                                src="/images/cart/make-it-extra-special.jpg"
+                                alt="Make It Extra Special"
+                                fill
+                                className="object-cover"
+                                sizes="28px"
+                            />
+                        </div>
+                        <div>
+                            <h2 className="text-base sm:text-lg font-bold text-[#1c1917] tracking-tight leading-tight">
+                                Make It Extra Special!
+                            </h2>
+                            <p className="text-[11px] text-[#666] leading-none hidden sm:block">
+                                Add matching celebrations, cakes, and keepsakes to your order
+                            </p>
+                        </div>
+                    </div>
                     <button
                         onClick={onClose}
                         className="w-8 h-8 rounded-full border border-gray-300 hover:border-black text-gray-500 hover:text-black flex items-center justify-center transition-colors cursor-pointer"
@@ -170,32 +251,107 @@ export default function AddonModal({ isOpen, onClose, onContinue }: AddonModalPr
                     </button>
                 </div>
 
+                {/* ── Occasion Selector Strip ── */}
+                <div className="bg-[#faf9f6] border-b border-gray-100 px-4 sm:px-6 py-2 shrink-0">
+                    <div className="flex items-center justify-between mb-1.5">
+                        <div className="flex items-center gap-1.5">
+                            <div className="relative w-4 h-4 rounded-md overflow-hidden flex-shrink-0 border border-black/10 shadow-2xs">
+                                <Image
+                                    src="/images/cart/occasion-icon.jpg"
+                                    alt="Occasion"
+                                    fill
+                                    className="object-cover"
+                                    sizes="16px"
+                                />
+                            </div>
+                            <span className="text-[11.5px] font-bold text-[#1c1917]">
+                                Select Occasion for Curated Recommendations:
+                            </span>
+                        </div>
+                        {selectedOccasion && (
+                            <button
+                                type="button"
+                                onClick={() => handleSelectOccasion('')}
+                                className="text-[11px] text-gray-500 hover:text-black font-semibold underline cursor-pointer"
+                            >
+                                Show All
+                            </button>
+                        )}
+                    </div>
+                    <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
+                        {OCCASIONS.map(occ => {
+                            const isSelected = selectedOccasion === occ.id;
+                            return (
+                                <button
+                                    key={occ.id}
+                                    type="button"
+                                    onClick={() => handleSelectOccasion(occ.id)}
+                                    className={`flex items-center gap-2 px-2.5 py-1.5 rounded-xl border flex-shrink-0 text-xs font-semibold transition-all cursor-pointer ${
+                                        isSelected
+                                            ? 'bg-black text-white border-black shadow-xs'
+                                            : 'bg-white text-gray-700 border-gray-200 hover:border-black/30 shadow-2xs'
+                                    }`}
+                                >
+                                    <div className="w-4 h-4 rounded-md overflow-hidden flex-shrink-0 relative">
+                                        <Image
+                                            src={occ.image}
+                                            alt={occ.label}
+                                            fill
+                                            className="object-cover"
+                                            sizes="16px"
+                                        />
+                                    </div>
+                                    <span className="whitespace-nowrap">{occ.label}</span>
+                                    {isSelected && <Check size={11} className="stroke-[3.5]" />}
+                                </button>
+                            );
+                        })}
+                    </div>
+                </div>
+
                 {/* ── Category Tabs Horizontal Scrollbar ── */}
-                <div className="border-b border-gray-100 bg-white px-4 py-2.5 overflow-x-auto no-scrollbar flex items-center gap-6 sm:gap-8 flex-nowrap">
+                <div className="border-b border-gray-100 bg-white px-4 pt-3 pb-3 overflow-x-auto no-scrollbar flex items-start gap-3 sm:gap-5 flex-nowrap shrink-0 min-h-[86px]">
                     {availableCategories.map(cat => {
                         const isActive = activeTab === cat.id;
                         return (
                             <button
                                 key={cat.id}
+                                type="button"
                                 onClick={() => setActiveTab(cat.id)}
-                                className={`flex flex-col items-center gap-1.5 flex-shrink-0 pb-1 cursor-pointer transition-all ${
+                                className={`flex flex-col items-center gap-1.5 flex-shrink-0 min-w-[68px] sm:min-w-[76px] cursor-pointer transition-all group ${
                                     isActive ? 'opacity-100' : 'opacity-70 hover:opacity-100'
                                 }`}
                             >
                                 <div
-                                    className={`w-11 h-11 rounded-full flex items-center justify-center text-lg bg-gray-50 border transition-all ${
+                                    className={`w-11 h-11 rounded-full flex items-center justify-center overflow-hidden border transition-all relative ${
                                         isActive
-                                            ? 'border-black ring-2 ring-black/10 bg-gray-100 font-bold'
-                                            : 'border-gray-200 hover:border-gray-300'
+                                            ? 'ring-2 ring-black ring-offset-2 scale-105 shadow-xs border-black bg-white'
+                                            : 'border-gray-200 group-hover:border-gray-400 bg-gray-50'
                                     }`}
                                 >
-                                    <span>{cat.icon}</span>
+                                    {cat.image ? (
+                                        <Image
+                                            src={cat.image}
+                                            alt={cat.label}
+                                            fill
+                                            className="object-cover"
+                                            sizes="44px"
+                                        />
+                                    ) : (
+                                        <span className="text-xs font-bold text-gray-700">{cat.label.slice(0, 2)}</span>
+                                    )}
                                 </div>
-                                <span className={`text-[11px] font-semibold tracking-tight whitespace-nowrap ${
-                                    isActive ? 'text-black font-bold border-b-2 border-black pb-0.5' : 'text-gray-700'
-                                }`}>
+                                <span
+                                    className={`text-[11px] leading-tight text-center whitespace-nowrap block max-w-[85px] truncate transition-colors ${
+                                        isActive ? 'text-black font-bold' : 'text-gray-600 font-medium'
+                                    }`}
+                                    title={cat.label}
+                                >
                                     {cat.label}
                                 </span>
+                                {isActive && (
+                                    <span className="w-5 h-0.5 rounded-full bg-black -mt-0.5" />
+                                )}
                             </button>
                         );
                     })}
@@ -203,83 +359,89 @@ export default function AddonModal({ isOpen, onClose, onContinue }: AddonModalPr
 
                 {/* ── Products Grid ── */}
                 <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-white">
-                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5 sm:gap-4">
-                        {filteredItems.map(item => {
-                            const qty = selectedAddons[item.id] || 0;
-                            return (
-                                <div
-                                    key={item.id}
-                                    className="border border-gray-200 rounded-xl p-2.5 flex flex-col justify-between hover:shadow-xs transition-shadow bg-white"
-                                >
-                                    {/* Image */}
-                                    <div className="relative aspect-square w-full rounded-lg overflow-hidden bg-gray-50 mb-2">
-                                        <Image
-                                            src={item.image_url || '/images/placeholder.webp'}
-                                            alt={item.name}
-                                            fill
-                                            className="object-cover"
-                                            sizes="160px"
-                                            onError={(e) => {
-                                                (e.target as HTMLImageElement).src = '/images/placeholder.webp';
-                                            }}
-                                        />
-                                    </div>
+                    {filteredItems.length === 0 ? (
+                        <div className="py-12 text-center text-gray-500 text-sm">
+                            No add-on items available in this category.
+                        </div>
+                    ) : (
+                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5 sm:gap-4">
+                            {filteredItems.map(item => {
+                                const qty = selectedAddons[item.id] || 0;
+                                return (
+                                    <div
+                                        key={item.id}
+                                        className="border border-gray-200 rounded-xl p-2.5 flex flex-col justify-between hover:shadow-xs transition-shadow bg-white"
+                                    >
+                                        {/* Image */}
+                                        <div className="relative aspect-square w-full rounded-lg overflow-hidden bg-gray-50 mb-2">
+                                            <Image
+                                                src={item.image_url || '/images/placeholder.webp'}
+                                                alt={item.name}
+                                                fill
+                                                className="object-cover"
+                                                sizes="160px"
+                                                onError={(e) => {
+                                                    (e.target as HTMLImageElement).src = '/images/placeholder.webp';
+                                                }}
+                                            />
+                                        </div>
 
-                                    {/* Info */}
-                                    <div className="flex-1 flex flex-col justify-between">
-                                        <h3 className="text-xs font-medium text-[#1c1917] line-clamp-2 leading-snug min-h-[32px] mb-2">
-                                            {item.name}
-                                        </h3>
+                                        {/* Info */}
+                                        <div className="flex-1 flex flex-col justify-between">
+                                            <h3 className="text-xs font-medium text-[#1c1917] line-clamp-2 leading-snug min-h-[32px] mb-2">
+                                                {item.name}
+                                            </h3>
 
-                                        <div className="flex items-center justify-between gap-1 mt-auto">
-                                            <div className="flex items-baseline gap-1">
-                                                <span className="text-xs font-bold text-[#1c1917]">
-                                                    ₹{item.price}
-                                                </span>
-                                                {item.originalPrice && (
-                                                    <span className="text-[10px] text-gray-400 line-through">
-                                                        ₹{item.originalPrice}
+                                            <div className="flex items-center justify-between gap-1 mt-auto">
+                                                <div className="flex items-baseline gap-1">
+                                                    <span className="text-xs font-bold text-[#1c1917]">
+                                                        ₹{item.price}
                                                     </span>
+                                                    {item.originalPrice && (
+                                                        <span className="text-[10px] text-gray-400 line-through">
+                                                            ₹{item.originalPrice}
+                                                        </span>
+                                                    )}
+                                                </div>
+
+                                                {/* ADD button or Quantity Stepper */}
+                                                {qty === 0 ? (
+                                                    <button
+                                                        onClick={() => handleAdd(item)}
+                                                        className="px-3 py-1 rounded-md border border-black text-black hover:bg-black hover:text-white text-[11px] font-bold uppercase transition-colors cursor-pointer"
+                                                    >
+                                                        ADD
+                                                    </button>
+                                                ) : (
+                                                    <div className="flex items-center border border-black rounded-md overflow-hidden bg-white">
+                                                        <button
+                                                            onClick={() => handleUpdateQty(item.id, -1)}
+                                                            className="px-1.5 py-1 text-black hover:bg-gray-100 transition-colors cursor-pointer"
+                                                        >
+                                                            <Minus size={11} />
+                                                        </button>
+                                                        <span className="px-1.5 text-xs font-bold text-black">
+                                                            {qty}
+                                                        </span>
+                                                        <button
+                                                            onClick={() => handleUpdateQty(item.id, 1)}
+                                                            className="px-1.5 py-1 text-black hover:bg-gray-100 transition-colors cursor-pointer"
+                                                        >
+                                                            <Plus size={11} />
+                                                        </button>
+                                                    </div>
                                                 )}
                                             </div>
-
-                                            {/* ADD button or Quantity Stepper */}
-                                            {qty === 0 ? (
-                                                <button
-                                                    onClick={() => handleAdd(item)}
-                                                    className="px-3 py-1 rounded-md border border-black text-black hover:bg-black hover:text-white text-[11px] font-bold uppercase transition-colors cursor-pointer"
-                                                >
-                                                    ADD
-                                                </button>
-                                            ) : (
-                                                <div className="flex items-center border border-black rounded-md overflow-hidden bg-white">
-                                                    <button
-                                                        onClick={() => handleUpdateQty(item.id, -1)}
-                                                        className="px-1.5 py-1 text-black hover:bg-gray-100 transition-colors cursor-pointer"
-                                                    >
-                                                        <Minus size={11} />
-                                                    </button>
-                                                    <span className="px-1.5 text-xs font-bold text-black">
-                                                        {qty}
-                                                    </span>
-                                                    <button
-                                                        onClick={() => handleUpdateQty(item.id, 1)}
-                                                        className="px-1.5 py-1 text-black hover:bg-gray-100 transition-colors cursor-pointer"
-                                                    >
-                                                        <Plus size={11} />
-                                                    </button>
-                                                </div>
-                                            )}
                                         </div>
                                     </div>
-                                </div>
-                            );
-                        })}
-                    </div>
+                                );
+                            })}
+                        </div>
+                    )}
                 </div>
 
                 {/* ── Sticky Bottom Action Bar ── */}
-                <div className="p-3.5 sm:p-4 border-t border-gray-100 bg-white flex justify-end items-center gap-3">
+                <div className="p-3.5 sm:p-4 border-t border-gray-100 bg-white flex justify-end items-center gap-3 shrink-0">
                     {totalSelectedCount === 0 ? (
                         <button
                             onClick={handleProceed}

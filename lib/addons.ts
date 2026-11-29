@@ -15,19 +15,26 @@ export interface AddonItem {
   isActive?: boolean;
 }
 
-export const ADDON_CATEGORIES = [
-  { id: 'all', label: 'All', icon: '🎁' },
-  { id: 'cakes', label: 'Cakes', icon: '🎂' },
-  { id: 'chocolates', label: 'Gourmet', icon: '🍫' },
-  { id: 'cards', label: 'Greeting Cards', icon: '💌' },
-  { id: 'personalisation', label: 'Personalise', icon: '✍️' },
-  { id: 'balloons', label: 'Balloons', icon: '🎈' },
-  { id: 'accessories', label: 'Accessories', icon: '⭐' },
-  { id: 'keepsakes', label: 'Keepsakes', icon: '🧸' },
-  { id: 'romantic', label: 'Romantic', icon: '💝' },
-  { id: 'plants', label: 'Plants', icon: '🪴' },
-  { id: 'homedecor', label: 'Home & Lifestyle', icon: '🏡' },
-  { id: 'packaging', label: 'Packaging', icon: '🎀' },
+export interface AddonCategory {
+  id: string;
+  label: string;
+  icon?: string;
+  image: string;
+}
+
+export const ADDON_CATEGORIES: AddonCategory[] = [
+  { id: 'all', label: 'All', image: '/images/cart/make-it-extra-special.jpg', icon: 'Sparkles' },
+  { id: 'cakes', label: 'Cakes', image: '/images/categories/cake.webp', icon: 'Cake' },
+  { id: 'chocolates', label: 'Gourmet', image: '/images/categories/chocolates.webp', icon: 'Package' },
+  { id: 'cards', label: 'Greeting Cards', image: '/images/addons/addon-greeting-card.jpg', icon: 'Mail' },
+  { id: 'personalisation', label: 'Personalise', image: '/images/categories/personalised.webp', icon: 'PenTool' },
+  { id: 'balloons', label: 'Balloons', image: '/images/categories/balloon-decor.webp', icon: 'PartyPopper' },
+  { id: 'accessories', label: 'Accessories', image: '/images/addons/addon-birthday-topper.jpg', icon: 'Star' },
+  { id: 'keepsakes', label: 'Keepsakes', image: '/images/addons/keepsakes/mini-teddy.webp', icon: 'Smile' },
+  { id: 'romantic', label: 'Romantic', image: '/images/categories/luxe.webp', icon: 'Heart' },
+  { id: 'plants', label: 'Plants', image: '/images/categories/plants.webp', icon: 'Leaf' },
+  { id: 'homedecor', label: 'Home & Lifestyle', image: '/images/addons/homedecor/reed-diffuser.webp', icon: 'Home' },
+  { id: 'packaging', label: 'Packaging', image: '/images/categories/gift-sets.webp', icon: 'Gift' },
 ];
 
 export const AVAILABLE_ADDON_IMAGE_PATHS = new Set<string>([
@@ -1046,6 +1053,80 @@ export const OCCASION_RECOMMENDATION_MAP: Record<string, string[]> = {
     'addon-bento-cake', 'addon-cuddle-teddy',
   ],
 };
+
+export interface OccasionOption {
+  id: string;
+  label: string;
+  image: string;
+  title: string;
+  suggestionIds: string[];
+}
+
+export const OCCASIONS: OccasionOption[] = [
+  {
+    id: 'birthday',
+    label: 'Birthday',
+    image: '/images/occasions/birthday.jpg',
+    title: 'Birthday Celebration',
+    suggestionIds: OCCASION_RECOMMENDATION_MAP['birthday'] || [],
+  },
+  {
+    id: 'anniversary',
+    label: 'Anniversary',
+    image: '/images/occasions/anniversary.jpg',
+    title: 'Anniversary Special',
+    suggestionIds: OCCASION_RECOMMENDATION_MAP['anniversary'] || [],
+  },
+  {
+    id: 'romance',
+    label: 'Romance & Love',
+    image: '/images/occasions/romance.jpg',
+    title: 'Love & Romance',
+    suggestionIds: OCCASION_RECOMMENDATION_MAP['romance'] || [],
+  },
+  {
+    id: 'wedding',
+    label: 'Wedding / Engagement',
+    image: '/images/occasions/wedding.jpg',
+    title: 'Wedding & Engagement',
+    suggestionIds: OCCASION_RECOMMENDATION_MAP['wedding'] || [],
+  },
+  {
+    id: 'congratulations',
+    label: 'Congratulations',
+    image: '/images/occasions/congratulations.jpg',
+    title: 'Congratulations',
+    suggestionIds: OCCASION_RECOMMENDATION_MAP['congratulations'] || [],
+  },
+  {
+    id: 'get-well',
+    label: 'Get Well Soon',
+    image: '/images/occasions/get-well.jpg',
+    title: 'Get Well Soon',
+    suggestionIds: OCCASION_RECOMMENDATION_MAP['get-well'] || [],
+  },
+  {
+    id: 'thank-you',
+    label: 'Thank You',
+    image: '/images/occasions/thank-you.jpg',
+    title: 'Thank You & Gratitude',
+    suggestionIds: OCCASION_RECOMMENDATION_MAP['thank-you'] || [],
+  },
+  {
+    id: 'housewarming',
+    label: 'Housewarming',
+    image: '/images/occasions/housewarming.jpg',
+    title: 'Housewarming',
+    suggestionIds: OCCASION_RECOMMENDATION_MAP['housewarming'] || [],
+  },
+  {
+    id: 'just-because',
+    label: 'Just Because / Thinking of You',
+    image: '/images/occasions/just-because.jpg',
+    title: 'Special Surprise',
+    suggestionIds: OCCASION_RECOMMENDATION_MAP['just-because'] || [],
+  },
+];
 
 export const UNIVERSAL_ADDON_IDS = [
   'addon-occasion-card',
