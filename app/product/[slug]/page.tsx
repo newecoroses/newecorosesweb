@@ -190,7 +190,7 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
         fetchProductBySlug(slug).then(async (dbProduct) => {
             if (dbProduct && dbProduct.is_visible !== false) {
                 setProduct(dbProduct);
-                const related = await fetchProductsByCollection(dbProduct.collection_slug).catch(() => []);
+                const related = await fetchProductsByCollection(dbProduct.collection_slug, 12).catch(() => []);
                 const filtered = related.filter(p => p.id !== dbProduct.id && p.is_visible !== false);
                 if (filtered.length >= 8) {
                     setRelatedProducts(filtered.slice(0, 8));

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import { Inter, Playfair_Display, Poppins, Cormorant_Garamond, DM_Sans } from 'next/font/google';
+import { Inter, Playfair_Display, Poppins, Cormorant_Garamond, DM_Sans, Montserrat } from 'next/font/google';
 import './globals.css';
 import LayoutWrapper from '@/components/ui/layout-wrapper';
 import AnalyticsTracker from '@/components/analytics/analytics-tracker';
@@ -36,6 +36,13 @@ const dmSans = DM_Sans({
   subsets: ['latin'],
   weight: ['300', '400', '500', '600', '700'],
   variable: '--font-dm-sans',
+  display: 'swap',
+});
+
+const montserrat = Montserrat({
+  subsets: ['latin'],
+  weight: ['400', '600', '700', '800', '900'],
+  variable: '--font-montserrat',
   display: 'swap',
 });
 
@@ -75,7 +82,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${inter.variable} ${playfair.variable} ${poppins.variable} ${cormorant.variable} ${dmSans.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${inter.variable} ${playfair.variable} ${poppins.variable} ${cormorant.variable} ${dmSans.variable} ${montserrat.variable}`} suppressHydrationWarning>
       <head>
         {/* Preconnect to Google Fonts CDN for faster font resolution (next/font/google uses this) */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />

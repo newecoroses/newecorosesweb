@@ -7,17 +7,93 @@ const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
-// ── In-memory cache to prevent duplicate Supabase calls ──
-// Multiple components fetch the same data (e.g., whatsapp_settings called 4x per page load)
-// This caches results for 60 seconds so each query only runs once
-const queryCache = new Map<string, { data: unknown; timestamp: number }>();
-const CACHE_TTL = 0; // Disabled cache to allow instant updates from Admin panel
-
-async function cachedQuery<T>(key: string, fetcher: () => Promise<T>): Promise<T> {
-    // Cache permanently disabled for real-time admin sync
-    return fetcher();
+// ── Safe In-Flight Deduplication & Tiered Cache ──
+// 1. In-flight deduplication: Concurrent callers share the exact same active Promise.
+//    (e.g., 20 ProductCards mounting simultaneously only fire 1 WhatsApp settings query).
+// 2. Short TTL tiered caching: Static metadata (60s), product listings (15s).
+// 3. Checkout, cart, orders, and payment verification are NEVER cached.
+interface CacheEntry<T> {
+    data: T;
+    timestamp: number;
+    ttlMs: number;
 }
+
+const queryCache = new Map<string, CacheEntry<unknown>>();
 const inflightQueries = new Map<string, Promise<unknown>>();
+
+/**
+ * Manually invalidate cached queries (e.g., after staff updates products or settings in admin panel).
+ */
+export function invalidateCache(keyPrefix?: string): void {
+    if (!keyPrefix) {
+        queryCache.clear();
+        inflightQueries.clear();
+        return;
+    }
+    for (const key of queryCache.keys()) {
+        if (key.startsWith(keyPrefix)) {
+            queryCache.delete(key);
+        }
+    }
+}
+
+/**
+ * Executes a query with in-flight deduplication and optional short-lived TTL caching.
+ */
+async function dedupedQuery<T>(
+    key: string,
+    fetcher: () => Promise<T>,
+    ttlMs = 0
+): Promise<T> {
+    // 1. Check TTL cache if enabled for this tier
+    if (ttlMs > 0) {
+        const cached = queryCache.get(key) as CacheEntry<T> | undefined;
+        if (cached && Date.now() - cached.timestamp < cached.ttlMs) {
+            return cached.data;
+        }
+    }
+
+    // 2. Check if identical request is currently in-flight to prevent duplicate network calls
+    const existing = inflightQueries.get(key) as Promise<T> | undefined;
+    if (existing) {
+        return existing;
+    }
+
+    // 3. Initiate request and register in inflight map
+    const promise = fetcher()
+        .then((data) => {
+            if (ttlMs > 0) {
+                queryCache.set(key, { data, timestamp: Date.now(), ttlMs });
+            }
+            return data;
+        })
+        .finally(() => {
+            inflightQueries.delete(key);
+        });
+
+    inflightQueries.set(key, promise as Promise<unknown>);
+    return promise;
+}
+
+// Retain backwards-compatible cachedQuery alias
+const cachedQuery = dedupedQuery;
+
+/** Fetch product price overrides with shared 15s cache and in-flight deduplication */
+export function fetchProductPriceOverrides(): Promise<Record<string, { price: number; original_price?: number }>> {
+    return dedupedQuery('settings:product_prices', async () => {
+        try {
+            const { data } = await supabase
+                .from('site_settings')
+                .select('value')
+                .eq('key', 'product_prices')
+                .single();
+            if (data?.value) {
+                return JSON.parse(data.value);
+            }
+        } catch (_) {}
+        return {};
+    }, 15_000);
+}
 
 // ── DB Types ──────────────────────────────────────────────
 export interface DBProduct {
@@ -125,7 +201,7 @@ function staticToDBProduct(p: any): DBProduct {
 
 /** Fetch all visible products from Supabase merged with static fallback catalog */
 export function fetchProducts(): Promise<DBProduct[]> {
-    return cachedQuery('products:all', async () => {
+    return dedupedQuery('products:all', async () => {
         let dbProds: DBProduct[] = [];
         const dbSlugs = new Set<string>();
         const dbIds = new Set<string>();
@@ -133,10 +209,10 @@ export function fetchProducts(): Promise<DBProduct[]> {
         const hiddenIds = new Set<string>();
 
         try {
-            // Fetch all products from Supabase to track visibility state
+            // Fetch products from Supabase to track visibility state
             const { data } = await supabase
                 .from('products')
-                .select('*')
+                .select('id, name, slug, description, collection_name, collection_slug, tag, image_url, images, image_scale, stock, is_visible, is_featured, sort_order, item_count')
                 .order('sort_order');
 
             if (data && Array.isArray(data)) {
@@ -161,17 +237,8 @@ export function fetchProducts(): Promise<DBProduct[]> {
             }
         } catch (_) {}
 
-        let priceOverrides: Record<string, { price: number; original_price?: number }> = {};
-        try {
-            const { data: priceData } = await supabase
-                .from('site_settings')
-                .select('value')
-                .eq('key', 'product_prices')
-                .single();
-            if (priceData?.value) {
-                priceOverrides = JSON.parse(priceData.value);
-            }
-        } catch (_) {}
+        // Fetch price overrides with shared in-flight deduplication
+        const priceOverrides = await fetchProductPriceOverrides();
 
         // Never resurrect a product from static catalog if it's already in DB or explicitly hidden
         const extraStatic = PRODUCTS.filter(p => {
@@ -208,114 +275,203 @@ export function fetchProducts(): Promise<DBProduct[]> {
                 }
                 return p;
             });
-    });
+    }, 15_000);
 }
 
-/** Fetch visible products by tag */
+/** Fetch visible products by tag — reuses deduplicated products query with zero extra network overhead */
 export async function fetchProductsByTag(tag: string): Promise<DBProduct[]> {
     const all = await fetchProducts();
     return all.filter(p => p.tag === tag);
 }
 
-/** Fetch visible products by collection slug */
-export async function fetchProductsByCollection(collectionSlug: string): Promise<DBProduct[]> {
-    const all = await fetchProducts();
-    const cSlug = collectionSlug.toLowerCase();
-    return all.filter(p => {
-        const pSlug = (p.collection_slug ?? '').toLowerCase();
-        const pName = (p.collection_name ?? '').toLowerCase();
-        const pTitle = (p.name ?? '').toLowerCase();
+/** Fetch visible products by collection slug with targeted Supabase filtering */
+export async function fetchProductsByCollection(
+    collectionSlug: string,
+    limit?: number
+): Promise<DBProduct[]> {
+    const cSlug = (collectionSlug || '').toLowerCase().trim();
+    if (!cSlug) return [];
 
-        if (cSlug === 'balloon-bouquet') {
-            return pSlug === 'balloon-bouquet' || pName.includes('balloon') || pTitle.includes('balloon');
-        }
-        if (cSlug === 'decorations' || cSlug === 'decor') {
-            return pSlug === 'decorations' || pSlug === 'decor' || pName.includes('decor') || (pTitle.includes('decor') && !pTitle.includes('balloon'));
-        }
-        return pSlug === cSlug || pName === cSlug;
-    });
+    const cacheKey = `products:collection:${cSlug}:${limit ?? 'all'}`;
+
+    return dedupedQuery(cacheKey, async () => {
+        let dbProds: DBProduct[] = [];
+        const dbSlugs = new Set<string>();
+        const dbIds = new Set<string>();
+        const hiddenSlugs = new Set<string>();
+        const hiddenIds = new Set<string>();
+
+        try {
+            let query = supabase
+                .from('products')
+                .select('id, name, slug, description, collection_name, collection_slug, tag, image_url, images, image_scale, stock, is_visible, is_featured, sort_order, item_count');
+
+            // Database-side collection filtering matching existing collection logic
+            if (cSlug === 'balloon-bouquet') {
+                query = query.or('collection_slug.eq.balloon-bouquet,collection_name.ilike.%balloon%,name.ilike.%balloon%');
+            } else if (cSlug === 'decorations' || cSlug === 'decor') {
+                query = query.or('collection_slug.in.(decorations,decor),collection_name.ilike.%decor%,name.ilike.%decor%');
+            } else {
+                query = query.or(`collection_slug.eq.${cSlug},collection_slug.ilike.%${cSlug}%,collection_name.ilike.${cSlug}`);
+            }
+
+            query = query.order('sort_order');
+            if (limit && limit > 0) {
+                query = query.limit(limit * 2);
+            }
+
+            const { data } = await query;
+
+            if (data && Array.isArray(data)) {
+                for (const p of data) {
+                    const slugKey = (p.slug || '').toLowerCase().trim();
+                    const idKey = String(p.id || '').trim();
+
+                    if (slugKey) dbSlugs.add(slugKey);
+                    if (idKey) dbIds.add(idKey);
+
+                    if (p.is_visible === false) {
+                        if (slugKey) hiddenSlugs.add(slugKey);
+                        if (idKey) hiddenIds.add(idKey);
+                    } else {
+                        dbProds.push({
+                            ...p,
+                            image_url: resolveImage(p.image_url),
+                            images: resolveImages(p.images),
+                        } as DBProduct);
+                    }
+                }
+            }
+        } catch (_) {}
+
+        // Fetch price overrides with shared in-flight deduplication
+        const priceOverrides = await fetchProductPriceOverrides();
+
+        // Merge with matching static fallback products for this collection
+        const staticForCol = PRODUCTS.filter(p => {
+            const slugKey = (p.slug || '').toLowerCase().trim();
+            const idKey = String(p.id || '').trim();
+            if (hiddenSlugs.has(slugKey) || hiddenIds.has(idKey)) return false;
+            if (dbSlugs.has(slugKey) || dbIds.has(idKey)) return false;
+
+            const pSlug = (p.collectionSlug ?? '').toLowerCase();
+            const pName = (p.collection ?? '').toLowerCase();
+            const pTitle = (p.name ?? '').toLowerCase();
+
+            if (cSlug === 'balloon-bouquet') {
+                return pSlug === 'balloon-bouquet' || pName.includes('balloon') || pTitle.includes('balloon');
+            }
+            if (cSlug === 'decorations' || cSlug === 'decor') {
+                return pSlug === 'decorations' || pSlug === 'decor' || pName.includes('decor') || (pTitle.includes('decor') && !pTitle.includes('balloon'));
+            }
+            return pSlug === cSlug || pName === cSlug;
+        }).map(staticToDBProduct);
+
+        const all = [...dbProds, ...staticForCol];
+
+        const filtered = all
+            .filter(p => p.is_visible !== false && !hiddenSlugs.has((p.slug || '').toLowerCase().trim()) && !hiddenIds.has(String(p.id || '').trim()))
+            .map(p => {
+                const override = priceOverrides[p.id] || priceOverrides[p.slug];
+                const rawPrice = override && override.price > 0 ? override.price : p.price;
+                const rawOrig = override && override.price > 0 ? (override.original_price || p.original_price) : p.original_price;
+
+                if (typeof rawPrice === 'number' && rawPrice > 0) {
+                    const pricing = resolveProductPricing(rawPrice, rawOrig, p.slug || p.id || p.name);
+                    return {
+                        ...p,
+                        price: pricing.price,
+                        original_price: pricing.originalPrice,
+                    };
+                }
+                return p;
+            });
+
+        return limit && limit > 0 ? filtered.slice(0, limit) : filtered;
+    }, 15_000);
 }
 
 /** Fetch a single product by slug — fast: checks static catalog first, then Supabase */
 export async function fetchProductBySlug(slug: string): Promise<DBProduct | null> {
-    let priceOverrides: Record<string, { price: number; original_price?: number }> = {};
-    let extraMetaMap: Record<string, { pre_order?: boolean; same_day_delivery?: boolean; variants?: { label: string; price: number }[] }> = {};
-    try {
-        const [priceRes, metaRes] = await Promise.all([
-            supabase.from('site_settings').select('value').eq('key', 'product_prices').single(),
-            supabase.from('site_settings').select('value').eq('key', 'product_extra_metadata').single(),
-        ]);
-        if (priceRes.data?.value) {
-            priceOverrides = JSON.parse(priceRes.data.value);
-        }
-        if (metaRes.data?.value) {
-            const parsed = JSON.parse(metaRes.data.value);
-            if (typeof parsed === 'object' && parsed !== null) {
-                extraMetaMap = parsed;
-            }
-        }
-    } catch (_) {}
-
     const normalizedSlug = slug.toLowerCase().replace(/[^a-z0-9]/g, '');
     const staticMatch = PRODUCTS.find(p => p.slug === slug || p.slug.toLowerCase().replace(/[^a-z0-9]/g, '') === normalizedSlug);
-    let prod: DBProduct | null = null;
-    try {
-        const { data } = await supabase
-            .from('products')
-            .select('*')
-            .eq('slug', slug)
-            .maybeSingle();
-        if (data) {
-            if (data.is_visible === false) {
-                return null; // Product explicitly hidden
-            }
-            prod = { ...data, image_url: resolveImage((data as any).image_url), images: resolveImages((data as any).images) } as DBProduct;
-        }
-    } catch (_) {}
 
-    if (!prod && staticMatch) {
-        // Also check if staticMatch was marked hidden in DB by slug or id
+    return dedupedQuery(`product:${slug}`, async () => {
+        let priceOverrides: Record<string, { price: number; original_price?: number }> = {};
+        let extraMetaMap: Record<string, { pre_order?: boolean; same_day_delivery?: boolean; variants?: { label: string; price: number }[] }> = {};
         try {
-            const { data: dbCheck } = await supabase
-                .from('products')
-                .select('is_visible')
-                .or(`slug.eq.${slug},id.eq.${staticMatch.id}`)
-                .maybeSingle();
-            if (dbCheck && dbCheck.is_visible === false) {
-                return null; // Product explicitly hidden
+            const [priceRes, metaRes] = await Promise.all([
+                fetchProductPriceOverrides(),
+                supabase.from('site_settings').select('value').eq('key', 'product_extra_metadata').single(),
+            ]);
+            priceOverrides = priceRes;
+            if (metaRes.data?.value) {
+                const parsed = JSON.parse(metaRes.data.value);
+                if (typeof parsed === 'object' && parsed !== null) {
+                    extraMetaMap = parsed;
+                }
             }
         } catch (_) {}
-        prod = staticToDBProduct(staticMatch);
-    }
 
-    if (prod) {
-        if (prod.is_visible === false) return null;
+        let prod: DBProduct | null = null;
+        try {
+            const { data } = await supabase
+                .from('products')
+                .select('*')
+                .eq('slug', slug)
+                .maybeSingle();
+            if (data) {
+                if (data.is_visible === false) {
+                    return null; // Product explicitly hidden
+                }
+                prod = { ...data, image_url: resolveImage((data as any).image_url), images: resolveImages((data as any).images) } as DBProduct;
+            }
+        } catch (_) {}
 
-        // Apply price overrides from site_settings
-        const override = priceOverrides[prod.id] || priceOverrides[prod.slug];
-        const rawPrice = override && override.price > 0 ? override.price : prod.price;
-        const rawOrig = override && override.price > 0 ? (override.original_price || prod.original_price) : prod.original_price;
-
-        if (typeof rawPrice === 'number' && rawPrice > 0) {
-            const pricing = resolveProductPricing(rawPrice, rawOrig, prod.slug || prod.id || prod.name);
-            prod.price = pricing.price;
-            prod.original_price = pricing.originalPrice;
+        if (!prod && staticMatch) {
+            // Also check if staticMatch was marked hidden in DB by slug or id
+            try {
+                const { data: dbCheck } = await supabase
+                    .from('products')
+                    .select('is_visible')
+                    .or(`slug.eq.${slug},id.eq.${staticMatch.id}`)
+                    .maybeSingle();
+                if (dbCheck && dbCheck.is_visible === false) {
+                    return null; // Product explicitly hidden
+                }
+            } catch (_) {}
+            prod = staticToDBProduct(staticMatch);
         }
 
-        // Apply extra metadata (variants, pre_order, same_day_delivery) from site_settings
-        const extraMeta = extraMetaMap[prod.id] || extraMetaMap[prod.slug];
-        if (extraMeta) {
-            if (extraMeta.variants !== undefined) (prod as any).variants = extraMeta.variants;
-            if (extraMeta.pre_order !== undefined) (prod as any).pre_order = extraMeta.pre_order;
-            if (extraMeta.same_day_delivery !== undefined) (prod as any).same_day_delivery = extraMeta.same_day_delivery;
+        if (prod) {
+            if (prod.is_visible === false) return null;
+
+            // Apply price overrides from site_settings
+            const override = priceOverrides[prod.id] || priceOverrides[prod.slug];
+            const rawPrice = override && override.price > 0 ? override.price : prod.price;
+            const rawOrig = override && override.price > 0 ? (override.original_price || prod.original_price) : prod.original_price;
+
+            if (typeof rawPrice === 'number' && rawPrice > 0) {
+                const pricing = resolveProductPricing(rawPrice, rawOrig, prod.slug || prod.id || prod.name);
+                prod.price = pricing.price;
+                prod.original_price = pricing.originalPrice;
+            }
+
+            // Apply extra metadata (variants, pre_order, same_day_delivery) from site_settings
+            const extraMeta = extraMetaMap[prod.id] || extraMetaMap[prod.slug];
+            if (extraMeta) {
+                if (extraMeta.variants !== undefined) (prod as any).variants = extraMeta.variants;
+                if (extraMeta.pre_order !== undefined) (prod as any).pre_order = extraMeta.pre_order;
+                if (extraMeta.same_day_delivery !== undefined) (prod as any).same_day_delivery = extraMeta.same_day_delivery;
+            }
         }
-    }
-    return prod;
+        return prod;
+    }, 5_000);
 }
 
 /** Fetch all visible collections */
 export function fetchCollections(): Promise<DBCollection[]> {
-    return cachedQuery('collections', async () => {
+    return dedupedQuery('collections', async () => {
         let dbCols: DBCollection[] = [];
         try {
             const { data } = await supabase
@@ -340,117 +496,125 @@ export function fetchCollections(): Promise<DBCollection[]> {
 
         const missing = staticCols.filter(c => !dbSlugs.has(c.slug));
         return [...dbCols, ...missing];
-    });
+    }, 60_000);
 }
 
 /** Fetch visible celebrations */
 export function fetchCelebrations(): Promise<DBCelebration[]> {
-    return cachedQuery('celebrations', async () => {
+    return dedupedQuery('celebrations', async () => {
         const { data } = await supabase
             .from('celebrations')
             .select('*')
             .eq('is_visible', true)
             .order('sort_order');
         return (data ?? []).map((c: any) => ({ ...c, image_url: resolveImage(c.image_url) })) as DBCelebration[];
-    });
+    }, 60_000);
 }
 
 /** Fetch visible relationships */
 export function fetchRelationships(): Promise<DBRelationship[]> {
-    return cachedQuery('relationships', async () => {
+    return dedupedQuery('relationships', async () => {
         const { data } = await supabase
             .from('relationships')
             .select('*')
             .eq('is_visible', true)
             .order('sort_order');
         return (data ?? []).map((r: any) => ({ ...r, image_url: resolveImage(r.image_url) })) as DBRelationship[];
-    });
+    }, 60_000);
 }
 
 /** Fetch visible testimonials */
 export function fetchTestimonials(): Promise<DBTestimonial[]> {
-    return cachedQuery('testimonials', async () => {
+    return dedupedQuery('testimonials', async () => {
         const { data } = await supabase
             .from('testimonials')
             .select('*')
             .eq('is_visible', true)
             .order('sort_order');
         return (data ?? []) as DBTestimonial[];
-    });
+    }, 60_000);
 }
 
 /** Fetch visible featured items by section */
-export async function fetchFeaturedItems(section = 'handpicked'): Promise<DBFeaturedItem[]> {
-    const { data } = await supabase
-        .from('featured_items')
-        .select('*')
-        .eq('is_visible', true)
-        .eq('section', section)
-        .order('sort_order');
-    return (data ?? []).map((f: any) => ({ ...f, image_url: resolveImage(f.image_url) })) as DBFeaturedItem[];
+export function fetchFeaturedItems(section = 'handpicked'): Promise<DBFeaturedItem[]> {
+    return dedupedQuery(`featured_items:${section}`, async () => {
+        const { data } = await supabase
+            .from('featured_items')
+            .select('*')
+            .eq('is_visible', true)
+            .eq('section', section)
+            .order('sort_order');
+        return (data ?? []).map((f: any) => ({ ...f, image_url: resolveImage(f.image_url) })) as DBFeaturedItem[];
+    }, 60_000);
 }
 
 /** Fetch site setting value by key */
-export async function fetchSetting(key: string): Promise<string | null> {
-    const { data } = await supabase
-        .from('site_settings')
-        .select('value')
-        .eq('key', key)
-        .single();
-    return data?.value ?? null;
+export function fetchSetting(key: string): Promise<string | null> {
+    return dedupedQuery(`setting:${key}`, async () => {
+        const { data } = await supabase
+            .from('site_settings')
+            .select('value')
+            .eq('key', key)
+            .single();
+        return data?.value ?? null;
+    }, 60_000);
 }
 
 /** Fetch all site settings as a key-value map */
 export function fetchAllSettings(): Promise<Record<string, string>> {
-    return cachedQuery('site_settings:all', async () => {
+    return dedupedQuery('site_settings:all', async () => {
         const { data } = await supabase.from('site_settings').select('key, value');
         const map: Record<string, string> = {};
         (data ?? []).forEach(s => { map[s.key] = s.value ?? ''; });
         return map;
-    });
+    }, 60_000);
 }
 
-/** Fetch WhatsApp settings */
+/** Fetch WhatsApp settings with in-flight deduplication and 60s cache */
 export function fetchWhatsappSettings(): Promise<DBWhatsappSettings | null> {
-    return cachedQuery('whatsapp_settings', async () => {
+    return dedupedQuery('whatsapp_settings', async () => {
         const { data } = await supabase
             .from('whatsapp_settings')
             .select('*')
             .limit(1)
             .single();
         return data as DBWhatsappSettings | null;
-    });
+    }, 60_000);
 }
 
 /** Fetch visible announcements */
 export function fetchAnnouncements(): Promise<DBAnnouncement[]> {
-    return cachedQuery('announcements', async () => {
+    return dedupedQuery('announcements', async () => {
         const { data } = await supabase
             .from('announcements')
             .select('*')
             .eq('is_visible', true)
             .order('sort_order');
         return (data ?? []) as DBAnnouncement[];
-    });
+    }, 60_000);
 }
 
 /** Fetch visible review videos */
-export async function fetchReviewVideos(): Promise<DBReviewVideo[]> {
-    const { data } = await supabase
-        .from('review_videos')
-        .select('*')
-        .eq('is_visible', true)
-        .order('sort_order');
-    return (data ?? []) as DBReviewVideo[];
+export function fetchReviewVideos(): Promise<DBReviewVideo[]> {
+    return dedupedQuery('review_videos', async () => {
+        const { data } = await supabase
+            .from('review_videos')
+            .select('*')
+            .eq('is_visible', true)
+            .order('sort_order');
+        return (data ?? []) as DBReviewVideo[];
+    }, 60_000);
 }
 
 /** Fetch active banned words */
-export async function fetchBannedWords(): Promise<string[]> {
-    const { data } = await supabase
-        .from('banned_words')
-        .select('word')
-        .eq('is_active', true);
-    return (data ?? []).map(d => d.word);
+export function fetchBannedWords(): Promise<string[]> {
+    return dedupedQuery('banned_words', async () => {
+        const { data } = await supabase
+            .from('banned_words')
+            .select('word')
+            .eq('is_active', true);
+        return (data ?? []).map(d => d.word);
+    }, 60_000);
 }
 
 /** Build a WhatsApp URL from Supabase settings */
