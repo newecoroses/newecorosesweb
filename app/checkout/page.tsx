@@ -416,7 +416,77 @@ function CheckoutContent() {
         } catch (err: any) { setError(err.message || 'Something went wrong. Please try again.'); setIsLoading(false); }
     };
 
-    if (!mounted) return null;
+    if (!mounted) {
+        return (
+            <div className="min-h-screen bg-white pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto font-[Inter,sans-serif]">
+                <style>{`
+                    @keyframes ner-shimmer {
+                        0%   { background-position: -800px 0; }
+                        100% { background-position:  800px 0; }
+                    }
+                    .ner-skel-co {
+                        background: linear-gradient(90deg, #f4f4f4 25%, #eaeaea 50%, #f4f4f4 75%);
+                        background-size: 800px 100%;
+                        animation: ner-shimmer 1.4s ease-in-out infinite;
+                        border-radius: 10px;
+                    }
+                `}</style>
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+                    {/* Left Column: Form area skeleton */}
+                    <div className="lg:col-span-7 space-y-6">
+                        <div className="ner-skel-co h-8 w-64 mb-6" />
+                        <div className="space-y-3">
+                            <div className="ner-skel-co h-4 w-32" />
+                            <div className="ner-skel-co h-12 w-full" />
+                        </div>
+                        <div className="grid grid-cols-2 gap-4">
+                            <div className="space-y-2">
+                                <div className="ner-skel-co h-4 w-24" />
+                                <div className="ner-skel-co h-12 w-full" />
+                            </div>
+                            <div className="space-y-2">
+                                <div className="ner-skel-co h-4 w-24" />
+                                <div className="ner-skel-co h-12 w-full" />
+                            </div>
+                        </div>
+                        <div className="space-y-3">
+                            <div className="ner-skel-co h-4 w-40" />
+                            <div className="ner-skel-co h-12 w-full" />
+                            <div className="ner-skel-co h-12 w-full" />
+                        </div>
+                        <div className="ner-skel-co h-14 w-full rounded-[14px]" />
+                    </div>
+                    {/* Right Column: Order summary card skeleton */}
+                    <div className="lg:col-span-5 bg-[#f4f4f4] rounded-[18px] p-6 space-y-4 border border-black/[0.07]">
+                        <div className="ner-skel-co h-6 w-36 mb-4" />
+                        <div className="flex gap-3 items-center">
+                            <div className="ner-skel-co w-16 h-20 rounded-[9px] flex-shrink-0" />
+                            <div className="flex-1 space-y-2">
+                                <div className="ner-skel-co h-4 w-3/4" />
+                                <div className="ner-skel-co h-4 w-1/4" />
+                            </div>
+                        </div>
+                        <div className="h-px bg-black/[0.08] my-4" />
+                        <div className="space-y-2.5">
+                            <div className="flex justify-between">
+                                <div className="ner-skel-co h-4 w-20" />
+                                <div className="ner-skel-co h-4 w-16" />
+                            </div>
+                            <div className="flex justify-between">
+                                <div className="ner-skel-co h-4 w-24" />
+                                <div className="ner-skel-co h-4 w-16" />
+                            </div>
+                            <div className="h-px bg-black/[0.08] my-2" />
+                            <div className="flex justify-between">
+                                <div className="ner-skel-co h-6 w-16" />
+                                <div className="ner-skel-co h-6 w-24" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        );
+    }
 
     if (!isBuyNow && items.length === 0) {
         return (

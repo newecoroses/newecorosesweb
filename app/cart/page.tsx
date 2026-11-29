@@ -1057,7 +1057,7 @@ export default function CartPage() {
                                 ref={occasionSectionRef}
                                 className={`bg-white rounded-[16px] p-4 sm:p-5 shadow-2xs transition-all border ${
                                     occasionError
-                                        ? 'border-rose-400 ring-2 ring-rose-200/60 bg-rose-50/[0.08]'
+                                        ? 'border-rose-500 ring-4 ring-rose-500/20 bg-rose-50/15 shadow-md'
                                         : 'border-black/[0.08]'
                                 }`}
                             >
@@ -1094,9 +1094,9 @@ export default function CartPage() {
                                 </div>
 
                                 {occasionError && (
-                                    <div className="mb-3 px-3 py-2 rounded-[8px] bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2">
-                                        <AlertCircle size={15} className="flex-shrink-0 text-rose-600" />
-                                        <span>Please select an occasion for your order before proceeding to checkout.</span>
+                                    <div className="mb-3 px-3.5 py-2.5 rounded-[10px] bg-rose-50 border border-rose-300 text-rose-800 text-xs font-bold flex items-center gap-2.5 shadow-2xs">
+                                        <AlertCircle size={16} className="flex-shrink-0 text-rose-600" />
+                                        <span>Action Required: Please select an occasion below to continue to checkout.</span>
                                     </div>
                                 )}
 
@@ -1612,6 +1612,13 @@ export default function CartPage() {
                                         You saved ₹{(estimatedSavings + discountAmount).toLocaleString('en-IN')} on this order
                                     </span>
                                 </div>
+
+                                {occasionError && !selectedOccasion && (
+                                    <div className="mb-2.5 px-3 py-2 rounded-[8px] bg-rose-50 border border-rose-300 text-rose-700 text-xs font-bold flex items-center gap-2 animate-in fade-in">
+                                        <AlertCircle size={15} className="flex-shrink-0 text-rose-600" />
+                                        <span>Please select an occasion above to proceed</span>
+                                    </div>
+                                )}
 
                                 {/* BIG CTA BUTTON: Login/Signup or Proceed to Checkout */}
                                 <button

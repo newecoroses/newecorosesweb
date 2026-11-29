@@ -1,8 +1,8 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import Image from 'next/image';
-import { X, Plus, Minus } from 'lucide-react';
+import { X, Plus, Minus, Loader2 } from 'lucide-react';
 import { ADDON_CATEGORIES, ADDON_ITEMS, AddonItem, addonHasImage } from '@/lib/addons';
 import { useCart } from '@/lib/cart-context';
 import { useRouter } from 'next/navigation';
@@ -19,6 +19,14 @@ export default function AddonModal({ isOpen, onClose, onContinue }: AddonModalPr
     const [activeTab, setActiveTab] = useState<string>('all');
     // Map of addon id -> selected quantity in modal
     const [selectedAddons, setSelectedAddons] = useState<Record<string, number>>({});
+    const [isNavigating, setIsNavigating] = useState(false);
+
+    // Reset navigating state when modal opens
+    useEffect(() => {
+        if (isOpen) {
+            setIsNavigating(false);
+        }
+    }, [isOpen]);
 
     const availableCategories = useMemo(() => {
         return ADDON_CATEGORIES.filter(cat => {
@@ -57,6 +65,13 @@ export default function AddonModal({ isOpen, onClose, onContinue }: AddonModalPr
     const totalSelectedCount = Object.values(selectedAddons).reduce((sum, q) => sum + q, 0);
 
     const handleProceed = () => {
+        if (isNavigating) return;
+        setIsNavigating(true);
+
+        const safetyTimer = setTimeout(() => {
+            setIsNavigating(false);
+        }, 8000);
+
         if (isBuyNowMode && addonModalTargetItem) {
             // BUY NOW MODE:
             // Do NOT add to global cart.
@@ -86,7 +101,6 @@ export default function AddonModal({ isOpen, onClose, onContinue }: AddonModalPr
             } catch {}
 
             setSelectedAddons({});
-            onClose();
 
             const urlParams = new URLSearchParams({
                 buyNow: 'true',
@@ -96,6 +110,12 @@ export default function AddonModal({ isOpen, onClose, onContinue }: AddonModalPr
                 image: addonModalTargetItem.image_url || '',
                 slug: addonModalTargetItem.slug || '',
             });
+
+            setTimeout(() => {
+                onClose();
+                clearTimeout(safetyTimer);
+            }, 300);
+
             router.push(`/checkout?${urlParams.toString()}`);
             return;
         }
@@ -117,7 +137,12 @@ export default function AddonModal({ isOpen, onClose, onContinue }: AddonModalPr
         });
 
         setSelectedAddons({});
-        onClose();
+
+        setTimeout(() => {
+            onClose();
+            clearTimeout(safetyTimer);
+        }, 300);
+
         if (onContinue) {
             onContinue();
         } else {
@@ -258,16 +283,32 @@ export default function AddonModal({ isOpen, onClose, onContinue }: AddonModalPr
                     {totalSelectedCount === 0 ? (
                         <button
                             onClick={handleProceed}
-                            className="px-6 py-2.5 rounded-lg border border-black text-black hover:bg-black hover:text-white text-xs sm:text-sm font-bold transition-all cursor-pointer"
+                            disabled={isNavigating}
+                            className="px-6 py-2.5 rounded-lg border border-black text-black hover:bg-black hover:text-white text-xs sm:text-sm font-bold transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-2"
                         >
-                            Skip & Continue
+                            {isNavigating ? (
+                                <>
+                                    <Loader2 size={14} className="animate-spin text-black" />
+                                    <span>Proceeding to Checkout...</span>
+                                </>
+                            ) : (
+                                'Skip & Continue'
+                            )}
                         </button>
                     ) : (
                         <button
                             onClick={handleProceed}
-                            className="px-7 py-2.5 rounded-lg bg-black hover:bg-neutral-800 text-white text-xs sm:text-sm font-bold transition-all shadow-sm active:scale-95 cursor-pointer"
+                            disabled={isNavigating}
+                            className="px-7 py-2.5 rounded-lg bg-black hover:bg-neutral-800 text-white text-xs sm:text-sm font-bold transition-all shadow-sm active:scale-95 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-2"
                         >
-                            Continue • {totalSelectedCount} {totalSelectedCount === 1 ? 'Add-on' : 'Add-ons'}
+                            {isNavigating ? (
+                                <>
+                                    <Loader2 size={14} className="animate-spin text-white" />
+                                    <span>Proceeding to Checkout...</span>
+                                </>
+                            ) : (
+                                `Continue • ${totalSelectedCount} ${totalSelectedCount === 1 ? 'Add-on' : 'Add-ons'}`
+                            )}
                         </button>
                     )}
                 </div>

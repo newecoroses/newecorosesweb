@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { X, MapPin, Navigation, CheckCircle2, AlertTriangle, Search, Loader2 } from 'lucide-react';
+import { X, MapPin, Navigation, CheckCircle2, AlertTriangle, Search, Loader2, Check } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { evaluatePincode, PincodeCheckResult } from '@/lib/kolkata-pincodes';
 import AnimatedDeliveryScooter from './animated-delivery-scooter';
@@ -248,9 +248,10 @@ export default function DeliveryLocationModal({ isOpen, onClose, onLocationSet }
                                             <button
                                                 type="button"
                                                 onClick={onClose}
-                                                className="mt-2 text-xs font-extrabold uppercase tracking-wider text-emerald-800 hover:underline"
+                                                className="mt-2.5 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold uppercase tracking-wider transition-colors shadow-2xs cursor-pointer"
                                             >
-                                                Confirm &amp; Continue →
+                                                <Check size={14} className="stroke-[3]" />
+                                                <span>Confirm &amp; Use Location</span>
                                             </button>
                                         )}
                                     </div>

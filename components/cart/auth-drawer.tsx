@@ -93,12 +93,23 @@ export default function AuthDrawer({ isOpen, onClose, onSuccess, initialEmail = 
     const handleContinueEmail = (e?: React.FormEvent) => {
         if (e) e.preventDefault();
         setError('');
-        const trimmed = email.trim().toLowerCase();
-        if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
-            setError('Please enter a valid email address');
+        const trimmed = email.trim();
+        const cleanDigits = trimmed.replace(/\D/g, '');
+
+        // If user typed an Indian mobile number (10 digits or 12 digits with +91/91)
+        if ((cleanDigits.length === 10 || (cleanDigits.length === 12 && cleanDigits.startsWith('91'))) && !trimmed.includes('@')) {
+            const tenDigit = cleanDigits.slice(-10);
+            setPhone(tenDigit);
+            setError(`Please enter your email address to receive your 6-digit verification code. (Mobile +91 ${tenDigit} has been saved for delivery updates.)`);
             return;
         }
-        setEmail(trimmed);
+
+        const lowerEmail = trimmed.toLowerCase();
+        if (!lowerEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lowerEmail)) {
+            setError('Please enter a valid email address (e.g. name@example.com)');
+            return;
+        }
+        setEmail(lowerEmail);
         setStep('details');
     };
 
@@ -130,13 +141,17 @@ export default function AuthDrawer({ isOpen, onClose, onSuccess, initialEmail = 
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ email: trimmedEmail, name: trimmedName }),
             });
-            const data = await res.json();
-            if (data.success) {
+            const data = await res.json().catch(() => null);
+            if (res.status === 429 || data?.error?.toLowerCase().includes('too many') || data?.error?.toLowerCase().includes('wait')) {
+                setError('Too many attempts. For your security, please wait 10 minutes before requesting a new code.');
+                return;
+            }
+            if (res.ok && data?.success) {
                 setResendTimer(30);
                 setShowSuccessToast(true);
                 setStep('otp');
             } else {
-                setError(data.error || 'Failed to send OTP. Please try again.');
+                setError(data?.error || 'Failed to send OTP. Please try again.');
             }
         } catch {
             setError('Network error sending verification code. Please check your connection.');
@@ -156,14 +171,18 @@ export default function AuthDrawer({ isOpen, onClose, onSuccess, initialEmail = 
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ email: email.trim(), name: name.trim() }),
             });
-            const data = await res.json();
-            if (data.success) {
+            const data = await res.json().catch(() => null);
+            if (res.status === 429 || data?.error?.toLowerCase().includes('too many') || data?.error?.toLowerCase().includes('wait')) {
+                setError('Too many attempts. Please wait 10 minutes before requesting another code.');
+                return;
+            }
+            if (res.ok && data?.success) {
                 setResendTimer(30);
                 setShowSuccessToast(true);
                 setOtp(['', '', '', '', '', '']);
                 otpInputRefs.current[0]?.focus();
             } else {
-                setError(data.error || 'Failed to resend code');
+                setError(data?.error || 'Failed to resend code');
             }
         } catch {
             setError('Network error resending code');
@@ -222,8 +241,8 @@ export default function AuthDrawer({ isOpen, onClose, onSuccess, initialEmail = 
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ email: email.trim(), otp: code }),
             });
-            const data = await res.json();
-            if (data.success) {
+            const data = await res.json().catch(() => null);
+            if (res.ok && data?.success) {
                 const verifiedUser = {
                     email: email.trim(),
                     name: name.trim(),
@@ -238,10 +257,10 @@ export default function AuthDrawer({ isOpen, onClose, onSuccess, initialEmail = 
 
                 onSuccess(verifiedUser);
             } else {
-                setError(data.error || 'Invalid OTP. Please check and try again.');
+                setError(data?.error || 'Invalid or expired OTP. Please check the code in your email and try again.');
             }
         } catch {
-            setError('Verification failed due to a network error.');
+            setError('Verification failed due to a network connection error. Please try again.');
         } finally {
             setIsLoading(false);
         }
