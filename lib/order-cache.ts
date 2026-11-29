@@ -234,3 +234,37 @@ export async function acknowledgeOrderAtStore(orderIdentifier: string): Promise<
     await saveOrder(order);
     return order;
 }
+
+/**
+ * Permanently removes an order from memory and Supabase database
+ */
+export async function deleteOrder(orderIdentifier: string): Promise<boolean> {
+    if (!orderIdentifier) return false;
+    const raw = orderIdentifier.trim();
+    const normalized = normalizeOrderNumber(raw);
+
+    // 1. Remove from in-memory cache
+    ordersStore.delete(normalized);
+    ordersStore.delete(raw);
+    ordersStore.delete(raw.toUpperCase());
+
+    // 2. Remove from Supabase DB
+    try {
+        const db = getDb();
+        if (db) {
+            const possibleKeys = [
+                `order:${normalized}`,
+                `order:${raw}`,
+                `order:${raw.toUpperCase()}`,
+                `order:${raw.replace(/\s+/g, '-')}`
+            ];
+            await db.from('site_settings')
+                .delete()
+                .in('key', possibleKeys);
+            return true;
+        }
+    } catch (err) {
+        console.error('Error deleting order from DB:', err);
+    }
+    return true;
+}

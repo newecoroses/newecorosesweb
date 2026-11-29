@@ -28,6 +28,7 @@ import {
     ChevronDown,
     ShieldCheck,
     AlertCircle,
+    Trash2,
 } from 'lucide-react';
 import { PageHeader } from '@/components/admin/ui/page-header';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/admin/ui/card';
@@ -194,9 +195,32 @@ export default function StaffOrdersPage() {
         }).catch(() => {});
     };
 
+    // ── Delete Order Handler ──────────────────────────────────────
+    const handleDeleteOrder = async (orderId: string, orderNumber: string) => {
+        if (!confirm(`Are you sure you want to permanently remove Order #${orderNumber} from database?`)) return;
+        try {
+            const res = await fetch(`/api/orders?orderNumber=${encodeURIComponent(orderNumber)}`, {
+                method: 'DELETE',
+            });
+            const data = await res.json();
+            if (data.success) {
+                setOrders(prev => prev.filter(o => o.id !== orderId && o.orderNumber !== orderNumber));
+                setSelectedOrder(null);
+            }
+        } catch (err) {
+            console.error('Failed to delete order:', err);
+        }
+    };
+
     // ── Filtered orders ───────────────────────────────────────────
     const filtered = useMemo(() => {
         return orders.filter(o => {
+            // Exclude pending and failed payments from florist preparation view unless explicitly filtered
+            if (statusFilter === 'all') {
+                if (o.status === 'payment_failed' || o.status === 'payment_pending') return false;
+            } else if (o.status !== statusFilter) {
+                return false;
+            }
             if (!isDirector && storeId && storeId !== 'director') {
                 if (o.assignedStore !== storeId) return false;
             }
@@ -205,8 +229,7 @@ export default function StaffOrdersPage() {
                 o.customer.name.toLowerCase().includes(search.toLowerCase()) ||
                 o.customer.phone.includes(search) ||
                 o.shippingAddress.city.toLowerCase().includes(search.toLowerCase());
-            const matchStatus = statusFilter === 'all' || o.status === statusFilter;
-            return matchSearch && matchStatus;
+            return matchSearch;
         });
     }, [orders, search, statusFilter, isDirector, storeId]);
 
@@ -517,7 +540,16 @@ export default function StaffOrdersPage() {
                                 </h3>
                                 <p className="text-xs text-zinc-400">Placed on {new Date(selectedOrder.createdAt).toLocaleString('en-IN')}</p>
                             </div>
-                            <button onClick={() => setSelectedOrder(null)} className="text-zinc-400 hover:text-white p-1 rounded-lg"><X size={18} /></button>
+                            <div className="flex items-center gap-1">
+                                <button
+                                    onClick={() => handleDeleteOrder(selectedOrder.id, selectedOrder.orderNumber)}
+                                    title="Delete Order Permanently"
+                                    className="text-zinc-400 hover:text-rose-400 hover:bg-rose-500/10 p-1.5 rounded-lg transition-colors cursor-pointer"
+                                >
+                                    <Trash2 size={16} />
+                                </button>
+                                <button onClick={() => setSelectedOrder(null)} className="text-zinc-400 hover:text-white p-1 rounded-lg cursor-pointer"><X size={18} /></button>
+                            </div>
                         </div>
 
                         {/* Customer & Address */}

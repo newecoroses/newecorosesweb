@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { SavedOrder, getAllOrders, saveOrder, findOrder, updateOrderStatus, assignOrderToStore, acknowledgeOrderAtStore } from '@/lib/order-cache';
+import { SavedOrder, getAllOrders, saveOrder, findOrder, updateOrderStatus, assignOrderToStore, acknowledgeOrderAtStore, deleteOrder } from '@/lib/order-cache';
 import { AVAILABLE_COUPONS, calculateDiscount } from '@/lib/coupons';
 import { logStaffActivity } from '@/lib/staff-activity';
 import { sendOrderConfirmationEmail } from '@/lib/email';
@@ -221,6 +221,25 @@ export async function PATCH(request: NextRequest) {
         });
     } catch (err: any) {
         console.error('Update order error:', err);
+        return NextResponse.json({ success: false, error: err.message }, { status: 500 });
+    }
+}
+
+export async function DELETE(request: NextRequest) {
+    try {
+        const { searchParams } = new URL(request.url);
+        const orderNumber = searchParams.get('orderNumber') || searchParams.get('orderId');
+        if (!orderNumber) {
+            return NextResponse.json({ success: false, error: 'orderNumber or orderId is required' }, { status: 400 });
+        }
+
+        await deleteOrder(orderNumber);
+        return NextResponse.json({
+            success: true,
+            message: `Order ${orderNumber} permanently removed from database`
+        });
+    } catch (err: any) {
+        console.error('Delete order error:', err);
         return NextResponse.json({ success: false, error: err.message }, { status: 500 });
     }
 }

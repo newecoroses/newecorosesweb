@@ -109,12 +109,12 @@ export default function StaffDashboardPage() {
     const storeDisplayName = isDirector ? 'Boutique Director' : STORE_LABELS[activeStoreId] || 'Store Counter';
 
     // ── Metrics Calculation ──────────────────────────────────────
-    const allValidOrders = useMemo(() => orders.filter(o => o.status !== 'cancelled'), [orders]);
+    const allValidOrders = useMemo(() => orders.filter(o => o.status !== 'cancelled' && o.status !== 'payment_failed' && o.status !== 'payment_pending'), [orders]);
 
     // Outlet-specific order partitions
     const tollygungeOrders = useMemo(() => allValidOrders.filter(o => o.assignedStore === 'tollygunge'), [allValidOrders]);
     const aliporeOrders = useMemo(() => allValidOrders.filter(o => o.assignedStore === 'alipore'), [allValidOrders]);
-    const unassignedOrders = useMemo(() => orders.filter(o => !o.assignedStore && o.status !== 'cancelled'), [orders]);
+    const unassignedOrders = useMemo(() => allValidOrders.filter(o => !o.assignedStore), [allValidOrders]);
 
     // Outlet revenue
     const tollygungeRevenue = useMemo(() => tollygungeOrders.reduce((sum, o) => sum + o.total, 0), [tollygungeOrders]);
@@ -122,11 +122,11 @@ export default function StaffDashboardPage() {
     const combinedRevenue = useMemo(() => allValidOrders.reduce((sum, o) => sum + o.total, 0), [allValidOrders]);
 
     // Filtered orders for table display:
-    // Director sees all; store staff only sees their assigned orders
+    // Director sees all verified orders; store staff only sees their assigned orders
     const visibleOrders = useMemo(() => {
-        if (isDirector) return orders;
-        return orders.filter(o => o.assignedStore === activeStoreId);
-    }, [orders, isDirector, activeStoreId]);
+        if (isDirector) return allValidOrders;
+        return allValidOrders.filter(o => o.assignedStore === activeStoreId);
+    }, [allValidOrders, isDirector, activeStoreId]);
 
     const storeSpecificRevenue = useMemo(() => {
         if (isDirector) return combinedRevenue;
