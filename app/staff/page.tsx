@@ -194,13 +194,13 @@ export default function StaffDashboardPage() {
         <div className="space-y-7">
             {/* Page Header */}
             <PageHeader
-                title={isDirector ? "Boutique Director Hub" : `${storeDisplayName} Dashboard`}
+                title={isDirector ? "Staff Dashboard" : `${storeDisplayName} Dashboard`}
                 description={
                     isDirector
-                        ? "Combined multi-outlet analytics, cross-store revenues & courier manifest downloads"
-                        : "Daily order preparations, delivery dispatch routing & boutique reception desk"
+                        ? "Multi-outlet overview, revenue split and manifest downloads"
+                        : "Order prep, delivery dispatch and reception desk"
                 }
-                tag={isDirector ? "Director View (Both Outlets)" : `${storeDisplayName}`}
+                tag={isDirector ? "Director View" : storeDisplayName}
             >
                 <button
                     onClick={loadData}
@@ -333,10 +333,10 @@ export default function StaffDashboardPage() {
                         <div>
                             <CardTitle className="text-base flex items-center gap-2">
                                 <Printer size={16} className="text-[#bfa81f]" />
-                                <span>Courier Manifest &amp; Parcel Label Center (Dual Print Suite)</span>
+                                <span>Print & Labels</span>
                             </CardTitle>
                             <CardDescription>
-                                2 Manifest Options (Daily Batch Handover &amp; Per-Product Docket) &middot; 2 Label Options (Courier Thermal &amp; Luxury Slip with Scannable QR)
+                                Batch manifest · Product docket · Courier label · Delivery slip
                             </CardDescription>
                         </div>
 
@@ -391,8 +391,8 @@ export default function StaffDashboardPage() {
                                 <FileText size={18} />
                             </div>
                             <div className="min-w-0">
-                                <p className="text-xs font-bold text-white truncate">1. Daily Batch Manifest</p>
-                                <p className="text-[10px] text-zinc-400 truncate">A4 Rider handover sheet with QR</p>
+                                <p className="text-xs font-bold text-white truncate">Batch Manifest</p>
+                                <p className="text-[10px] text-zinc-400 truncate">A4 rider handover sheet with QR</p>
                             </div>
                         </button>
 
@@ -410,7 +410,7 @@ export default function StaffDashboardPage() {
                                 <CheckSquare size={18} />
                             </div>
                             <div className="min-w-0">
-                                <p className="text-xs font-bold text-white truncate">2. Product Manifest Docket</p>
+                                <p className="text-xs font-bold text-white truncate">Product Manifest</p>
                                 <p className="text-[10px] text-zinc-400 truncate">Per-bouquet preparation docket</p>
                             </div>
                         </button>
@@ -429,8 +429,8 @@ export default function StaffDashboardPage() {
                                 <Tag size={18} />
                             </div>
                             <div className="min-w-0">
-                                <p className="text-xs font-bold text-white truncate">1. Product Shipping Label</p>
-                                <p className="text-[10px] text-zinc-400 truncate">Clean A4 / 4×6″ label with live QR &amp; botanical lineart</p>
+                                <p className="text-xs font-bold text-white truncate">Shipping Label</p>
+                                <p className="text-[10px] text-zinc-400 truncate">A4 / 4×6″ with QR &amp; botanical art</p>
                             </div>
                         </button>
 
@@ -448,8 +448,8 @@ export default function StaffDashboardPage() {
                                 <Sparkles size={18} />
                             </div>
                             <div className="min-w-0">
-                                <p className="text-xs font-bold text-white truncate">2. Luxury Delivery Slip</p>
-                                <p className="text-[10px] text-zinc-400 truncate">Gold gift slip &amp; flower care</p>
+                                <p className="text-xs font-bold text-white truncate">Delivery Slip</p>
+                                <p className="text-[10px] text-zinc-400 truncate">Gift slip with flower care instructions</p>
                             </div>
                         </button>
                     </div>
@@ -466,7 +466,7 @@ export default function StaffDashboardPage() {
                                 {isDirector ? "All Customer Bookings" : `${storeDisplayName} Assigned Bookings`}
                             </CardTitle>
                             <CardDescription>
-                                {isDirector ? "Cross-store live orders with outlet routing controls" : "Orders currently assigned to your outlet"}
+                                {isDirector ? "All orders with outlet assignment controls" : "Orders assigned to your outlet"}
                             </CardDescription>
                         </div>
                         <CardAction>
@@ -578,12 +578,12 @@ export default function StaffDashboardPage() {
                     {/* Reception Check-In */}
                     <Card>
                         <CardHeader>
-                            <CardTitle>Reception Desk Check-In</CardTitle>
-                            <CardDescription>Capture guest birthdays &amp; wedding anniversaries</CardDescription>
+                            <CardTitle>Reception Desk</CardTitle>
+                            <CardDescription>Register walk-in guests &amp; issue a 15% discount voucher</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-3">
                             <p className="text-xs text-zinc-400 leading-relaxed">
-                                Register walk-in guests at the counter to automatically dispatch an exclusive <strong>15% VIP greeting voucher</strong>.
+                                Register walk-in guests to automatically send a <strong>15% VIP discount voucher</strong>.
                             </p>
                             <button
                                 onClick={() => setModalOpen(true)}
@@ -598,9 +598,9 @@ export default function StaffDashboardPage() {
                     {/* Permissions Overview */}
                     <Card>
                         <CardHeader>
-                            <CardTitle>Permissions &amp; Outlet Access</CardTitle>
+                            <CardTitle>Account &amp; Access</CardTitle>
                             <CardDescription>
-                                Active identity: <strong className="text-white">{staff?.name}</strong>
+                                Logged in as <strong className="text-white">{staff?.name}</strong>
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-2 text-xs">

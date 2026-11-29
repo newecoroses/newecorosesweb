@@ -16,8 +16,6 @@ import {
     ChevronRight,
     ChevronDown,
     ArrowUpRight,
-    Store,
-    Crown,
     BookOpen,
     Lock,
     Loader2,
@@ -50,22 +48,15 @@ interface NavGroup {
     items: NavItem[];
 }
 
-function AtanuDirectorIcon({ size = 15, className = "text-amber-400" }: { size?: number; className?: string }) {
+function StoreLogoIcon({ size = 15 }: { size?: number }) {
     return (
-        <svg
+        <img
+            src="/favicon_io/android-chrome-192x192.png"
+            alt="New Eco Roses"
             width={size}
             height={size}
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className={className}
-        >
-            <path d="M12 2l2.4 4.8 5.3.8-3.8 3.7.9 5.3L12 16.1 7.2 18.6l.9-5.3-3.8-3.7 5.3-.8L12 2z" fill="currentColor" fillOpacity="0.25" />
-            <circle cx="12" cy="12" r="2.2" fill="currentColor" />
-        </svg>
+            style={{ width: size, height: size, objectFit: 'contain', borderRadius: 3 }}
+        />
     );
 }
 
@@ -76,7 +67,7 @@ const OUTLET_ACCOUNTS = [
         role: 'Boutique Director',
         badge: 'Director (Both Stores)',
         storeId: 'director' as const,
-        icon: AtanuDirectorIcon,
+        icon: StoreLogoIcon,
         color: 'text-amber-400',
         badgeStyle: 'bg-amber-500/10 text-amber-400 border-amber-500/30',
         defaultPin: 'atanu123',
@@ -87,7 +78,7 @@ const OUTLET_ACCOUNTS = [
         role: 'Store Counter Staff',
         badge: 'Tollygunge Outlet',
         storeId: 'tollygunge' as const,
-        icon: Store,
+        icon: StoreLogoIcon,
         color: 'text-emerald-400',
         badgeStyle: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30',
         defaultPin: 'ecorose@tolly',
@@ -98,7 +89,7 @@ const OUTLET_ACCOUNTS = [
         role: 'Store Counter Staff',
         badge: 'Alipore Outlet',
         storeId: 'alipore' as const,
-        icon: Store,
+        icon: StoreLogoIcon,
         color: 'text-sky-400',
         badgeStyle: 'bg-sky-500/10 text-sky-400 border-sky-500/30',
         defaultPin: 'ecorose@alipur',
@@ -446,7 +437,7 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
                         <div className="flex-1 min-w-0">
                             <p className="text-zinc-950 dark:text-white text-xs font-bold truncate">{staff?.name || 'Staff'}</p>
                             <p className="text-zinc-500 dark:text-zinc-400 text-[10px] font-semibold truncate tracking-wide">
-                                {isDirector ? '👑 Boutique Director' : `🏪 ${currentOutlet.name}`}
+                                {isDirector ? 'Boutique Director' : currentOutlet.name}
                             </p>
                         </div>
                         <button
@@ -630,7 +621,7 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
                                     />
                                 </div>
                                 <p className="text-[10px] text-zinc-500 mt-1">
-                                    Pre-filled PIN: <span className="font-mono text-zinc-400">{switchTarget.defaultPin}</span>
+                                    Enter your account password to switch.
                                 </p>
                             </div>
 
