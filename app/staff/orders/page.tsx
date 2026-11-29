@@ -225,7 +225,8 @@ export default function StaffOrdersPage() {
     const getAssignedBadge = (order: SavedOrder) => {
         if (!order.assignedStore) {
             return (
-                <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/30">
+                <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/30 animate-pulse">
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping inline-block flex-shrink-0" />
                     Unassigned
                 </span>
             );
@@ -394,7 +395,13 @@ export default function StaffOrdersPage() {
                                     </td></tr>
                                 ) : (
                                     filtered.map((o, idx) => (
-                                        <tr key={o.id} className={`hover:bg-white/[0.02] transition-colors ${o.storeAcknowledged === false && o.assignedStore ? 'bg-rose-500/5' : ''}`}>
+                                        <tr key={o.id} className={`hover:bg-white/[0.02] transition-colors ${
+                                            !o.assignedStore
+                                                ? 'bg-amber-500/[0.04] animate-pulse'
+                                                : o.storeAcknowledged === false && o.assignedStore
+                                                    ? 'bg-rose-500/5'
+                                                    : ''
+                                        }`}>
                                             <td className="py-4 px-4 text-center font-mono font-bold text-zinc-400">#{idx + 1}</td>
                                             <td className="py-4 px-5 font-mono font-bold text-white">
                                                 <button onClick={() => setSelectedOrder(o)} className="hover:underline cursor-pointer">{o.orderNumber}</button>
@@ -419,9 +426,13 @@ export default function StaffOrdersPage() {
                                                     <select
                                                         value={o.assignedStore || ''}
                                                         onChange={e => handleAssign(o.id, (e.target.value || null) as any)}
-                                                        className="px-2 py-1.5 bg-zinc-900 border border-zinc-700 rounded-xl text-xs text-white focus:outline-none focus:border-zinc-500 cursor-pointer"
+                                                        className={`px-2.5 py-1.5 rounded-xl text-xs focus:outline-none cursor-pointer transition-all border ${
+                                                            !o.assignedStore
+                                                                ? 'bg-amber-500/15 border-amber-500/60 text-amber-300 font-semibold animate-pulse shadow-[0_0_12px_rgba(245,158,11,0.2)]'
+                                                                : 'bg-zinc-900 border-zinc-700 text-white focus:border-zinc-500'
+                                                        }`}
                                                     >
-                                                        <option value="">Unassigned</option>
+                                                        <option value="">Assign Store...</option>
                                                         <option value="tollygunge">Tollygunge</option>
                                                         <option value="alipore">Alipore</option>
                                                     </select>

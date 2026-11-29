@@ -308,161 +308,240 @@ function ProductEditModal({ product, collections, onSave, onClose, saving }: Edi
         onSave(updates);
     };
 
+    // Discount calculation preview
+    const calculatedDiscount = useMemo(() => {
+        const p = Number(price);
+        const op = Number(originalPrice);
+        if (p > 0 && op > p) {
+            return Math.round(((op - p) / op) * 100);
+        }
+        return null;
+    }, [price, originalPrice]);
+
     return (
         <div
-            className="fixed inset-0 z-50 flex items-start justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto"
+            className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/75 backdrop-blur-sm overflow-y-auto"
             onClick={onClose}
         >
             <div
-                className="relative w-full max-w-3xl bg-white dark:bg-[#12141c] text-zinc-900 dark:text-zinc-100 border border-zinc-200 dark:border-white/[0.12] rounded-3xl shadow-2xl my-8"
+                className="relative w-full max-w-3xl bg-white dark:bg-[#11131a] text-zinc-900 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-2xl my-auto flex flex-col max-h-[90vh] overflow-hidden"
                 onClick={e => e.stopPropagation()}
             >
-                {/* Header */}
-                <div className="flex items-center justify-between p-6 pb-4 border-b border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-zinc-900/50 rounded-t-3xl">
+                {/* ── Modal Header ── */}
+                <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-200 dark:border-zinc-800/80 bg-zinc-50/80 dark:bg-zinc-900/50 flex-shrink-0">
                     <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-10 h-10 rounded-2xl bg-zinc-900 dark:bg-white border border-zinc-700 dark:border-zinc-200 flex items-center justify-center flex-shrink-0">
-                            <Edit3 size={16} className="text-white dark:text-zinc-900" />
+                        <div className="w-8 h-8 rounded-lg bg-zinc-900 dark:bg-white text-white dark:text-zinc-950 flex items-center justify-center flex-shrink-0">
+                            <Edit3 size={14} />
                         </div>
                         <div className="min-w-0">
-                            <h2 className="text-sm font-bold text-zinc-950 dark:text-white truncate">Edit Product</h2>
-                            <p className="text-xs text-zinc-500 dark:text-zinc-400 truncate">{product.name}</p>
+                            <div className="flex items-center gap-2">
+                                <h2 className="text-sm font-bold text-zinc-950 dark:text-white tracking-tight">Product Details &amp; Settings</h2>
+                                <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
+                                    isVisible 
+                                        ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' 
+                                        : 'bg-zinc-500/10 text-zinc-400 border-zinc-500/20'
+                                }`}>
+                                    {isVisible ? 'Live on Store' : 'Hidden'}
+                                </span>
+                            </div>
+                            <p className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate mt-0.5">{product.name}</p>
                         </div>
                     </div>
                     <button
                         onClick={onClose}
-                        className="text-zinc-400 hover:text-zinc-900 dark:hover:text-white p-1.5 rounded-lg hover:bg-zinc-100 dark:hover:bg-white/10 transition-colors cursor-pointer flex-shrink-0"
+                        className="text-zinc-400 hover:text-zinc-900 dark:hover:text-white p-1.5 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer flex-shrink-0"
                     >
                         <X size={18} />
                     </button>
                 </div>
 
-                <div className="p-6 space-y-6 overflow-y-auto max-h-[75vh]">
+                {/* ── Modal Body ── */}
+                <div className="p-6 space-y-6 overflow-y-auto flex-1">
+
+                    {/* ── Product Summary Banner ── */}
+                    <div className="flex items-center gap-4 p-4 rounded-xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200/80 dark:border-zinc-800">
+                        <div className="relative w-16 h-16 rounded-xl overflow-hidden bg-zinc-200 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700/80 flex-shrink-0">
+                            {product.image_url ? (
+                                <img
+                                    src={product.image_url}
+                                    alt={product.name}
+                                    className="w-full h-full object-cover"
+                                    onError={e => { (e.currentTarget as HTMLImageElement).src = '/images/placeholder.webp'; }}
+                                />
+                            ) : (
+                                <div className="w-full h-full flex items-center justify-center text-zinc-500"><Package size={20} /></div>
+                            )}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                                <span className="text-xs font-bold text-zinc-900 dark:text-white truncate">{product.name}</span>
+                                {collectionName && (
+                                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-zinc-200/70 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300">
+                                        {collectionName}
+                                    </span>
+                                )}
+                                {tag && (
+                                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-zinc-900 text-white dark:bg-white dark:text-zinc-900">
+                                        {tag}
+                                    </span>
+                                )}
+                            </div>
+                            <div className="flex items-center gap-3 mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
+                                <span className="font-mono text-[11px] truncate">{product.slug}</span>
+                                <span>•</span>
+                                <span className="text-zinc-900 dark:text-zinc-200 font-semibold">Stock: {stock} units</span>
+                                <span>•</span>
+                                <a
+                                    href={`/product/${product.slug}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 text-[11px] text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white font-medium hover:underline"
+                                >
+                                    <span>Storefront Preview</span>
+                                    <ExternalLink size={10} />
+                                </a>
+                            </div>
+                        </div>
+                    </div>
 
                     {/* ── SECTION: Basic Info ── */}
-                    <section>
-                        <h3 className="text-xs font-black uppercase tracking-widest text-zinc-400 dark:text-zinc-500 mb-3 flex items-center gap-2">
-                            <Package size={12} />
-                            Basic Information
-                        </h3>
-                        <div className="grid grid-cols-1 gap-3">
-                            {/* Product Name */}
+                    <section className="space-y-4">
+                        <div className="flex items-center justify-between pb-2 border-b border-zinc-200 dark:border-zinc-800/80">
+                            <h3 className="text-xs font-bold text-zinc-900 dark:text-zinc-200 uppercase tracking-wider">
+                                Product Details
+                            </h3>
+                            <span className="text-[11px] text-zinc-400">Title &amp; Floral Story</span>
+                        </div>
+                        <div className="space-y-3">
                             <div>
-                                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">Product Name</label>
+                                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Product Title</label>
                                 <input
                                     type="text"
                                     value={name}
                                     onChange={e => setName(e.target.value)}
-                                    className="w-full px-3.5 py-2.5 bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl text-sm text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-500"
+                                    placeholder="Enter bouquet or arrangement name"
+                                    className="w-full px-3.5 py-2.5 bg-zinc-50 dark:bg-zinc-900/80 border border-zinc-200 dark:border-zinc-800 rounded-xl text-xs text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-600 transition-colors"
                                 />
                             </div>
-                            {/* Description */}
                             <div>
-                                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">
-                                    Description
-                                    <span className="ml-2 font-normal text-zinc-400">({description.length} chars)</span>
-                                </label>
+                                <div className="flex items-center justify-between mb-1.5">
+                                    <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300">Product Story &amp; Details</label>
+                                    <span className="text-[11px] text-zinc-400 font-mono">{description.length} chars</span>
+                                </div>
                                 <textarea
                                     rows={4}
                                     value={description}
                                     onChange={e => setDescription(e.target.value)}
-                                    placeholder="Write a beautiful product description..."
-                                    className="w-full px-3.5 py-2.5 bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl text-sm text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-500 resize-none"
+                                    placeholder="Write a clear, luxury floral arrangement description..."
+                                    className="w-full px-3.5 py-2.5 bg-zinc-50 dark:bg-zinc-900/80 border border-zinc-200 dark:border-zinc-800 rounded-xl text-xs text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-600 transition-colors resize-none leading-relaxed"
                                 />
                             </div>
                         </div>
                     </section>
 
                     {/* ── SECTION: Pricing ── */}
-                    <section>
-                        <h3 className="text-xs font-black uppercase tracking-widest text-zinc-400 dark:text-zinc-500 mb-3 flex items-center gap-2">
-                            <Tag size={12} />
-                            Pricing
-                        </h3>
-                        <div className="grid grid-cols-2 gap-3">
+                    <section className="space-y-4">
+                        <div className="flex items-center justify-between pb-2 border-b border-zinc-200 dark:border-zinc-800/80">
+                            <h3 className="text-xs font-bold text-zinc-900 dark:text-zinc-200 uppercase tracking-wider">
+                                Pricing &amp; Sizing Variants
+                            </h3>
+                            {calculatedDiscount !== null && (
+                                <span className="text-[11px] font-semibold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
+                                    {calculatedDiscount}% Discount Live
+                                </span>
+                            )}
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
-                                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">Sale Price (₹)</label>
+                                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Selling Price (₹)</label>
                                 <div className="relative">
-                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500 text-sm font-mono">₹</span>
+                                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500 text-xs font-mono">₹</span>
                                     <input
                                         type="number"
                                         min="0"
                                         value={price}
                                         onChange={e => setPrice(e.target.value)}
                                         placeholder="0"
-                                        className="w-full pl-7 pr-3.5 py-2.5 bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl text-sm text-zinc-900 dark:text-white tabular-nums focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-500"
+                                        className="w-full pl-8 pr-3.5 py-2.5 bg-zinc-50 dark:bg-zinc-900/80 border border-zinc-200 dark:border-zinc-800 rounded-xl text-xs text-zinc-900 dark:text-white tabular-nums focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-600 transition-colors"
                                     />
                                 </div>
                             </div>
                             <div>
-                                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">MRP / Original (₹) <span className="font-normal text-zinc-400">optional</span></label>
+                                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
+                                    MRP / Original Price (₹) <span className="font-normal text-zinc-400">(optional)</span>
+                                </label>
                                 <div className="relative">
-                                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500 text-sm font-mono">₹</span>
+                                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500 text-xs font-mono">₹</span>
                                     <input
                                         type="number"
                                         min="0"
                                         value={originalPrice}
                                         onChange={e => setOriginalPrice(e.target.value)}
-                                        placeholder="Auto-computed"
-                                        className="w-full pl-7 pr-3.5 py-2.5 bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl text-sm text-zinc-900 dark:text-white tabular-nums focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-500"
+                                        placeholder="Auto-calculated if blank"
+                                        className="w-full pl-8 pr-3.5 py-2.5 bg-zinc-50 dark:bg-zinc-900/80 border border-zinc-200 dark:border-zinc-800 rounded-xl text-xs text-zinc-900 dark:text-white tabular-nums focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-600 transition-colors"
                                     />
                                 </div>
                             </div>
                         </div>
 
-                        {/* Variants — quantity-based pricing */}
-                        <div className="mt-3">
-                            <div className="flex items-center justify-between mb-2">
-                                <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                                    Quantity Variants
-                                    <span className="ml-2 font-normal text-zinc-400 dark:text-zinc-500">e.g. 6 Roses = ₹999, 12 Roses = ₹1,499</span>
-                                </label>
+                        {/* Quantity / Stem Variants */}
+                        <div className="pt-2">
+                            <div className="flex items-center justify-between mb-2.5">
+                                <div>
+                                    <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300">Quantity / Stem Variants</label>
+                                    <p className="text-[11px] text-zinc-400">Offer multiple bouquet sizes (e.g. 6 Roses ₹899, 12 Roses ₹1,499)</p>
+                                </div>
                                 <div className="flex items-center gap-2">
                                     {countLabel && variants.length === 0 && smartDefaultVariants.length > 0 && (
                                         <button
                                             type="button"
                                             onClick={() => setVariants(smartDefaultVariants)}
-                                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-zinc-700 dark:bg-zinc-700 text-zinc-200 text-xs font-bold hover:opacity-80 transition-opacity cursor-pointer border border-zinc-600"
+                                            className="px-2.5 py-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white text-xs font-medium border border-zinc-300 dark:border-zinc-700 transition-colors cursor-pointer"
                                         >
-                                            ✦ Suggest defaults
+                                            Auto-fill Variants
                                         </button>
                                     )}
                                     <button
                                         type="button"
                                         onClick={addVariant}
-                                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 text-xs font-bold hover:opacity-80 transition-opacity cursor-pointer"
+                                        className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer"
                                     >
                                         <Plus size={11} />
-                                        Add Variant
+                                        <span>Add Variant</span>
                                     </button>
                                 </div>
                             </div>
+
                             {variants.length === 0 ? (
-                                <p className="text-xs text-zinc-400 dark:text-zinc-500 italic">No variants — single price applies{countLabel ? '. Click "Suggest defaults" to auto-fill.' : '.'}</p>
+                                <div className="p-3.5 rounded-xl border border-dashed border-zinc-200 dark:border-zinc-800 text-center text-xs text-zinc-400">
+                                    No variants configured — standard single selling price applies.
+                                </div>
                             ) : (
                                 <div className="space-y-2">
                                     {variants.map((v, i) => (
-                                        <div key={i} className="flex items-center gap-2">
+                                        <div key={i} className="flex items-center gap-2.5">
                                             <input
                                                 type="text"
                                                 value={v.label}
                                                 onChange={e => updateVariant(i, 'label', e.target.value)}
-                                                placeholder="e.g. 6 Roses"
-                                                className="flex-1 px-3 py-2 bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl text-xs text-zinc-900 dark:text-white focus:outline-none focus:border-zinc-400"
+                                                placeholder="Variant size (e.g. 6 Roses)"
+                                                className="flex-1 px-3 py-2 bg-zinc-50 dark:bg-zinc-900/80 border border-zinc-200 dark:border-zinc-800 rounded-xl text-xs text-zinc-900 dark:text-white focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-600 transition-colors"
                                             />
-                                            <div className="relative w-32">
+                                            <div className="relative w-36">
                                                 <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-500 text-xs font-mono">₹</span>
                                                 <input
                                                     type="number"
                                                     value={v.price || ''}
                                                     onChange={e => updateVariant(i, 'price', e.target.value)}
                                                     placeholder="Price"
-                                                    className="w-full pl-6 pr-2 py-2 bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl text-xs text-zinc-900 dark:text-white tabular-nums focus:outline-none focus:border-zinc-400"
+                                                    className="w-full pl-6 pr-2.5 py-2 bg-zinc-50 dark:bg-zinc-900/80 border border-zinc-200 dark:border-zinc-800 rounded-xl text-xs text-zinc-900 dark:text-white tabular-nums focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-600 transition-colors"
                                                 />
                                             </div>
                                             <button
                                                 type="button"
                                                 onClick={() => removeVariant(i)}
-                                                className="p-1.5 rounded-lg text-zinc-400 hover:text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                                                className="p-2 rounded-lg text-zinc-400 hover:text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                                                title="Delete Variant"
                                             >
                                                 <Trash2 size={13} />
                                             </button>
@@ -473,34 +552,36 @@ function ProductEditModal({ product, collections, onSave, onClose, saving }: Edi
                         </div>
                     </section>
 
-                    {/* ── SECTION: Stock & Item Count ── */}
-                    <section>
-                        <h3 className="text-xs font-black uppercase tracking-widest text-zinc-400 dark:text-zinc-500 mb-3 flex items-center gap-2">
-                            <Layers size={12} />
-                            Inventory
-                        </h3>
-                        <div className="grid grid-cols-2 gap-3">
+                    {/* ── SECTION: Inventory & Delivery ── */}
+                    <section className="space-y-4">
+                        <div className="flex items-center justify-between pb-2 border-b border-zinc-200 dark:border-zinc-800/80">
+                            <h3 className="text-xs font-bold text-zinc-900 dark:text-zinc-200 uppercase tracking-wider">
+                                Inventory &amp; Delivery Fulfilment
+                            </h3>
+                            <span className="text-[11px] text-zinc-400">Stock &amp; Dispatch Rules</span>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
-                                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">Stock (Units)</label>
+                                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Stock Level (Units)</label>
                                 <input
                                     type="number"
                                     min="0"
                                     value={stock}
                                     onChange={e => setStock(e.target.value)}
-                                    className="w-full px-3.5 py-2.5 bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl text-sm text-zinc-900 dark:text-white tabular-nums focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-500"
+                                    className="w-full px-3.5 py-2.5 bg-zinc-50 dark:bg-zinc-900/80 border border-zinc-200 dark:border-zinc-800 rounded-xl text-xs text-zinc-900 dark:text-white tabular-nums focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-600 transition-colors"
                                 />
                             </div>
                             {countLabel && (
                                 <div>
                                     <div className="flex items-center justify-between mb-1.5">
-                                        <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300">{countLabel}</label>
+                                        <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">{countLabel}</label>
                                         {smartDefaultCount && !itemCount && (
                                             <button
                                                 type="button"
                                                 onClick={() => setItemCount(String(smartDefaultCount))}
-                                                className="text-[10px] font-bold text-zinc-400 hover:text-white transition-colors cursor-pointer"
+                                                className="text-[10px] font-medium text-zinc-400 hover:text-white transition-colors cursor-pointer underline"
                                             >
-                                                Use {smartDefaultCount} (suggested)
+                                                Use suggested ({smartDefaultCount})
                                             </button>
                                         )}
                                     </div>
@@ -510,34 +591,28 @@ function ProductEditModal({ product, collections, onSave, onClose, saving }: Edi
                                         value={itemCount}
                                         onChange={e => setItemCount(e.target.value)}
                                         placeholder={smartDefaultCount ? `Suggested: ${smartDefaultCount}` : 'e.g. 6'}
-                                        className="w-full px-3.5 py-2.5 bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl text-sm text-zinc-900 dark:text-white tabular-nums focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-500"
+                                        className="w-full px-3.5 py-2.5 bg-zinc-50 dark:bg-zinc-900/80 border border-zinc-200 dark:border-zinc-800 rounded-xl text-xs text-zinc-900 dark:text-white tabular-nums focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-600 transition-colors"
                                     />
                                 </div>
                             )}
                         </div>
-                    </section>
 
-                    {/* ── SECTION: Delivery Options ── */}
-                    <section>
-                        <h3 className="text-xs font-black uppercase tracking-widest text-zinc-400 dark:text-zinc-500 mb-3 flex items-center gap-2">
-                            <Truck size={12} />
-                            Delivery Options
-                        </h3>
-                        <div className="grid grid-cols-2 gap-3">
+                        {/* Delivery Option Cards */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                             {/* Same-Day Delivery */}
-                            <label className={`flex items-center gap-3 p-3.5 rounded-2xl border-2 cursor-pointer transition-all ${
+                            <label className={`flex items-center gap-3 p-3.5 rounded-xl border cursor-pointer transition-all ${
                                 sameDayDelivery
-                                    ? 'border-zinc-900 dark:border-white bg-zinc-900/5 dark:bg-white/5'
-                                    : 'border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900/40'
+                                    ? 'border-zinc-950 dark:border-white bg-zinc-50 dark:bg-white/[0.04]'
+                                    : 'border-zinc-200 dark:border-zinc-800 bg-transparent opacity-75'
                             }`}>
-                                <div className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 ${
-                                    sameDayDelivery ? 'bg-zinc-900 dark:bg-white' : 'bg-zinc-200 dark:bg-zinc-700'
+                                <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${
+                                    sameDayDelivery ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-950' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-400'
                                 }`}>
-                                    <Clock size={16} className={sameDayDelivery ? 'text-white dark:text-zinc-900' : 'text-zinc-500'} />
+                                    <Clock size={15} />
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                    <p className="text-xs font-bold text-zinc-900 dark:text-white">Same-Day Delivery</p>
-                                    <p className="text-[10px] text-zinc-500">Available for today</p>
+                                    <p className="text-xs font-semibold text-zinc-900 dark:text-white">Same-Day Delivery</p>
+                                    <p className="text-[10px] text-zinc-500">Available for immediate booking today</p>
                                 </div>
                                 <input
                                     type="checkbox"
@@ -545,27 +620,27 @@ function ProductEditModal({ product, collections, onSave, onClose, saving }: Edi
                                     onChange={e => setSameDayDelivery(e.target.checked)}
                                     className="sr-only"
                                 />
-                                <div className={`w-9 h-5 rounded-full flex items-center transition-colors flex-shrink-0 ${
-                                    sameDayDelivery ? 'bg-zinc-900 dark:bg-white justify-end' : 'bg-zinc-300 dark:bg-zinc-600 justify-start'
+                                <div className={`w-8 h-4 rounded-full flex items-center transition-colors flex-shrink-0 ${
+                                    sameDayDelivery ? 'bg-emerald-500 justify-end' : 'bg-zinc-300 dark:bg-zinc-700 justify-start'
                                 } px-0.5`}>
-                                    <div className="w-4 h-4 rounded-full bg-white dark:bg-zinc-900" />
+                                    <div className="w-3 h-3 rounded-full bg-white shadow-xs" />
                                 </div>
                             </label>
 
                             {/* Pre-Order */}
-                            <label className={`flex items-center gap-3 p-3.5 rounded-2xl border-2 cursor-pointer transition-all ${
+                            <label className={`flex items-center gap-3 p-3.5 rounded-xl border cursor-pointer transition-all ${
                                 preOrder
-                                    ? 'border-zinc-900 dark:border-white bg-zinc-900/5 dark:bg-white/5'
-                                    : 'border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900/40'
+                                    ? 'border-zinc-950 dark:border-white bg-zinc-50 dark:bg-white/[0.04]'
+                                    : 'border-zinc-200 dark:border-zinc-800 bg-transparent opacity-75'
                             }`}>
-                                <div className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 ${
-                                    preOrder ? 'bg-zinc-900 dark:bg-white' : 'bg-zinc-200 dark:bg-zinc-700'
+                                <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${
+                                    preOrder ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-950' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-400'
                                 }`}>
-                                    <ShoppingBag size={16} className={preOrder ? 'text-white dark:text-zinc-900' : 'text-zinc-500'} />
+                                    <ShoppingBag size={15} />
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                    <p className="text-xs font-bold text-zinc-900 dark:text-white">Pre-Order Available</p>
-                                    <p className="text-[10px] text-zinc-500">Accept advance orders</p>
+                                    <p className="text-xs font-semibold text-zinc-900 dark:text-white">Pre-Order Booking</p>
+                                    <p className="text-[10px] text-zinc-500">Allow advance dates selection</p>
                                 </div>
                                 <input
                                     type="checkbox"
@@ -573,114 +648,128 @@ function ProductEditModal({ product, collections, onSave, onClose, saving }: Edi
                                     onChange={e => setPreOrder(e.target.checked)}
                                     className="sr-only"
                                 />
-                                <div className={`w-9 h-5 rounded-full flex items-center transition-colors flex-shrink-0 ${
-                                    preOrder ? 'bg-zinc-900 dark:bg-white justify-end' : 'bg-zinc-300 dark:bg-zinc-600 justify-start'
+                                <div className={`w-8 h-4 rounded-full flex items-center transition-colors flex-shrink-0 ${
+                                    preOrder ? 'bg-emerald-500 justify-end' : 'bg-zinc-300 dark:bg-zinc-700 justify-start'
                                 } px-0.5`}>
-                                    <div className="w-4 h-4 rounded-full bg-white dark:bg-zinc-900" />
+                                    <div className="w-3 h-3 rounded-full bg-white shadow-xs" />
                                 </div>
                             </label>
                         </div>
                     </section>
 
-                    {/* ── SECTION: Catalog Settings ── */}
-                    <section>
-                        <h3 className="text-xs font-black uppercase tracking-widest text-zinc-400 dark:text-zinc-500 mb-3 flex items-center gap-2">
-                            <Star size={12} />
-                            Catalog Settings
-                        </h3>
-                        <div className="grid grid-cols-2 gap-3">
-                            {/* Collection */}
+                    {/* ── SECTION: Catalog Settings & Storefront Display ── */}
+                    <section className="space-y-4">
+                        <div className="flex items-center justify-between pb-2 border-b border-zinc-200 dark:border-zinc-800/80">
+                            <h3 className="text-xs font-bold text-zinc-900 dark:text-zinc-200 uppercase tracking-wider">
+                                Catalog Categorization &amp; Storefront Controls
+                            </h3>
+                            <span className="text-[11px] text-zinc-400">Visibility &amp; Merchandising</span>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div>
-                                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">Collection</label>
+                                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Collection Category</label>
                                 <select
                                     value={collectionName}
                                     onChange={e => handleCollectionChange(e.target.value)}
-                                    className="w-full px-3.5 py-2.5 bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl text-sm text-zinc-900 dark:text-white focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-500"
+                                    className="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-900/80 border border-zinc-200 dark:border-zinc-800 rounded-xl text-xs text-zinc-900 dark:text-white focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-600 cursor-pointer"
                                 >
                                     {collections.map(col => (
                                         <option key={col.slug} value={col.name}>{col.name}</option>
                                     ))}
                                 </select>
                             </div>
-                            {/* Tag */}
                             <div>
-                                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">Tag / Badge</label>
+                                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Merchandise Tag</label>
                                 <select
                                     value={tag}
                                     onChange={e => setTag(e.target.value)}
-                                    className="w-full px-3.5 py-2.5 bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl text-sm text-zinc-900 dark:text-white focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-500"
+                                    className="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-900/80 border border-zinc-200 dark:border-zinc-800 rounded-xl text-xs text-zinc-900 dark:text-white focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-600 cursor-pointer"
                                 >
                                     {AVAILABLE_TAGS.map(t => (
                                         <option key={t} value={t}>{t}</option>
                                     ))}
                                 </select>
                             </div>
-                            {/* Sort Order */}
                             <div>
-                                <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-1.5">Sort Order <span className="font-normal text-zinc-400">(lower = first)</span></label>
+                                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Display Priority (Sort)</label>
                                 <input
                                     type="number"
                                     value={sortOrder}
                                     onChange={e => setSortOrder(e.target.value)}
-                                    className="w-full px-3.5 py-2.5 bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl text-sm text-zinc-900 dark:text-white tabular-nums focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-500"
+                                    className="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-900/80 border border-zinc-200 dark:border-zinc-800 rounded-xl text-xs text-zinc-900 dark:text-white tabular-nums focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-600"
                                 />
                             </div>
                         </div>
 
-                        {/* Visibility & Featured toggles */}
-                        <div className="grid grid-cols-2 gap-3 mt-3">
-                            <label className={`flex items-center gap-3 p-3 rounded-2xl border-2 cursor-pointer transition-all ${
-                                isVisible ? 'border-zinc-900 dark:border-white bg-zinc-900/5 dark:bg-white/5' : 'border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900/40'
+                        {/* Storefront Toggles */}
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                            <label className={`flex items-center gap-3 p-3.5 rounded-xl border cursor-pointer transition-all ${
+                                isVisible
+                                    ? 'border-zinc-950 dark:border-white bg-zinc-50 dark:bg-white/[0.04]'
+                                    : 'border-zinc-200 dark:border-zinc-800 bg-transparent opacity-75'
                             }`}>
-                                <div className={`w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 ${isVisible ? 'bg-zinc-900 dark:bg-white' : 'bg-zinc-200 dark:bg-zinc-700'}`}>
-                                    {isVisible ? <Eye size={14} className="text-white dark:text-zinc-900" /> : <EyeOff size={14} className="text-zinc-500" />}
+                                <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${
+                                    isVisible ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-950' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-400'
+                                }`}>
+                                    {isVisible ? <Eye size={15} /> : <EyeOff size={15} />}
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                    <p className="text-xs font-bold text-zinc-900 dark:text-white">Live on Website</p>
-                                    <p className="text-[10px] text-zinc-500">{isVisible ? 'Visible to customers' : 'Hidden from site'}</p>
+                                    <p className="text-xs font-semibold text-zinc-900 dark:text-white">Live on Website</p>
+                                    <p className="text-[10px] text-zinc-500">{isVisible ? 'Visible to online customers' : 'Hidden from public storefront'}</p>
                                 </div>
                                 <input type="checkbox" checked={isVisible} onChange={e => setIsVisible(e.target.checked)} className="sr-only" />
-                                <div className={`w-9 h-5 rounded-full flex items-center transition-colors flex-shrink-0 ${isVisible ? 'bg-zinc-900 dark:bg-white justify-end' : 'bg-zinc-300 dark:bg-zinc-600 justify-start'} px-0.5`}>
-                                    <div className="w-4 h-4 rounded-full bg-white dark:bg-zinc-900" />
+                                <div className={`w-8 h-4 rounded-full flex items-center transition-colors flex-shrink-0 ${
+                                    isVisible ? 'bg-emerald-500 justify-end' : 'bg-zinc-300 dark:bg-zinc-700 justify-start'
+                                } px-0.5`}>
+                                    <div className="w-3 h-3 rounded-full bg-white shadow-xs" />
                                 </div>
                             </label>
-                            <label className={`flex items-center gap-3 p-3 rounded-2xl border-2 cursor-pointer transition-all ${
-                                isFeatured ? 'border-zinc-900 dark:border-white bg-zinc-900/5 dark:bg-white/5' : 'border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900/40'
+
+                            <label className={`flex items-center gap-3 p-3.5 rounded-xl border cursor-pointer transition-all ${
+                                isFeatured
+                                    ? 'border-zinc-950 dark:border-white bg-zinc-50 dark:bg-white/[0.04]'
+                                    : 'border-zinc-200 dark:border-zinc-800 bg-transparent opacity-75'
                             }`}>
-                                <div className={`w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 ${isFeatured ? 'bg-zinc-900 dark:bg-white' : 'bg-zinc-200 dark:bg-zinc-700'}`}>
-                                    <BestPicksIcon size={14} />
+                                <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${
+                                    isFeatured ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-950' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-400'
+                                }`}>
+                                    <BestPicksIcon size={15} />
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                    <p className="text-xs font-bold text-zinc-900 dark:text-white">Best Pick</p>
-                                    <p className="text-[10px] text-zinc-500">{isFeatured ? 'In Best Picks' : 'Not featured'}</p>
+                                    <p className="text-xs font-semibold text-zinc-900 dark:text-white">Feature in Best Picks</p>
+                                    <p className="text-[10px] text-zinc-500">{isFeatured ? 'Occupies a Best Picks showcase slot' : 'Standard catalog listing'}</p>
                                 </div>
                                 <input type="checkbox" checked={isFeatured} onChange={e => setIsFeatured(e.target.checked)} className="sr-only" />
-                                <div className={`w-9 h-5 rounded-full flex items-center transition-colors flex-shrink-0 ${isFeatured ? 'bg-zinc-900 dark:bg-white justify-end' : 'bg-zinc-300 dark:bg-zinc-600 justify-start'} px-0.5`}>
-                                    <div className="w-4 h-4 rounded-full bg-white dark:bg-zinc-900" />
+                                <div className={`w-8 h-4 rounded-full flex items-center transition-colors flex-shrink-0 ${
+                                    isFeatured ? 'bg-emerald-500 justify-end' : 'bg-zinc-300 dark:bg-zinc-700 justify-start'
+                                } px-0.5`}>
+                                    <div className="w-3 h-3 rounded-full bg-white shadow-xs" />
                                 </div>
                             </label>
                         </div>
                     </section>
 
-                    {/* ── SECTION: Relationships & Occasions ── */}
-                    <section>
-                        <h3 className="text-xs font-black uppercase tracking-widest text-zinc-400 dark:text-zinc-500 mb-3 flex items-center gap-2">
-                            <Heart size={12} />
-                            Gifting Context
-                        </h3>
+                    {/* ── SECTION: Gifting Context ── */}
+                    <section className="space-y-4">
+                        <div className="flex items-center justify-between pb-2 border-b border-zinc-200 dark:border-zinc-800/80">
+                            <h3 className="text-xs font-bold text-zinc-900 dark:text-zinc-200 uppercase tracking-wider">
+                                Gifting Context &amp; Intent
+                            </h3>
+                            <span className="text-[11px] text-zinc-400">Target Audience &amp; Occasions</span>
+                        </div>
                         {/* Relationships */}
-                        <div className="mb-3">
-                            <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-2">Who is it for?</label>
-                            <div className="flex flex-wrap gap-2">
+                        <div>
+                            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-2">Target Audience / Recipient</label>
+                            <div className="flex flex-wrap gap-1.5">
                                 {RELATIONSHIP_OPTIONS.map(r => (
                                     <button
                                         key={r}
                                         type="button"
                                         onClick={() => toggleRelationship(r)}
-                                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
+                                        className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
                                             selectedRelationships.includes(r)
-                                                ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-zinc-900 dark:border-white'
-                                                : 'bg-zinc-50 dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700 hover:border-zinc-400'
+                                                ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-zinc-900 dark:border-white shadow-xs'
+                                                : 'bg-zinc-50 dark:bg-zinc-900/60 text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-600'
                                         }`}
                                     >
                                         {r}
@@ -690,17 +779,17 @@ function ProductEditModal({ product, collections, onSave, onClose, saving }: Edi
                         </div>
                         {/* Celebrations */}
                         <div>
-                            <label className="block text-xs font-semibold text-zinc-700 dark:text-zinc-300 mb-2">Occasions / Celebrations</label>
-                            <div className="flex flex-wrap gap-2">
+                            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-2">Occasions &amp; Celebrations</label>
+                            <div className="flex flex-wrap gap-1.5">
                                 {CELEBRATION_OPTIONS.map(c => (
                                     <button
                                         key={c}
                                         type="button"
                                         onClick={() => toggleCelebration(c)}
-                                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
+                                        className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
                                             selectedCelebrations.includes(c)
-                                                ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-zinc-900 dark:border-white'
-                                                : 'bg-zinc-50 dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700 hover:border-zinc-400'
+                                                ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-zinc-900 dark:border-white shadow-xs'
+                                                : 'bg-zinc-50 dark:bg-zinc-900/60 text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-600'
                                         }`}
                                     >
                                         {c}
@@ -712,27 +801,32 @@ function ProductEditModal({ product, collections, onSave, onClose, saving }: Edi
 
                 </div>
 
-                {/* Footer */}
-                <div className="flex items-center justify-between gap-3 p-6 pt-4 border-t border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-zinc-900/50 rounded-b-3xl">
-                    <button
-                        onClick={onClose}
-                        disabled={saving}
-                        className="px-4 py-2.5 rounded-xl text-xs font-bold text-zinc-700 dark:text-zinc-300 bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors cursor-pointer disabled:opacity-50"
-                    >
-                        Cancel
-                    </button>
-                    <button
-                        onClick={handleSubmit}
-                        disabled={saving || !name.trim()}
-                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-50"
-                    >
-                        {saving ? (
-                            <RefreshCw size={13} className="animate-spin" />
-                        ) : (
-                            <Save size={13} />
-                        )}
-                        {saving ? 'Saving...' : 'Save Changes'}
-                    </button>
+                {/* ── Modal Footer ── */}
+                <div className="flex items-center justify-between gap-3 px-6 py-4 border-t border-zinc-200 dark:border-zinc-800/80 bg-zinc-50/80 dark:bg-zinc-900/50 flex-shrink-0">
+                    <span className="text-[11px] text-zinc-400 hidden sm:inline">
+                        Updates save directly to the live atelier catalog.
+                    </span>
+                    <div className="flex items-center gap-2.5 ml-auto">
+                        <button
+                            onClick={onClose}
+                            disabled={saving}
+                            className="px-4 py-2 rounded-xl text-xs font-semibold text-zinc-700 dark:text-zinc-300 bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors cursor-pointer disabled:opacity-50"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            onClick={handleSubmit}
+                            disabled={saving || !name.trim()}
+                            className="inline-flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-bold bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 hover:bg-zinc-800 dark:hover:bg-zinc-200 transition-colors cursor-pointer disabled:opacity-50 shadow-sm"
+                        >
+                            {saving ? (
+                                <RefreshCw size={13} className="animate-spin" />
+                            ) : (
+                                <Save size={13} />
+                            )}
+                            <span>{saving ? 'Saving...' : 'Save Changes'}</span>
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>

@@ -494,11 +494,19 @@ export default function StaffDashboardPage() {
                                 </thead>
                                 <tbody className="divide-y divide-white/[0.04]">
                                     {visibleOrders.slice(0, 7).map(o => (
-                                        <tr key={o.id} className="hover:bg-white/[0.02] transition-colors">
+                                        <tr key={o.id} className={`hover:bg-white/[0.02] transition-colors ${!o.assignedStore ? 'bg-amber-500/[0.05] animate-pulse' : ''}`}>
                                             <td className="py-3 px-5 font-mono font-bold text-white">
                                                 <Link href="/staff/orders" className="hover:text-zinc-300">
                                                     {o.orderNumber}
                                                 </Link>
+                                                {!o.assignedStore && (
+                                                    <div className="mt-1">
+                                                        <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/30">
+                                                            <span className="w-1 h-1 rounded-full bg-amber-400 animate-ping inline-block" />
+                                                            Unassigned
+                                                        </span>
+                                                    </div>
+                                                )}
                                             </td>
                                             <td className="py-3 px-4">
                                                 <p className="font-semibold text-zinc-200">{o.customer.name}</p>
@@ -509,9 +517,13 @@ export default function StaffDashboardPage() {
                                                     <select
                                                         value={o.assignedStore || ''}
                                                         onChange={e => handleQuickAssign(o.id, (e.target.value || null) as any)}
-                                                        className="px-2 py-1 rounded-lg bg-zinc-900 border border-zinc-700 text-[11px] text-white focus:outline-none cursor-pointer"
+                                                        className={`px-2 py-1 rounded-lg border text-[11px] focus:outline-none cursor-pointer transition-all ${
+                                                            !o.assignedStore
+                                                                ? 'bg-amber-500/15 border-amber-500/50 text-amber-300 font-bold animate-pulse'
+                                                                : 'bg-zinc-900 border-zinc-700 text-white'
+                                                        }`}
                                                     >
-                                                        <option value="">Unassigned</option>
+                                                        <option value="">Assign Store...</option>
                                                         <option value="tollygunge">Tollygunge</option>
                                                         <option value="alipore">Alipore</option>
                                                     </select>
