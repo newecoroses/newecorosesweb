@@ -48,7 +48,7 @@ interface NavGroup {
     items: NavItem[];
 }
 
-function StoreLogoIcon({ size = 15 }: { size?: number }) {
+function StoreLogoIcon({ size = 15 }: { size?: number; className?: string }) {
     return (
         <img
             src="/favicon_io/android-chrome-192x192.png"
