@@ -35,11 +35,17 @@ export async function POST(request: NextRequest) {
         }
 
         // Update order status in persistent store
+        let updatedOrder = null;
         if (orderId) {
             const order = await findOrder(orderId);
             if (order) {
                 order.status = 'paid';
+                order.paymentId = razorpay_payment_id;
+                order.razorpayOrderId = razorpay_order_id;
+                order.paymentStatus = 'captured';
+                order.paymentVerifiedAt = new Date().toISOString();
                 await saveOrder(order);
+                updatedOrder = order;
 
                 // Send confirmation email with tracking button if email present
                 if (order.customer?.email) {
@@ -60,6 +66,7 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({
             success: true,
             verified: true,
+            order: updatedOrder,
             message: 'Payment verified and order updated successfully'
         });
     } catch (err: any) {

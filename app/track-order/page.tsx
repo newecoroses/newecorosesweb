@@ -655,8 +655,16 @@ function TrackOrderContent() {
                     </div>
                     <div>
                       <dt>PAYMENT STATUS</dt>
-                      <dd>Paid Online (100% Verified)</dd>
+                      <dd style={{ color: (order as any).status === 'payment_failed' ? '#dc2626' : (order as any).status === 'payment_pending' ? '#d97706' : '#16a34a', fontWeight: 600 }}>
+                        {(order as any).status === 'payment_failed' ? 'Payment Failed / Unpaid' : (order as any).status === 'payment_pending' ? 'Awaiting Payment' : 'Payment Completed (100% Verified)'}
+                      </dd>
                     </div>
+                    {(order as any).paymentId && (
+                      <div>
+                        <dt>TRANSACTION NUMBER</dt>
+                        <dd style={{ fontFamily: 'monospace', fontSize: '12px', letterSpacing: '0.02em' }}>{(order as any).paymentId}</dd>
+                      </div>
+                    )}
                     {order.specialNote && (
                       <div>
                         <dt>MESSAGE CARD NOTE</dt>

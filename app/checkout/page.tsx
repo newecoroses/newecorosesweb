@@ -366,7 +366,9 @@ function CheckoutContent() {
                     customer: { name: `${formData.firstName} ${formData.lastName}`.trim(), email: formData.email, phone: formData.phone },
                     shippingAddress: { line1: formData.line1, line2: formData.line2, city: formData.city, state: formData.state, postalCode: formData.postalCode, country: formData.country || 'India' },
                     specialNote: specialNotesList.join(' | '),
-                    paymentMethod: 'online', discountCode: appliedCoupon?.code,
+                    paymentMethod: 'online',
+                    status: 'payment_pending',
+                    discountCode: appliedCoupon?.code,
                 }),
             });
             const orderData = await orderResponse.json();
@@ -385,6 +387,29 @@ function CheckoutContent() {
                 ...(razorpayOrderId ? { order_id: razorpayOrderId } : {}),
                 handler: async (response: any) => {
                     try {
+                        const verifyRes = await fetch('/api/payment/verify', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                orderId: order.id,
+                                razorpay_order_id: response.razorpay_order_id,
+                                razorpay_payment_id: response.razorpay_payment_id,
+                                razorpay_signature: response.razorpay_signature,
+                            }),
+                        });
+                        const verifyData = await verifyRes.json();
+                        if (verifyData.order) {
+                            Object.assign(order, verifyData.order);
+                        } else {
+                            order.status = 'paid';
+                            order.paymentId = response.razorpay_payment_id;
+                            order.razorpayOrderId = response.razorpay_order_id;
+                        }
+                    } catch (err) {
+                        console.error('Payment verify error:', err);
+                    }
+
+                    try {
                         sessionStorage.setItem('ner_last_order', JSON.stringify(order));
                         localStorage.setItem('ner_last_order', JSON.stringify(order));
                         const histRaw = localStorage.getItem('ner_order_history');
@@ -393,7 +418,6 @@ function CheckoutContent() {
                         filtered.unshift(order);
                         localStorage.setItem('ner_order_history', JSON.stringify(filtered.slice(0, 25)));
                     } catch {}
-                    try { await fetch('/api/payment/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ orderId: order.id, razorpay_order_id: response.razorpay_order_id, razorpay_payment_id: response.razorpay_payment_id, razorpay_signature: response.razorpay_signature }) }); } catch {}
                     
                     // Meta Pixel Purchase event (fires only after confirmed successful payment)
                     trackPurchase({
@@ -409,9 +433,32 @@ function CheckoutContent() {
                 },
                 prefill: { name: `${formData.firstName} ${formData.lastName}`.trim(), email: formData.email, contact: formData.phone },
                 theme: { color: '#bfa81f' },
-                modal: { ondismiss: () => setIsLoading(false) },
+                modal: {
+                    ondismiss: () => {
+                        setIsLoading(false);
+                        fetch('/api/orders', {
+                            method: 'PATCH',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                orderId: order.id,
+                                status: 'payment_failed',
+                            }),
+                        }).catch(() => {});
+                    },
+                },
             });
-            rp.on('payment.failed', (resp: any) => { setIsLoading(false); setError(resp.error?.description || 'Payment failed. Please try again.'); });
+            rp.on('payment.failed', (resp: any) => {
+                setIsLoading(false);
+                setError(resp.error?.description || 'Payment failed. Please try again.');
+                fetch('/api/orders', {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        orderId: order.id,
+                        status: 'payment_failed',
+                    }),
+                }).catch(() => {});
+            });
             rp.open();
         } catch (err: any) { setError(err.message || 'Something went wrong. Please try again.'); setIsLoading(false); }
     };

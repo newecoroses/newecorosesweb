@@ -652,8 +652,14 @@ function OrderConfirmationContent() {
                                 </div>
                                 <div>
                                     <dt>PAYMENT</dt>
-                                    <dd>Pay online (Razorpay 100% Verified)</dd>
+                                    <dd style={{ color: '#16a34a', fontWeight: 600 }}>Payment Completed (Razorpay 100% Verified)</dd>
                                 </div>
+                                {order?.paymentId && (
+                                    <div>
+                                        <dt>TRANSACTION NUMBER</dt>
+                                        <dd style={{ fontFamily: 'monospace', fontSize: '12px', letterSpacing: '0.02em' }}>{order.paymentId}</dd>
+                                    </div>
+                                )}
                             </dl>
                         </aside>
 

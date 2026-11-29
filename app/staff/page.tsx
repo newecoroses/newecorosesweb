@@ -155,6 +155,8 @@ export default function StaffDashboardPage() {
 
     const getStatusBadge = (status: SavedOrder['status']) => {
         switch (status) {
+            case 'paid':
+                return <Badge variant="default" className="bg-emerald-600 text-white"><CheckCircle2 size={10} /> Paid</Badge>;
             case 'confirmed':
                 return <Badge variant="default"><Clock size={10} /> Confirmed</Badge>;
             case 'processing':
@@ -163,6 +165,10 @@ export default function StaffDashboardPage() {
                 return <Badge variant="success"><CheckCircle2 size={10} /> Delivered</Badge>;
             case 'cancelled':
                 return <Badge variant="destructive">Cancelled</Badge>;
+            case 'payment_pending':
+                return <Badge variant="warning" className="bg-amber-500/20 text-amber-300 border-amber-500/30 animate-pulse"><Clock size={10} /> Awaiting Payment</Badge>;
+            case 'payment_failed':
+                return <Badge variant="destructive" className="bg-rose-500/20 text-rose-300 border-rose-500/40"><AlertTriangle size={10} /> Payment Failed</Badge>;
             default:
                 return <Badge variant="secondary">{status}</Badge>;
         }

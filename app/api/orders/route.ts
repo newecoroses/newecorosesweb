@@ -52,6 +52,10 @@ export async function POST(request: NextRequest) {
         const orderNumber = `NER-${Math.floor(100000 + Math.random() * 900000)}`;
         const orderId = 'ord_' + Date.now();
 
+        const initialStatus: SavedOrder['status'] = status
+            ? (status as SavedOrder['status'])
+            : (paymentMethod === 'online' ? 'payment_pending' : 'confirmed');
+
         const newOrder: SavedOrder = {
             id: orderId,
             orderNumber,
@@ -76,7 +80,8 @@ export async function POST(request: NextRequest) {
             discountCode: discountCode ? discountCode.toUpperCase() : undefined,
             shippingCost,
             total,
-            status: (status as any) || 'confirmed',
+            status: initialStatus,
+            paymentStatus: paymentMethod === 'online' ? 'pending' : 'captured',
             createdAt: new Date().toISOString(),
         };
 
@@ -95,8 +100,8 @@ export async function POST(request: NextRequest) {
             });
         }
 
-        // Send order confirmation email via Resend
-        if (newOrder.customer.email) {
+        // Send order confirmation email via Resend ONLY if payment is confirmed/paid (never for pending online payments)
+        if (newOrder.customer.email && (newOrder.status === 'confirmed' || newOrder.status === 'paid')) {
             sendOrderConfirmationEmail({
                 customerName: newOrder.customer.name,
                 customerEmail: newOrder.customer.email,
@@ -181,7 +186,7 @@ export async function PATCH(request: NextRequest) {
             return NextResponse.json({ success: false, error: 'orderIdentifier and status are required' }, { status: 400 });
         }
 
-        const validStatuses = ['confirmed', 'processing', 'delivered', 'cancelled', 'paid'];
+        const validStatuses = ['confirmed', 'processing', 'delivered', 'cancelled', 'paid', 'payment_pending', 'payment_failed'];
         if (!validStatuses.includes(status)) {
             return NextResponse.json({ success: false, error: 'Invalid status' }, { status: 400 });
         }
@@ -191,8 +196,13 @@ export async function PATCH(request: NextRequest) {
             return NextResponse.json({ success: false, error: 'Order not found' }, { status: 404 });
         }
 
-        // Send email update when status changes
-        if (order.customer?.email && status !== 'confirmed') {
+        if (status === 'payment_failed') {
+            order.paymentStatus = 'failed';
+            await saveOrder(order);
+        }
+
+        // Send email update when status changes (skip for payment failures or pending payments)
+        if (order.customer?.email && status !== 'confirmed' && status !== 'payment_pending' && status !== 'payment_failed') {
             const { sendStatusUpdateEmail } = await import('@/lib/email');
             sendStatusUpdateEmail({
                 customerName: order.customer.name,

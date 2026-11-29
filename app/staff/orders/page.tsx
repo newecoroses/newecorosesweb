@@ -26,6 +26,8 @@ import {
     Gift,
     Sparkles,
     ChevronDown,
+    ShieldCheck,
+    AlertCircle,
 } from 'lucide-react';
 import { PageHeader } from '@/components/admin/ui/page-header';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/admin/ui/card';
@@ -82,7 +84,7 @@ export default function StaffOrdersPage() {
     const [orders, setOrders] = useState<SavedOrder[]>([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
-    const [statusFilter, setStatusFilter] = useState<'all' | 'confirmed' | 'processing' | 'delivered' | 'cancelled'>('all');
+    const [statusFilter, setStatusFilter] = useState<'all' | 'confirmed' | 'processing' | 'delivered' | 'cancelled' | 'paid' | 'payment_failed' | 'payment_pending'>('all');
     const [selectedOrder, setSelectedOrder] = useState<SavedOrder | null>(null);
     const [addOrderOpen, setAddOrderOpen] = useState(false);
     const [staff, setStaff] = useState<StaffInfo | null>(null);
@@ -208,16 +210,19 @@ export default function StaffOrdersPage() {
         });
     }, [orders, search, statusFilter, isDirector, storeId]);
 
-    const confirmedCount = filtered.filter(o => o.status === 'confirmed').length;
+    const confirmedCount = filtered.filter(o => o.status === 'confirmed' || o.status === 'paid').length;
     const processingCount = filtered.filter(o => o.status === 'processing').length;
     const deliveredCount = filtered.filter(o => o.status === 'delivered').length;
 
     const getStatusBadge = (status: SavedOrder['status']) => {
         switch (status) {
+            case 'paid': return <Badge variant="default" className="bg-emerald-600 text-white"><CheckCircle2 size={10} /> Paid</Badge>;
             case 'confirmed': return <Badge variant="default"><Clock size={10} /> Confirmed</Badge>;
             case 'processing': return <Badge variant="info"><Truck size={10} /> In Transit</Badge>;
             case 'delivered': return <Badge variant="success"><CheckCircle2 size={10} /> Delivered</Badge>;
             case 'cancelled': return <Badge variant="destructive">Cancelled</Badge>;
+            case 'payment_pending': return <Badge variant="warning" className="bg-amber-500/15 text-amber-300 border-amber-500/30 animate-pulse"><Clock size={10} /> Awaiting Payment</Badge>;
+            case 'payment_failed': return <Badge variant="destructive" className="bg-rose-500/20 text-rose-300 border-rose-500/40"><AlertCircle size={10} /> Payment Failed</Badge>;
             default: return <Badge variant="secondary">{status}</Badge>;
         }
     };
@@ -442,12 +447,21 @@ export default function StaffOrdersPage() {
                                                 <select
                                                     value={o.status}
                                                     onChange={e => handleUpdateStatus(o.id, e.target.value as any)}
-                                                    className="px-2.5 py-1.5 bg-zinc-900 border border-zinc-700 rounded-xl text-xs text-white focus:outline-none focus:border-zinc-500 cursor-pointer"
+                                                    className={`px-2.5 py-1.5 rounded-xl text-xs focus:outline-none cursor-pointer border ${
+                                                        o.status === 'payment_failed'
+                                                            ? 'bg-rose-500/15 border-rose-500/50 text-rose-300'
+                                                            : o.status === 'paid'
+                                                            ? 'bg-emerald-500/15 border-emerald-500/50 text-emerald-300 font-semibold'
+                                                            : 'bg-zinc-900 border-zinc-700 text-white focus:border-zinc-500'
+                                                    }`}
                                                 >
                                                     <option value="confirmed">Confirmed</option>
+                                                    <option value="paid">Paid (Verified)</option>
                                                     <option value="processing">In Transit</option>
                                                     <option value="delivered">Delivered</option>
                                                     <option value="cancelled">Cancelled</option>
+                                                    <option value="payment_pending">Awaiting Payment</option>
+                                                    <option value="payment_failed">Payment Failed</option>
                                                 </select>
                                             </td>
                                             <td className="py-4 px-5 text-center">
@@ -520,6 +534,96 @@ export default function StaffOrdersPage() {
                                 <p className="text-amber-300 text-[11px] bg-amber-500/10 p-2 rounded-lg border border-amber-500/20">
                                     📝 {selectedOrder.specialNote}
                                 </p>
+                            )}
+                        </div>
+
+                        {/* Payment & Security Verification */}
+                        <div className={`p-3.5 rounded-2xl border text-xs space-y-2.5 ${
+                            selectedOrder.status === 'paid' || selectedOrder.paymentStatus === 'captured'
+                                ? 'bg-emerald-500/[0.08] border-emerald-500/30'
+                                : selectedOrder.status === 'payment_failed'
+                                ? 'bg-rose-500/[0.08] border-rose-500/30'
+                                : selectedOrder.status === 'payment_pending'
+                                ? 'bg-amber-500/[0.08] border-amber-500/30'
+                                : 'bg-zinc-900 border-zinc-800'
+                        }`}>
+                            <div className="flex items-center justify-between gap-2 flex-wrap">
+                                <span className="font-bold flex items-center gap-1.5 text-zinc-200">
+                                    <ShieldCheck size={14} className={
+                                        selectedOrder.status === 'paid' || selectedOrder.paymentStatus === 'captured'
+                                            ? 'text-emerald-400'
+                                            : selectedOrder.status === 'payment_failed'
+                                            ? 'text-rose-400'
+                                            : 'text-amber-400'
+                                    } />
+                                    <span>Payment Security &amp; Transaction Details</span>
+                                </span>
+                                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${
+                                    selectedOrder.status === 'paid' || selectedOrder.paymentStatus === 'captured'
+                                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                                        : selectedOrder.status === 'payment_failed'
+                                        ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                                        : selectedOrder.status === 'payment_pending'
+                                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30 animate-pulse'
+                                        : 'bg-zinc-800 text-zinc-300'
+                                }`}>
+                                    {selectedOrder.status === 'paid' || selectedOrder.paymentStatus === 'captured'
+                                        ? '✓ Payment Completed (Verified)'
+                                        : selectedOrder.status === 'payment_failed'
+                                        ? '✕ Payment Failed / Dropped Off'
+                                        : selectedOrder.status === 'payment_pending'
+                                        ? '⏳ Awaiting Online Payment'
+                                        : selectedOrder.paymentMethod || 'Manual Entry'}
+                                </span>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 text-[11px] text-zinc-400 border-t border-white/[0.06]">
+                                <div>
+                                    <span className="text-zinc-500 block text-[10px]">Payment Method</span>
+                                    <span className="font-semibold text-zinc-200">{selectedOrder.paymentMethod || 'Online Razorpay'}</span>
+                                </div>
+                                <div>
+                                    <span className="text-zinc-500 block text-[10px]">Transaction Number (Payment ID)</span>
+                                    <span className="font-mono font-bold text-zinc-200 truncate block">
+                                        {selectedOrder.paymentId || (selectedOrder.status === 'paid' ? 'Verified (Razorpay)' : 'None / Not Captured')}
+                                    </span>
+                                </div>
+                                {selectedOrder.razorpayOrderId && (
+                                    <div>
+                                        <span className="text-zinc-500 block text-[10px]">Gateway Order ID</span>
+                                        <span className="font-mono text-zinc-300 text-[10px] block truncate">{selectedOrder.razorpayOrderId}</span>
+                                    </div>
+                                )}
+                                {selectedOrder.paymentVerifiedAt && (
+                                    <div>
+                                        <span className="text-zinc-500 block text-[10px]">Verified Timestamp</span>
+                                        <span className="text-zinc-300 text-[10px] block">{new Date(selectedOrder.paymentVerifiedAt).toLocaleString('en-IN')}</span>
+                                    </div>
+                                )}
+                            </div>
+
+                            {selectedOrder.status === 'payment_failed' && (
+                                <div className="p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-[11px] text-rose-200 space-y-1">
+                                    <p className="font-bold flex items-center gap-1 text-rose-300">
+                                        <AlertCircle size={13} />
+                                        DO NOT DISPATCH: Payment Was Not Completed
+                                    </p>
+                                    <p className="text-rose-300/80 leading-snug">
+                                        The customer dropped off or the transaction failed on Razorpay. No funds were collected for this order.
+                                    </p>
+                                </div>
+                            )}
+
+                            {selectedOrder.status === 'payment_pending' && (
+                                <div className="p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-[11px] text-amber-200 space-y-1">
+                                    <p className="font-bold flex items-center gap-1 text-amber-300">
+                                        <Clock size={13} />
+                                        Payment Pending Confirmation
+                                    </p>
+                                    <p className="text-amber-300/80 leading-snug">
+                                        Order was initiated at checkout. Waiting for Razorpay payment callback to capture funds.
+                                    </p>
+                                </div>
                             )}
                         </div>
 

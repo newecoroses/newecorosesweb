@@ -32,11 +32,16 @@ export interface SavedOrder {
     discountCode?: string;
     shippingCost: number;
     total: number;
-    status: 'confirmed' | 'processing' | 'delivered' | 'cancelled' | 'paid';
+    status: 'confirmed' | 'processing' | 'delivered' | 'cancelled' | 'paid' | 'payment_pending' | 'payment_failed';
     createdAt: string;
     assignedStore?: 'tollygunge' | 'alipore' | null;
     assignedAt?: string;
     storeAcknowledged?: boolean;
+    // Payment security & verification details
+    paymentId?: string; // Razorpay payment ID (e.g. pay_U60GS1v2mWfLFn)
+    razorpayOrderId?: string; // Razorpay order ID (e.g. order_xxx)
+    paymentStatus?: 'pending' | 'captured' | 'failed';
+    paymentVerifiedAt?: string;
 }
 
 // In-memory global store to survive HMR in dev and warm serverless containers
