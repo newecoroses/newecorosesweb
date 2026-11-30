@@ -28,6 +28,7 @@ import DeliveryLocationModal from '@/components/ui/delivery-location-modal';
 import AnimatedDeliveryScooter, { FreeDeliveryPillButton } from '@/components/ui/animated-delivery-scooter';
 import { fetchProductBySlug, fetchProductsByCollection, fetchWhatsappSettings, DBProduct } from '@/lib/supabase';
 import { getProductBySlug, getProductsByCollection, PRODUCTS } from '@/lib/products';
+import { useWishlist } from '@/lib/wishlist-context';
 import { trackEnquiry } from '@/lib/analytics';
 import { trackViewContent } from '@/lib/meta-pixel';
 import { useCart } from '@/lib/cart-context';
@@ -119,29 +120,28 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
         if (saved) setDeliveryLoc(saved);
     }, []);
 
+    const { isWishlisted: checkWishlisted, toggleWishlist: ctxToggleWishlist } = useWishlist();
+
     // Check wishlist state
     useEffect(() => {
         if (!product) return;
-        try {
-            const saved = JSON.parse(localStorage.getItem('newecoroses_wishlist') || '[]');
-            setIsWishlisted(saved.includes(product.id));
-        } catch {}
-    }, [product]);
+        setIsWishlisted(checkWishlisted(product.id));
+    }, [product, checkWishlisted]);
 
     const toggleWishlist = () => {
         if (!product) return;
-        try {
-            const saved = JSON.parse(localStorage.getItem('newecoroses_wishlist') || '[]');
-            let updated: string[];
-            if (saved.includes(product.id)) {
-                updated = saved.filter((id: string) => id !== product.id);
-                setIsWishlisted(false);
-            } else {
-                updated = [...saved, product.id];
-                setIsWishlisted(true);
-            }
-            localStorage.setItem('newecoroses_wishlist', JSON.stringify(updated));
-        } catch {}
+        const priceInfo = getProductPriceInfo(product);
+        const primaryImg = product.image_url || (product.images && product.images[0]) || '/images/placeholder.webp';
+        ctxToggleWishlist({
+            id: product.id,
+            name: product.name,
+            slug: product.slug,
+            price: priceInfo.price || 0,
+            original_price: priceInfo.originalPrice,
+            image_url: primaryImg,
+            tag: product.tag,
+        });
+        setIsWishlisted(!isWishlisted);
     };
 
     useEffect(() => {

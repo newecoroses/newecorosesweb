@@ -10,6 +10,9 @@ import OtpModal from '@/components/checkout/otp-modal';
 import { evaluatePincode, PincodeCheckResult } from '@/lib/kolkata-pincodes';
 import AnimatedDeliveryScooter from '@/components/ui/animated-delivery-scooter';
 import { trackInitiateCheckout, trackPurchase } from '@/lib/meta-pixel';
+import { Search } from '@/components/ui/search';
+import { useWishlist } from '@/lib/wishlist-context';
+import { Heart, User } from 'lucide-react';
 
 declare global {
     interface Window { Razorpay: any; }
@@ -55,6 +58,7 @@ function CheckoutContent() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const { items: cartItems, clearCart, removeItem } = useCart();
+    const { count: wishlistCount, openDrawer: openWishlistDrawer } = useWishlist();
     const razorpayLoadedRef = useRef(false);
     const hasTrackedCheckoutRef = useRef(false);
 
@@ -647,14 +651,11 @@ function CheckoutContent() {
                 }
             `}</style>
 
-            {/* ── Minimal checkout header ── */}
-            <header className="sticky top-0 z-50 bg-white border-b border-black/[0.08] h-[64px] flex items-center justify-between px-4 sm:px-6 shadow-2xs">
-                <Link href="/shop" className="flex items-center gap-1.5 text-[13px] font-bold text-black hover:opacity-70 transition-opacity">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
-                    Back
-                </Link>
-                {/* Brand Logo: Identical aesthetic and size to Cart header */}
-                <Link href="/" className="flex items-center gap-2 group flex-shrink-0 select-none">
+            {/* ── Full checkout nav header ── */}
+            <header className="sticky top-0 z-50 bg-white border-b border-black/[0.08] h-[64px] flex items-center px-4 sm:px-6 shadow-2xs gap-4">
+
+                {/* Brand Logo */}
+                <Link href="/" className="flex items-center gap-2 group flex-shrink-0 select-none mr-4">
                     <Image
                         src="/favicon_io/android-chrome-512x512.png"
                         alt="New Eco Roses Logo"
@@ -675,7 +676,62 @@ function CheckoutContent() {
                         </div>
                     </div>
                 </Link>
-                <div className="w-14" />
+
+                {/* Centre nav links — hidden on mobile */}
+                <nav className="hidden md:flex items-center gap-1 flex-1">
+                    <Link
+                        href="/"
+                        className="px-3 py-1.5 rounded-full text-[13px] font-semibold text-black/70 hover:text-black hover:bg-black/[0.05] transition-all"
+                    >
+                        Home
+                    </Link>
+                    <Link
+                        href="/shop"
+                        className="px-3 py-1.5 rounded-full text-[13px] font-semibold text-black/70 hover:text-black hover:bg-black/[0.05] transition-all"
+                    >
+                        Categories
+                    </Link>
+                    <Link
+                        href="/track-order"
+                        className="px-3 py-1.5 rounded-full text-[13px] font-semibold text-black/70 hover:text-black hover:bg-black/[0.05] transition-all"
+                    >
+                        Track Order
+                    </Link>
+                </nav>
+
+                {/* Right side actions */}
+                <div className="flex items-center gap-2 ml-auto">
+                    {/* Bencho Seek search — compact pill */}
+                    <Search
+                        compact
+                        placeholder="Search bouquets…"
+                        onSearch={(q) => { if (q.trim()) router.push(`/shop?q=${encodeURIComponent(q.trim())}`); }}
+                        className="hidden sm:flex"
+                    />
+
+                    {/* Wishlist heart with badge */}
+                    <button
+                        onClick={openWishlistDrawer}
+                        aria-label="Open wishlist"
+                        className="relative flex items-center justify-center w-10 h-10 rounded-full hover:bg-black/[0.06] transition-colors"
+                    >
+                        <Heart className="w-[22px] h-[22px] text-black/70" strokeWidth={1.8} />
+                        {wishlistCount > 0 && (
+                            <span className="absolute top-0.5 right-0.5 min-w-[16px] h-[16px] px-[3px] bg-rose-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center leading-none">
+                                {wishlistCount > 9 ? '9+' : wishlistCount}
+                            </span>
+                        )}
+                    </button>
+
+                    {/* Account icon */}
+                    <Link
+                        href="/contact"
+                        aria-label="Account"
+                        className="flex items-center justify-center w-10 h-10 rounded-full hover:bg-black/[0.06] transition-colors"
+                    >
+                        <User className="w-[22px] h-[22px] text-black/70" strokeWidth={1.8} />
+                    </Link>
+                </div>
             </header>
 
             {/* ── Page shell ── */}

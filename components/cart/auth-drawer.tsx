@@ -260,6 +260,7 @@ export default function AuthDrawer({ isOpen, onClose, onSuccess, initialEmail = 
                 localStorage.setItem('ner_user_email', verifiedUser.email);
                 localStorage.setItem('ner_user_name', verifiedUser.name);
                 localStorage.setItem('ner_user_phone', verifiedUser.phone);
+                window.dispatchEvent(new Event('ner:auth-changed'));
 
                 // Let the capsule animation play for ~900ms before closing
                 setTimeout(() => {

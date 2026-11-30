@@ -5,10 +5,11 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { Plus, Check, Star, ShoppingCart } from 'lucide-react';
+import { Plus, Check, Star, ShoppingCart, Heart } from 'lucide-react';
 import { fetchWhatsappSettings } from '@/lib/supabase';
 import { trackEnquiry } from '@/lib/analytics';
 import { useCart } from '@/lib/cart-context';
+import { useWishlist } from '@/lib/wishlist-context';
 
 export interface Product {
     id: string;
@@ -67,7 +68,9 @@ export default function ProductCard({ product, index = 0 }: { product: Product; 
     const [justAdded, setJustAdded] = useState(false);
     const [whatsappPhone, setWhatsappPhone] = useState(FALLBACK_PHONE);
     const { addItem, getItemQuantity, openDrawer, openAddonModal } = useCart();
+    const { isWishlisted, toggleWishlist } = useWishlist();
     const cartQuantity = getItemQuantity(product.id);
+    const wishlisted = isWishlisted(product.id);
 
     useEffect(() => {
         fetchWhatsappSettings()
@@ -224,6 +227,33 @@ export default function ProductCard({ product, index = 0 }: { product: Product; 
                         </div>
                     )}
                 </Link>
+
+                {/* Wishlist Heart Toggle */}
+                <button
+                    type="button"
+                    onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        toggleWishlist({
+                            id: product.id,
+                            name: product.name,
+                            slug: product.slug,
+                            price: price || 0,
+                            original_price: originalPrice,
+                            image_url: primaryImage,
+                            tag: product.tag,
+                        });
+                    }}
+                    aria-label={wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
+                    title={wishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
+                    className={`absolute top-2.5 right-2.5 z-20 w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-sm transition-all cursor-pointer shadow-xs ${
+                        wishlisted
+                            ? 'bg-rose-500 text-white scale-105'
+                            : 'bg-white/85 hover:bg-white text-zinc-700 hover:text-rose-500'
+                    }`}
+                >
+                    <Heart size={15} className={wishlisted ? 'fill-white text-white' : ''} />
+                </button>
             </div>
 
             {/* ── Product Info & Pricing ── */}

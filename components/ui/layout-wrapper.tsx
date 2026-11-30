@@ -5,7 +5,9 @@ import Navbar from '@/components/ui/navbar';
 import Footer from '@/components/ui/footer';
 import ThemeProvider from '@/components/ui/theme-provider';
 import CartDrawer from '@/components/ui/cart-drawer';
+import WishlistDrawer from '@/components/ui/wishlist-drawer';
 import { CartProvider, useCart } from '@/lib/cart-context';
+import { WishlistProvider } from '@/lib/wishlist-context';
 import ScrollRestorer from '@/components/ui/scroll-restorer';
 import AddonModal from '@/components/checkout/addon-modal';
 
@@ -26,15 +28,18 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
 
     return (
         <CartProvider>
-            <ThemeProvider />
-            <ScrollRestorer />
-            <AddonModalMount />
-            {!isCheckout && !isCart && <Navbar />}
-            <main className="flex-grow w-full max-w-full overflow-x-clip">
-                {children}
-            </main>
-            {!isCheckout && !isCart && <Footer />}
-            {!isCheckout && !isCart && <CartDrawer />}
+            <WishlistProvider>
+                <ThemeProvider />
+                <ScrollRestorer />
+                <AddonModalMount />
+                {!isCheckout && !isCart && <Navbar />}
+                <main className="flex-grow w-full max-w-full overflow-x-clip">
+                    {children}
+                </main>
+                {!isCheckout && !isCart && <Footer />}
+                {!isCheckout && !isCart && <CartDrawer />}
+                <WishlistDrawer />
+            </WishlistProvider>
         </CartProvider>
     );
 }

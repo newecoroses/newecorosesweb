@@ -11,6 +11,7 @@ import MegaMenu from '@/components/ui/mega-menu';
 import DeliveryLocationModal from '@/components/ui/delivery-location-modal';
 import RemindersModal from '@/components/ui/reminders-modal';
 import { useCart } from '@/lib/cart-context';
+import { useWishlist } from '@/lib/wishlist-context';
 
 export default function Navbar() {
     const [isOpen, setIsOpen] = useState(false);
@@ -23,6 +24,7 @@ export default function Navbar() {
     const isScrolled = hasScrolled;
     const navRef = useRef<HTMLElement>(null);
     const { itemCount, openDrawer } = useCart();
+    const { count: wishlistCount, openDrawer: openWishlistDrawer } = useWishlist();
 
     useEffect(() => {
         const handleScroll = () => setHasScrolled(window.scrollY > 20);
@@ -161,15 +163,20 @@ export default function Navbar() {
                                     </div>
                                 </button>
 
-                                {/* Wishlist / Reminders Heart Icon */}
+                                {/* Wishlist Heart Icon */}
                                 <button
                                     type="button"
-                                    onClick={() => setIsRemindersOpen(true)}
-                                    className="w-[38px] h-[38px] rounded-full flex items-center justify-center text-[#1c1917] hover:text-[#bfa81f] hover:bg-black/[0.04] transition-colors cursor-pointer select-none flex-shrink-0"
-                                    title="Occasion Reminders & Wishlist"
-                                    aria-label="Reminders and Wishlist"
+                                    onClick={() => openWishlistDrawer()}
+                                    className="relative w-[38px] h-[38px] rounded-full flex items-center justify-center text-[#1c1917] hover:text-rose-500 hover:bg-rose-50/70 transition-colors cursor-pointer select-none flex-shrink-0"
+                                    title="Your Wishlist"
+                                    aria-label="Your Wishlist"
                                 >
-                                    <Heart size={19} className="stroke-[1.9]" />
+                                    <Heart size={19} className={wishlistCount > 0 ? 'stroke-[2] fill-rose-500 text-rose-500' : 'stroke-[1.9]'} />
+                                    {wishlistCount > 0 && (
+                                        <span className="absolute top-0.5 right-0.5 min-w-[16px] h-[16px] bg-rose-500 text-white text-[9px] font-extrabold rounded-full flex items-center justify-center px-0.5 shadow-2xs pointer-events-none">
+                                            {wishlistCount > 9 ? '9+' : wishlistCount}
+                                        </span>
+                                    )}
                                 </button>
 
                                 {/* User Profile / Account Icon */}
@@ -282,18 +289,30 @@ export default function Navbar() {
                                 Contact
                             </Link>
 
-                            {/* Wishlist / Reminders */}
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setIsOpen(false);
-                                    setIsRemindersOpen(true);
-                                }}
-                                className="flex items-center gap-2 px-6 py-2.5 rounded-full text-xs uppercase tracking-widest font-bold border border-black/15 text-[#111] hover:bg-gray-50 transition-colors"
-                            >
-                                <Heart size={15} className="stroke-[2]" />
-                                Occasion Reminders
-                            </button>
+                            {/* Wishlist & Reminders */}
+                            <div className="flex items-center gap-2 flex-wrap justify-center">
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setIsOpen(false);
+                                        openWishlistDrawer();
+                                    }}
+                                    className="flex items-center gap-2 px-5 py-2.5 rounded-full text-xs uppercase tracking-widest font-bold border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 transition-colors"
+                                >
+                                    <Heart size={15} className="stroke-[2] fill-rose-500 text-rose-500" />
+                                    Wishlist ({wishlistCount})
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setIsOpen(false);
+                                        setIsRemindersOpen(true);
+                                    }}
+                                    className="flex items-center gap-2 px-5 py-2.5 rounded-full text-xs uppercase tracking-widest font-bold border border-black/15 text-[#111] hover:bg-gray-50 transition-colors"
+                                >
+                                    Occasion Reminders
+                                </button>
+                            </div>
 
                             {/* Mobile Mega Menu Accordion */}
                             <div className="w-full max-w-sm">
