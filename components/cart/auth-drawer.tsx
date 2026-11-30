@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Mail, User, Phone, ArrowLeft, CheckCircle2, Loader2, Sparkles } from 'lucide-react';
 import Image from 'next/image';
+import { OneTimeCode } from '@/components/ui/one-time-code';
 
 interface AuthDrawerProps {
     isOpen: boolean;
@@ -628,23 +629,15 @@ export default function AuthDrawer({ isOpen, onClose, onSuccess, initialEmail = 
                                             </button>
                                         </div>
 
-                                        {/* 6 Rounded OTP Boxes */}
+                                        {/* Bencho Liquid One-Time Code Verification */}
                                         <div className="pt-2">
-                                            <div className="flex items-center justify-between gap-2 max-w-[340px] mx-auto">
-                                                {otp.map((digit, idx) => (
-                                                    <input
-                                                        key={idx}
-                                                        ref={(el) => { otpInputRefs.current[idx] = el; }}
-                                                        type="text"
-                                                        inputMode="numeric"
-                                                        maxLength={1}
-                                                        value={digit}
-                                                        onChange={(e) => handleOtpChange(idx, e.target.value)}
-                                                        onKeyDown={(e) => handleOtpKeyDown(idx, e)}
-                                                        onPaste={handleOtpPaste}
-                                                        className="w-11 sm:w-12 h-13 sm:h-14 text-center text-[20px] font-black text-[#111] bg-white border border-black/[0.22] focus:border-[#bfa81f] focus:ring-2 focus:ring-[#bfa81f]/20 rounded-[12px] outline-none transition-all shadow-2xs"
-                                                    />
-                                                ))}
+                                            <div className="flex items-center justify-center py-2 max-w-[340px] mx-auto">
+                                                <OneTimeCode
+                                                    length={6}
+                                                    answer={showSuccessToast ? "Accept" : error ? "Reject" : undefined}
+                                                    onComplete={(code) => submitVerifyOtp(code)}
+                                                    autoFocus
+                                                />
                                             </div>
 
                                             {/* Validity & Resend Row */}

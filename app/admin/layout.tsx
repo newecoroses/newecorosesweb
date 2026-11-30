@@ -100,13 +100,17 @@ const NAV_GROUPS: NavGroup[] = [
 ];
 
 const ADMIN_ACTION_BAR_ITEMS: ActionBarItem[] = [
-    { id: 'dashboard', label: 'Dashboard', href: '/admin', exact: true, icon: <LayoutDashboard size={17} /> },
-    { id: 'orders', label: 'Orders', href: '/admin/orders', icon: <ShoppingBag size={17} /> },
-    { id: 'products', label: 'Products', href: '/admin/products', icon: <Package size={17} /> },
-    { id: 'analytics', label: 'Analytics', href: '/admin/analytics', icon: <BarChart3 size={17} /> },
-    { id: 'customers', label: 'Customers', href: '/admin/customers', icon: <Users size={17} /> },
-    { id: 'testing', label: 'Payment Sandbox', href: '/admin/testing', icon: <FlaskConical size={17} /> },
-    { id: 'settings', label: 'Site Settings', href: '/admin/settings', icon: <Settings size={17} /> },
+    { id: 'dashboard', label: 'Dashboard', href: '/admin', exact: true, icon: <LayoutDashboard size={18} /> },
+    { id: 'orders', label: 'Orders', href: '/admin/orders', badge: 'Live', icon: <ShoppingBag size={18} /> },
+    { id: 'products', label: 'Products', href: '/admin/products', icon: <Package size={18} /> },
+    { id: 'inventory', label: 'Inventory', href: '/admin/inventory', icon: <FolderOpen size={18} /> },
+    { id: 'customers', label: 'Customers', href: '/admin/customers', icon: <Users size={18} /> },
+    { id: 'discounts', label: 'Discounts', href: '/admin/discounts', icon: <Tag size={18} /> },
+    { id: 'analytics', label: 'Analytics', href: '/admin/analytics', icon: <BarChart3 size={18} /> },
+    { id: 'banners', label: 'Banners Slider', href: '/admin/banners', icon: <ImageIcon size={18} /> },
+    { id: 'staff', label: 'Staff Management', href: '/admin/staff', icon: <UserCheck size={18} /> },
+    { id: 'testing', label: 'Payment Sandbox', href: '/admin/testing', badge: '₹1', icon: <FlaskConical size={18} /> },
+    { id: 'settings', label: 'Site Settings', href: '/admin/settings', icon: <Settings size={18} /> },
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -185,43 +189,33 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 />
             )}
 
-            {/* ── OrbynAdmin Sidebar ───────────────────────────────────── */}
+            {/* ── Action-Bar Left Sidebar Rail ────────────────────────────── */}
             <aside
-                className={`fixed top-0 left-0 bottom-0 ${collapsed ? 'w-20' : 'w-64'} bg-white dark:bg-[#0d0f17] border-r border-zinc-200 dark:border-white/[0.08] z-50 flex flex-col transition-all duration-300 ${
+                className={`fixed top-0 left-0 bottom-0 w-[72px] bg-white/95 dark:bg-[#0d0f17]/95 backdrop-blur-md border-r border-zinc-200 dark:border-white/[0.08] z-50 flex flex-col items-center py-4 justify-between transition-transform duration-300 ${
                     sidebarOpen ? 'translate-x-0' : '-translate-x-full'
                 } lg:translate-x-0 lg:static lg:z-auto`}
             >
-                {/* Brand Header */}
-                <div className="p-4 sm:p-5 border-b border-zinc-200 dark:border-white/[0.06] flex items-center justify-between">
+                {/* Brand Logo with Hint Tooltip */}
+                <div className="flex flex-col items-center gap-2">
                     <Link
                         href="/admin"
-                        className="flex items-center gap-3 select-none group min-w-0"
+                        onClick={() => setSidebarOpen(false)}
+                        className="group relative w-11 h-11 rounded-2xl overflow-hidden bg-zinc-100 dark:bg-[#151824] border border-zinc-200 dark:border-zinc-700/50 flex items-center justify-center transition-transform hover:scale-105"
+                        aria-label="New Eco Roses Admin"
                     >
-                        <div className="w-9 h-9 rounded-xl overflow-hidden bg-zinc-100 dark:bg-[#151824] border border-zinc-200 dark:border-zinc-700/50 flex items-center justify-center flex-shrink-0">
-                            <img
-                                src="/favicon_io/android-chrome-512x512.png"
-                                alt="New Eco Roses"
-                                width={36}
-                                height={36}
-                                className="w-full h-full object-contain"
-                                onError={(e) => {
-                                    (e.currentTarget as HTMLImageElement).src = '/favicon_io/android-chrome-192x192.png';
-                                }}
-                            />
+                        <img
+                            src="/favicon_io/android-chrome-512x512.png"
+                            alt="New Eco Roses"
+                            width={30}
+                            height={30}
+                            className="w-7 h-7 object-contain"
+                            onError={(e) => {
+                                (e.currentTarget as HTMLImageElement).src = '/favicon_io/android-chrome-192x192.png';
+                            }}
+                        />
+                        <div className="action-bar-tooltip">
+                            New Eco Roses Admin
                         </div>
-                        {!collapsed && (
-                            <div className="min-w-0">
-                                <p className="font-serif font-black text-zinc-950 dark:text-white text-sm tracking-wide truncate group-hover:text-zinc-600 dark:group-hover:text-zinc-300 transition-colors">
-                                    NEW ECO ROSES
-                                </p>
-                                <div className="flex items-center gap-1.5 mt-0.5">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                                    <span className="text-[10px] text-zinc-500 dark:text-zinc-400 font-semibold uppercase tracking-wider">
-                                        Admin Panel
-                                    </span>
-                                </div>
-                            </div>
-                        )}
                     </Link>
 
                     {/* Mobile close button */}
@@ -229,98 +223,39 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                         onClick={() => setSidebarOpen(false)}
                         className="lg:hidden text-zinc-400 hover:text-zinc-900 dark:hover:text-white p-1 rounded-lg"
                     >
-                        <X size={18} />
+                        <X size={16} />
                     </button>
                 </div>
 
-                {/* Navigation Items (Grouped OrbynAdmin Style) */}
-                <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-5 no-scrollbar">
-                    {NAV_GROUPS.map(group => (
-                        <div key={group.group}>
-                            {!collapsed && (
-                                <p className="text-zinc-400 dark:text-zinc-500 text-[10px] uppercase tracking-widest font-bold px-3 mb-2">
-                                    {group.group}
-                                </p>
-                            )}
-                            <div className="space-y-0.5">
-                                {group.items.map(item => {
-                                    const Icon = item.icon;
-                                    const isActive = item.exact
-                                        ? pathname === item.href
-                                        : pathname.startsWith(item.href);
+                {/* Vertical Action-Bar Navigation */}
+                <div className="flex-1 my-3 flex items-center justify-center overflow-y-auto no-scrollbar py-2 w-full">
+                    <FloatingActionBar
+                        orientation="vertical"
+                        items={ADMIN_ACTION_BAR_ITEMS}
+                        className="w-full"
+                    />
+                </div>
 
-                                    return (
-                                        <Link
-                                            key={item.href}
-                                            href={item.href}
-                                            onClick={() => setSidebarOpen(false)}
-                                            title={collapsed ? item.label : undefined}
-                                            className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all group cursor-pointer ${
-                                                isActive
-                                                    ? 'bg-zinc-950 text-white dark:bg-white dark:text-black shadow-md font-bold'
-                                                    : 'text-zinc-600 hover:text-zinc-950 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-white/[0.05]'
-                                            }`}
-                                        >
-                                            <Icon
-                                                size={16}
-                                                className={`flex-shrink-0 transition-transform group-hover:scale-105 ${
-                                                    isActive ? 'text-white dark:text-black stroke-[2.5px]' : 'text-zinc-500 group-hover:text-zinc-900 dark:text-zinc-400 dark:group-hover:text-zinc-200'
-                                                }`}
-                                            />
-                                            {!collapsed && (
-                                                <>
-                                                    <span className="truncate">{item.label}</span>
-                                                    {item.badge && (
-                                                        <span
-                                                            className={`ml-auto text-[10px] font-bold px-1.5 py-0.2 rounded-full uppercase tracking-wider ${
-                                                                isActive
-                                                                    ? 'bg-white/20 text-white dark:bg-black/20 dark:text-black'
-                                                                    : 'bg-zinc-100 text-zinc-700 border border-zinc-200 dark:bg-zinc-800 dark:text-zinc-200 dark:border-zinc-700'
-                                                            }`}
-                                                        >
-                                                            {item.badge}
-                                                        </span>
-                                                    )}
-                                                    {isActive && !item.badge && (
-                                                        <ChevronRight size={13} className="ml-auto opacity-70" />
-                                                    )}
-                                                </>
-                                            )}
-                                        </Link>
-                                    );
-                                })}
-                            </div>
+                {/* Footer Controls: Sign out & Avatar */}
+                <div className="flex flex-col items-center gap-3 pt-3 border-t border-zinc-200 dark:border-white/[0.06] w-full px-2">
+                    <button
+                        onClick={handleLogout}
+                        title="Sign Out"
+                        className="group relative w-10 h-10 rounded-full flex items-center justify-center text-zinc-400 hover:text-rose-500 hover:bg-rose-500/10 transition-all cursor-pointer"
+                    >
+                        <LogOut size={16} />
+                        <div className="action-bar-tooltip">
+                            Sign Out
                         </div>
-                    ))}
-                </nav>
-
-                {/* Footer User Profile & Logout */}
-                <div className="p-3.5 border-t border-zinc-200 dark:border-white/[0.06] bg-zinc-50 dark:bg-[#0b0c13]">
-                    <div className="flex items-center gap-3 p-2 rounded-xl bg-white dark:bg-white/[0.02] border border-zinc-200 dark:border-white/[0.04]">
-                        <div className="w-8 h-8 rounded-full bg-zinc-900 text-white dark:bg-gradient-to-br dark:from-zinc-600 dark:to-zinc-800 flex items-center justify-center font-extrabold text-xs flex-shrink-0">
-                            A
+                    </button>
+                    <div
+                        className="group relative w-8 h-8 rounded-full bg-zinc-900 text-white dark:bg-zinc-800 flex items-center justify-center font-extrabold text-xs shadow-xs cursor-default"
+                    >
+                        A
+                        <div className="action-bar-tooltip">
+                            Store Admin
                         </div>
-                        {!collapsed && (
-                            <div className="flex-1 min-w-0">
-                                <p className="text-zinc-950 dark:text-white text-xs font-bold truncate">Store Admin</p>
-                                <p className="text-zinc-500 text-[10px] truncate">admin@newecoroses.com</p>
-                            </div>
-                        )}
-                        <button
-                            onClick={handleLogout}
-                            title="Sign Out"
-                            className="text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400 p-1.5 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors ml-auto cursor-pointer"
-                        >
-                            <LogOut size={15} />
-                        </button>
                     </div>
-
-                    {!collapsed && (
-                        <div className="mt-3 pt-2 border-t border-zinc-200 dark:border-white/[0.04] text-[10px] text-zinc-500 text-center leading-relaxed">
-                            <div>Designed by{' '}<span className="text-zinc-800 dark:text-zinc-300 font-semibold">Aditya Choudhury</span></div>
-                            <div className="text-zinc-600 dark:text-zinc-400 font-semibold mt-0.5">New Eco Roses</div>
-                        </div>
-                    )}
                 </div>
             </aside>
 
@@ -385,14 +320,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 </header>
 
                 {/* Page Content Container */}
-                <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto bg-slate-50 dark:bg-[#090a0f] pb-24">
+                <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto bg-slate-50 dark:bg-[#090a0f]">
                     <div className="max-w-7xl mx-auto">
                         {children}
                     </div>
                 </main>
-
-                {/* Floating Interactive Action Bar Navigation Dock */}
-                <FloatingActionBar items={ADMIN_ACTION_BAR_ITEMS} />
             </div>
 
             {/* Command Palette Modal (Cmd+K) */}

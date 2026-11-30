@@ -997,7 +997,8 @@ html.light .luxury-action-btn:hover .btn-icon svg {
 }
 
 /* ==========================================================================
-   Interactive Floating Action Bar Navigation Dock (.action-bar)
+   Interactive Action Bar Navigation Dock (.action-bar)
+   Horizontal (dock) and Vertical (sidebar rail)
    Design Inspo: https://x.com/CJfromJBW/status/1952344669280407659
    ========================================================================== */
 .action-bar-wrapper {
@@ -1010,6 +1011,15 @@ html.light .luxury-action-btn:hover .btn-icon svg {
   flex-direction: column;
   align-items: center;
   pointer-events: none;
+}
+
+.action-bar-vertical-wrapper {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
 }
 
 .action-bar {
@@ -1030,6 +1040,15 @@ html.light .luxury-action-btn:hover .btn-icon svg {
   transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* Vertical Left Sidebar Rail Variant */
+.action-bar.action-bar-vertical {
+  flex-direction: column;
+  padding: 0.5rem 0.375rem;
+  gap: 0.375rem;
+  border-radius: 2rem;
+  width: 54px;
+}
+
 html.light .action-bar {
   background: rgba(255, 255, 255, 0.92);
   border-color: rgba(0, 0, 0, 0.1);
@@ -1044,8 +1063,8 @@ html.light .action-bar {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 42px;
+  height: 42px;
   border-radius: 9999px;
   background: transparent;
   border: none;
@@ -1064,7 +1083,7 @@ html.light .action-bar a {
 .action-bar button:hover,
 .action-bar a:hover {
   color: #ffffff;
-  transform: translateY(-1px);
+  transform: scale(1.06);
 }
 
 html.light .action-bar button:hover,
@@ -1083,8 +1102,9 @@ html.light .action-bar a.selected {
   color: #ffffff;
 }
 
-/* Anchored Active Pill Indicator */
-.action-bar .anchored-pointer {
+/* Anchored Active Pill Indicator for Horizontal */
+.action-bar.action-bar-horizontal .anchored-pointer,
+.action-bar:not(.action-bar-vertical) .anchored-pointer {
   position: absolute;
   top: 6px;
   bottom: 6px;
@@ -1097,13 +1117,28 @@ html.light .action-bar a.selected {
   filter: url(#filter);
 }
 
+/* Anchored Active Pill Indicator for Vertical */
+.action-bar.action-bar-vertical .anchored-pointer {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 0;
+  border-radius: 9999px;
+  background: #ffffff;
+  box-shadow: 0 2px 10px rgba(255, 255, 255, 0.35);
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), height 0.25s ease;
+  z-index: 1;
+  pointer-events: none;
+  filter: url(#filter);
+}
+
 html.light .action-bar .anchored-pointer {
   background: #09090b;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
 }
 
-/* Popover hints / tooltips */
-.action-bar-tooltip {
+/* Popover hints / tooltips for Horizontal */
+.action-bar:not(.action-bar-vertical) .action-bar-tooltip {
   position: absolute;
   bottom: calc(100% + 10px);
   left: 50%;
@@ -1123,13 +1158,212 @@ html.light .action-bar .anchored-pointer {
   z-index: 50;
 }
 
+/* Popover hints / tooltips for Vertical Left Rail (Points to Right) */
+.action-bar.action-bar-vertical .action-bar-tooltip {
+  position: absolute;
+  left: calc(100% + 14px);
+  top: 50%;
+  bottom: auto;
+  transform: translateY(-50%) translateX(-4px);
+  padding: 5px 12px;
+  border-radius: 8px;
+  background: rgba(9, 10, 15, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #f4f4f5;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.5);
+  z-index: 60;
+}
+
 html.light .action-bar-tooltip {
   background: #09090b;
   color: #ffffff;
 }
 
-.action-bar button:hover .action-bar-tooltip,
-.action-bar a:hover .action-bar-tooltip {
+.action-bar:not(.action-bar-vertical) button:hover .action-bar-tooltip,
+.action-bar:not(.action-bar-vertical) a:hover .action-bar-tooltip {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
+}
+
+.action-bar.action-bar-vertical button:hover .action-bar-tooltip,
+.action-bar.action-bar-vertical a:hover .action-bar-tooltip {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+}
+
+/* ── the goo's defs hold nothing you can see ────────────────
+   `useGoo` renders an <svg> carrying a <defs> and nothing
+   else, and an <svg> with no dimensions is a replaced element:
+   the browser gives it the default 300x150 and puts it in the
+   flow. Every block that mounts one has been carrying an
+   invisible 300x150 box ever since — harmless in the fixed-size
+   relative stages that host most of them, and not harmless in
+   a flex column, where it over-subscribed the container and
+   shrank the palette's swatch row from 132 to 64.
+
+   Nothing inside a <defs> is rendered, so taking the element
+   out of flow entirely costs nothing and is what it always
+   wanted. */
+.liq-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+/* nothing inside a <defs> renders, and an <svg> with no
+   dimensions is otherwise a 300x150 box in the flow — the same
+   fault .liq-defs had */
+.cow-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+/* ══ One-time code ═════════════════════════════════════════
+   lab/Otp.tsx. Everything that moves is written inline; what
+   is here is the material. Positioned at the root so the
+   canvas's grab halo does not paint over the field — see the
+   note on .gen. */
+.otp {
+  /* Bencho design tokens mapped locally to New Eco Roses tokens */
+  --font-ui: var(--font-sans, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+  --card: #1c1f2e;
+  --fill-slab: #24293d;
+  --ink: #f4f4f5;
+  --fill-on: #ffffff;
+
+  position: relative;
+  font-family: var(--font-ui);
+  display: grid;
+  place-items: center;
+}
+
+html.light .otp,
+[data-theme="light"] .otp {
+  --card: #e4e4e7;
+  --fill-slab: #f4f4f5;
+  --ink: #18181b;
+  --fill-on: #09090b;
+}
+
+.otp-row {
+  position: relative;
+}
+
+.otp-goo {
+  position: absolute;
+  inset: 0;
+}
+
+/* one colour under the filter, or the threshold smears two */
+.otp-cell {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  background: var(--fill-slab, var(--card));
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+html.light .otp-cell {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.otp-slot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.otp-digit {
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--fill-on, var(--ink));
+  animation: otp-in 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: color 160ms ease;
+}
+
+.otp[data-phase="no"] .otp-digit { color: #e5484d; }
+
+.otp-caret {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 2px;
+  height: 18px;
+  margin-top: -9px;
+  border-radius: 2px;
+  background: var(--fill-on, var(--ink));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease;
+}
+
+.otp-caret[data-on="true"] {
+  opacity: 1;
+  animation: otp-breathe 1.1s ease-in-out infinite alternate;
+}
+
+.otp-ok {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--fill-on, var(--ink));
+  pointer-events: none;
+  letter-spacing: -0.01em;
+}
+
+/* the field: over the whole row, there and invisible. 16px so
+   iOS does not zoom the page when it takes focus. */
+.otp-field {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  border: 0;
+  padding: 0;
+  font-size: 16px;
+  caret-color: transparent;
+  cursor: text;
+  letter-spacing: -0.01em;
+}
+
+.otp[data-phase="ok"] .otp-field { cursor: pointer; }
+
+@media (prefers-reduced-motion: reduce) {
+  .otp-digit { animation: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .otp-caret[data-on="true"] { animation: none; }
+}
+
+@keyframes otp-in {
+  from { transform: translateY(45%) scale(0.86); opacity: 0; filter: blur(3px); }
+  to { transform: none; opacity: 1; filter: none; }
+}
+
+@keyframes otp-breathe {
+  from { opacity: 1; }
+  to { opacity: 0.25; }
 }

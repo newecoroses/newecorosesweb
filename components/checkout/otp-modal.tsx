@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { X, Loader2 } from 'lucide-react';
+import { OneTimeCode } from '@/components/ui/one-time-code';
 
 interface OtpModalProps {
   isOpen: boolean;
@@ -168,31 +169,14 @@ export default function OtpModal({
           </p>
         </div>
 
-        {/* 6 Clean Input Boxes */}
-        <div className="flex justify-center gap-2 mb-2">
-          {otp.map((digit, index) => (
-            <input
-              key={index}
-              ref={(el) => { inputRefs.current[index] = el; }}
-              type="text"
-              inputMode="numeric"
-              maxLength={1}
-              value={digit}
-              onChange={(e) => handleInputChange(index, e.target.value)}
-              onKeyDown={(e) => handleKeyDown(index, e)}
-              onPaste={handlePaste}
-              disabled={isLoading || isSending || verified}
-              className={`w-11 h-13 sm:w-12 sm:h-14 text-center text-xl font-bold font-mono rounded-[11px] outline-none transition-all duration-150 ${
-                verified
-                  ? 'border border-[#16a34a] bg-emerald-50 text-[#16a34a]'
-                  : error
-                  ? 'border border-red-500 bg-red-50 text-red-600'
-                  : digit
-                  ? 'border border-[#111] bg-white text-[#111]'
-                  : 'border border-black/[0.1] bg-[#f4f4f4] text-[#111] focus:bg-white focus:border-[#111] focus:ring-1 focus:ring-black/10'
-              }`}
-            />
-          ))}
+        {/* Bencho Liquid One-Time Code Verification */}
+        <div className="flex justify-center my-4 py-2">
+          <OneTimeCode
+            length={6}
+            answer={verified ? "Accept" : error ? "Reject" : undefined}
+            onComplete={(code) => verifyOtp(code)}
+            autoFocus
+          />
         </div>
 
         {/* Status / Error Message */}

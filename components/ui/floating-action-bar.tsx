@@ -10,25 +10,32 @@ export interface ActionBarItem {
     label: string;
     href: string;
     icon: React.ReactNode;
+    badge?: string;
     exact?: boolean;
 }
 
 export interface FloatingActionBarProps {
     items: ActionBarItem[];
     className?: string;
+    orientation?: 'vertical' | 'horizontal';
     showOnDesktop?: boolean;
 }
 
 export function FloatingActionBar({
     items,
     className,
+    orientation = 'vertical',
     showOnDesktop = true,
 }: FloatingActionBarProps) {
     const pathname = usePathname();
     const containerRef = useRef<HTMLDivElement>(null);
-    const [pointerStyle, setPointerStyle] = useState<{ left: number; width: number; opacity: number }>({
-        left: 0,
-        width: 40,
+    const [pointerStyle, setPointerStyle] = useState<{
+        offset: number;
+        size: number;
+        opacity: number;
+    }>({
+        offset: 0,
+        size: 42,
         opacity: 0,
     });
     const buttonsRef = useRef<(HTMLAnchorElement | null)[]>([]);
@@ -44,11 +51,20 @@ export function FloatingActionBar({
                 const btn = buttonsRef.current[activeIndex]!;
                 const containerRect = containerRef.current.getBoundingClientRect();
                 const btnRect = btn.getBoundingClientRect();
-                setPointerStyle({
-                    left: btnRect.left - containerRect.left,
-                    width: btnRect.width,
-                    opacity: 1,
-                });
+
+                if (orientation === 'vertical') {
+                    setPointerStyle({
+                        offset: btnRect.top - containerRect.top,
+                        size: btnRect.height,
+                        opacity: 1,
+                    });
+                } else {
+                    setPointerStyle({
+                        offset: btnRect.left - containerRect.left,
+                        size: btnRect.width,
+                        opacity: 1,
+                    });
+                }
             } else {
                 setPointerStyle(prev => ({ ...prev, opacity: 0 }));
             }
@@ -57,10 +73,16 @@ export function FloatingActionBar({
         updatePointer();
         window.addEventListener('resize', updatePointer);
         return () => window.removeEventListener('resize', updatePointer);
-    }, [activeIndex, pathname]);
+    }, [activeIndex, pathname, orientation]);
+
+    const isVertical = orientation === 'vertical';
 
     return (
-        <div className={cn('action-bar-wrapper', !showOnDesktop && 'lg:hidden', className)}>
+        <div className={cn(
+            isVertical ? 'action-bar-vertical-wrapper' : 'action-bar-wrapper',
+            !showOnDesktop && 'lg:hidden',
+            className
+        )}>
             {/* SVG Displacement Filter for Fluid/Liquid Pointer Morphing */}
             <svg width="0" height="0" className="absolute -z-50 pointer-events-none opacity-0">
                 <defs>
@@ -89,15 +111,20 @@ export function FloatingActionBar({
             {/* Main Action Bar Dock */}
             <nav
                 ref={containerRef}
-                className="action-bar"
-                aria-label="Quick Action Navigation"
+                className={cn(
+                    'action-bar',
+                    isVertical ? 'action-bar-vertical' : 'action-bar-horizontal'
+                )}
+                aria-label="Action Bar Navigation"
             >
                 {/* Dynamic Liquid Anchored Pointer */}
                 <div
                     className="anchored-pointer transition-all duration-300 ease-out"
                     style={{
-                        transform: `translateX(${pointerStyle.left}px)`,
-                        width: `${pointerStyle.width}px`,
+                        transform: isVertical
+                            ? `translateY(${pointerStyle.offset}px)`
+                            : `translateX(${pointerStyle.offset}px)`,
+                        [isVertical ? 'height' : 'width']: `${pointerStyle.size}px`,
                         opacity: pointerStyle.opacity,
                     }}
                 />
@@ -119,7 +146,14 @@ export function FloatingActionBar({
 
                             {/* Floating hint tooltip */}
                             <div className="action-bar-tooltip">
-                                {item.label}
+                                <span className="flex items-center gap-1.5">
+                                    <span>{item.label}</span>
+                                    {item.badge && (
+                                        <span className="text-[9px] px-1 py-0.2 rounded-full bg-amber-500/20 text-amber-300 font-bold uppercase">
+                                            {item.badge}
+                                        </span>
+                                    )}
+                                </span>
                             </div>
                         </Link>
                     );
