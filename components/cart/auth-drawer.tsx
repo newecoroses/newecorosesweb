@@ -470,8 +470,13 @@ export default function AuthDrawer({ isOpen, onClose, onSuccess, initialEmail = 
                                         </div>
 
                                         <form onSubmit={handleStartGifting} className="space-y-3.5 pt-2">
-                                            {/* Field 1: Email (Editable / Clearable) */}
-                                            <div className="relative border border-black/[0.22] focus-within:border-[#bfa81f] focus-within:ring-1 focus-within:ring-[#bfa81f] rounded-[10px] px-3.5 py-2.5 transition-all bg-white">
+                                            {/* Field 1: Email (shown immediately — carries over from step 1) */}
+                                            <motion.div
+                                                initial={{ opacity: 0, y: -6 }}
+                                                animate={{ opacity: 1, y: 0 }}
+                                                transition={{ duration: 0.22, ease: 'easeOut' }}
+                                                className="relative border border-black/[0.22] focus-within:border-[#bfa81f] focus-within:ring-1 focus-within:ring-[#bfa81f] rounded-[10px] px-3.5 py-2.5 transition-all bg-white"
+                                            >
                                                 <label className="absolute -top-2.5 left-3 bg-white px-1.5 text-[11px] font-bold text-[#666] leading-none select-none">
                                                     Enter email address
                                                 </label>
@@ -493,10 +498,16 @@ export default function AuthDrawer({ isOpen, onClose, onSuccess, initialEmail = 
                                                         </button>
                                                     )}
                                                 </div>
-                                            </div>
+                                            </motion.div>
 
-                                            {/* Field 2: Name */}
-                                            <div className="relative border border-black/[0.22] focus-within:border-[#bfa81f] focus-within:ring-1 focus-within:ring-[#bfa81f] rounded-[10px] px-3.5 py-2.5 transition-all bg-white">
+                                            {/* Field 2: Name — drops down with a slight delay */}
+                                            <motion.div
+                                                initial={{ opacity: 0, y: -10, scaleY: 0.92 }}
+                                                animate={{ opacity: 1, y: 0, scaleY: 1 }}
+                                                transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1], delay: 0.08 }}
+                                                style={{ transformOrigin: 'top' }}
+                                                className="relative border border-black/[0.22] focus-within:border-[#bfa81f] focus-within:ring-1 focus-within:ring-[#bfa81f] rounded-[10px] px-3.5 py-2.5 transition-colors bg-white"
+                                            >
                                                 <label className="absolute -top-2.5 left-3 bg-white px-1.5 text-[11px] font-bold text-[#666] leading-none select-none">
                                                     Name
                                                 </label>
@@ -520,10 +531,16 @@ export default function AuthDrawer({ isOpen, onClose, onSuccess, initialEmail = 
                                                         </button>
                                                     )}
                                                 </div>
-                                            </div>
+                                            </motion.div>
 
-                                            {/* Field 3: Mobile Number */}
-                                            <div className="relative border border-black/[0.22] focus-within:border-[#bfa81f] focus-within:ring-1 focus-within:ring-[#bfa81f] rounded-[10px] px-3.5 py-2.5 transition-all bg-white">
+                                            {/* Field 3: Mobile — drops down a beat after Name */}
+                                            <motion.div
+                                                initial={{ opacity: 0, y: -10, scaleY: 0.92 }}
+                                                animate={{ opacity: 1, y: 0, scaleY: 1 }}
+                                                transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1], delay: 0.17 }}
+                                                style={{ transformOrigin: 'top' }}
+                                                className="relative border border-black/[0.22] focus-within:border-[#bfa81f] focus-within:ring-1 focus-within:ring-[#bfa81f] rounded-[10px] px-3.5 py-2.5 transition-colors bg-white"
+                                            >
                                                 <label className="absolute -top-2.5 left-3 bg-white px-1.5 text-[11px] font-bold text-[#666] leading-none select-none">
                                                     Enter Mobile Number
                                                 </label>
@@ -551,14 +568,17 @@ export default function AuthDrawer({ isOpen, onClose, onSuccess, initialEmail = 
                                                         </button>
                                                     )}
                                                 </div>
-                                            </div>
+                                            </motion.div>
 
                                             {error && (
                                                 <p className="text-xs font-semibold text-rose-600 pl-1">{error}</p>
                                             )}
 
-                                            {/* Start Gifting Button */}
-                                            <button
+                                            {/* Start Gifting Button — slides in last */}
+                                            <motion.button
+                                                initial={{ opacity: 0, y: -8 }}
+                                                animate={{ opacity: 1, y: 0 }}
+                                                transition={{ duration: 0.26, ease: 'easeOut', delay: 0.26 }}
                                                 type="submit"
                                                 disabled={isLoading}
                                                 className="w-full h-[46px] rounded-[10px] bg-[#bfa81f] hover:bg-[#a89216] active:scale-[0.99] text-white font-bold text-[15px] tracking-wide transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
@@ -571,7 +591,7 @@ export default function AuthDrawer({ isOpen, onClose, onSuccess, initialEmail = 
                                                 ) : (
                                                     <span>Start Gifting</span>
                                                 )}
-                                            </button>
+                                            </motion.button>
                                         </form>
 
                                         {/* Divider */}
@@ -662,7 +682,7 @@ export default function AuthDrawer({ isOpen, onClose, onSuccess, initialEmail = 
                                             >
                                                 <OneTimeCode
                                                     length={6}
-                                                    answer={otpAnswer}
+                                                    answer={otpAnswer ?? "Pending"}
                                                     onComplete={(code) => submitVerifyOtp(code)}
                                                     autoFocus
                                                 />

@@ -305,9 +305,11 @@ export function OneTimeCode({
     externalOnChange?.(next);
 
     if (next.length < n) return;
-    /* full: a beat of checking, then the answer */
+    /* full: a beat of checking, then the answer (unless pending async verification) */
     setPhase("check");
     onComplete?.(next);
+
+    if (answer !== "Accept" && answer !== "Reject") return;
 
     later(() => {
       if (answer !== "Reject") {

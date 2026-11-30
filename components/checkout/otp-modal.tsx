@@ -24,6 +24,7 @@ export default function OtpModal({
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState('');
   const [verified, setVerified] = useState(false);
+  const [otpAnswer, setOtpAnswer] = useState<'Accept' | 'Reject' | undefined>(undefined);
   const [resendCooldown, setResendCooldown] = useState(0);
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
@@ -32,6 +33,7 @@ export default function OtpModal({
       setOtp(['', '', '', '', '', '']);
       setError('');
       setVerified(false);
+      setOtpAnswer(undefined);
       sendOtp();
     }
   }, [isOpen, email]);
@@ -116,18 +118,27 @@ export default function OtpModal({
       const data = await res.json();
       if (data.success) {
         setVerified(true);
+        setOtpAnswer('Accept');
         setTimeout(() => {
           onVerified();
-        }, 400);
+        }, 900);
       } else {
+        setOtpAnswer('Reject');
         setError(data.error || 'Invalid code. Please try again.');
         setOtp(['', '', '', '', '', '']);
-        setTimeout(() => inputRefs.current[0]?.focus(), 50);
+        setTimeout(() => {
+          setOtpAnswer(undefined);
+          inputRefs.current[0]?.focus();
+        }, 1200);
       }
     } catch {
+      setOtpAnswer('Reject');
       setError('Verification failed. Please try again.');
       setOtp(['', '', '', '', '', '']);
-      setTimeout(() => inputRefs.current[0]?.focus(), 50);
+      setTimeout(() => {
+        setOtpAnswer(undefined);
+        inputRefs.current[0]?.focus();
+      }, 1200);
     } finally {
       setIsLoading(false);
     }
@@ -170,10 +181,18 @@ export default function OtpModal({
         </div>
 
         {/* Bencho Liquid One-Time Code Verification */}
-        <div className="flex justify-center my-4 py-2">
+        <div
+          className="flex justify-center my-4 py-2"
+          style={{
+            '--fill-slab': '#f1f1f1',
+            '--card': '#e4e4e7',
+            '--ink': '#18181b',
+            '--fill-on': '#09090b',
+          } as React.CSSProperties}
+        >
           <OneTimeCode
             length={6}
-            answer={verified ? "Accept" : error ? "Reject" : undefined}
+            answer={otpAnswer ?? "Pending"}
             onComplete={(code) => verifyOtp(code)}
             autoFocus
           />
