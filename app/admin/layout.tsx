@@ -31,7 +31,6 @@ import {
     FlaskConical
 } from 'lucide-react';
 import { ThemeToggle } from '@/components/admin/ui/theme-toggle';
-import { FloatingActionBar, ActionBarItem } from '@/components/ui/floating-action-bar';
 import { LuxuryStartButton } from '@/components/ui/luxury-start-button';
 
 interface NavItem {
@@ -97,20 +96,6 @@ const NAV_GROUPS: NavGroup[] = [
             { href: '/admin/testing', label: 'Payment Sandbox', icon: FlaskConical, badge: '₹1 Live' },
         ],
     },
-];
-
-const ADMIN_ACTION_BAR_ITEMS: ActionBarItem[] = [
-    { id: 'dashboard', label: 'Dashboard', href: '/admin', exact: true, icon: <LayoutDashboard size={18} /> },
-    { id: 'orders', label: 'Orders', href: '/admin/orders', badge: 'Live', icon: <ShoppingBag size={18} /> },
-    { id: 'products', label: 'Products', href: '/admin/products', icon: <Package size={18} /> },
-    { id: 'inventory', label: 'Inventory', href: '/admin/inventory', icon: <FolderOpen size={18} /> },
-    { id: 'customers', label: 'Customers', href: '/admin/customers', icon: <Users size={18} /> },
-    { id: 'discounts', label: 'Discounts', href: '/admin/discounts', icon: <Tag size={18} /> },
-    { id: 'analytics', label: 'Analytics', href: '/admin/analytics', icon: <BarChart3 size={18} /> },
-    { id: 'banners', label: 'Banners Slider', href: '/admin/banners', icon: <ImageIcon size={18} /> },
-    { id: 'staff', label: 'Staff Management', href: '/admin/staff', icon: <UserCheck size={18} /> },
-    { id: 'testing', label: 'Payment Sandbox', href: '/admin/testing', badge: '₹1', icon: <FlaskConical size={18} /> },
-    { id: 'settings', label: 'Site Settings', href: '/admin/settings', icon: <Settings size={18} /> },
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {

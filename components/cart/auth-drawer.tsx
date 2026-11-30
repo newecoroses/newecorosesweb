@@ -23,6 +23,8 @@ export default function AuthDrawer({ isOpen, onClose, onSuccess, initialEmail = 
     const [error, setError] = useState('');
     const [resendTimer, setResendTimer] = useState(30);
     const [showSuccessToast, setShowSuccessToast] = useState(false);
+    // Controls the Bencho OTP animation: undefined = waiting, "Accept" = correct, "Reject" = wrong
+    const [otpAnswer, setOtpAnswer] = useState<'Accept' | 'Reject' | undefined>(undefined);
 
     const otpInputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
@@ -180,6 +182,7 @@ export default function AuthDrawer({ isOpen, onClose, onSuccess, initialEmail = 
             if (res.ok && data?.success) {
                 setResendTimer(30);
                 setShowSuccessToast(true);
+                setOtpAnswer(undefined);
                 setOtp(['', '', '', '', '', '']);
                 otpInputRefs.current[0]?.focus();
             } else {
@@ -244,6 +247,8 @@ export default function AuthDrawer({ isOpen, onClose, onSuccess, initialEmail = 
             });
             const data = await res.json().catch(() => null);
             if (res.ok && data?.success) {
+                // Trigger the Bencho merge/capsule "Accept" animation first, then call onSuccess
+                setOtpAnswer('Accept');
                 const verifiedUser = {
                     email: email.trim(),
                     name: name.trim(),
@@ -256,12 +261,26 @@ export default function AuthDrawer({ isOpen, onClose, onSuccess, initialEmail = 
                 localStorage.setItem('ner_user_name', verifiedUser.name);
                 localStorage.setItem('ner_user_phone', verifiedUser.phone);
 
-                onSuccess(verifiedUser);
+                // Let the capsule animation play for ~900ms before closing
+                setTimeout(() => {
+                    onSuccess(verifiedUser);
+                }, 900);
             } else {
+                // Trigger the "Reject" shake animation, then reset so user can retry
+                setOtpAnswer('Reject');
                 setError(data?.error || 'Invalid or expired OTP. Please check the code in your email and try again.');
+                setTimeout(() => {
+                    setOtpAnswer(undefined);
+                    setOtp(['', '', '', '', '', '']);
+                }, 1200);
             }
         } catch {
+            setOtpAnswer('Reject');
             setError('Verification failed due to a network connection error. Please try again.');
+            setTimeout(() => {
+                setOtpAnswer(undefined);
+                setOtp(['', '', '', '', '', '']);
+            }, 1200);
         } finally {
             setIsLoading(false);
         }
@@ -631,10 +650,19 @@ export default function AuthDrawer({ isOpen, onClose, onSuccess, initialEmail = 
 
                                         {/* Bencho Liquid One-Time Code Verification */}
                                         <div className="pt-2">
-                                            <div className="flex items-center justify-center py-2 max-w-[340px] mx-auto">
+                                            {/* Force light-mode tokens: drawer is always white regardless of dark-mode toggle */}
+                                            <div
+                                                className="flex items-center justify-center py-2 max-w-[340px] mx-auto"
+                                                style={{
+                                                    '--fill-slab': '#f1f1f1',
+                                                    '--card': '#e4e4e7',
+                                                    '--ink': '#18181b',
+                                                    '--fill-on': '#09090b',
+                                                } as React.CSSProperties}
+                                            >
                                                 <OneTimeCode
                                                     length={6}
-                                                    answer={showSuccessToast ? "Accept" : error ? "Reject" : undefined}
+                                                    answer={otpAnswer}
                                                     onComplete={(code) => submitVerifyOtp(code)}
                                                     autoFocus
                                                 />

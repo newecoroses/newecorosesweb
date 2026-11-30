@@ -20,12 +20,9 @@ import {
     Lock,
     Loader2,
     Check,
-    RefreshCw,
-    Shield
 } from 'lucide-react';
 import { StaffPermissions } from '@/lib/staff-auth';
 import { ThemeToggle } from '@/components/admin/ui/theme-toggle';
-import { FloatingActionBar, ActionBarItem } from '@/components/ui/floating-action-bar';
 import { LuxuryStartButton } from '@/components/ui/luxury-start-button';
 
 interface StaffInfo {
@@ -126,15 +123,6 @@ const STAFF_NAV_GROUPS: NavGroup[] = [
             { href: '/staff/guide', label: 'User Guide', icon: BookOpen },
         ],
     },
-];
-
-const STAFF_ACTION_BAR_ITEMS: ActionBarItem[] = [
-    { id: 'dashboard', label: 'Dashboard', href: '/staff', exact: true, icon: <LayoutDashboard size={17} /> },
-    { id: 'orders', label: 'Orders & Deliveries', href: '/staff/orders', icon: <ShoppingBag size={17} /> },
-    { id: 'customers', label: 'Customers', href: '/staff/customers', icon: <Users size={17} /> },
-    { id: 'products', label: 'Products', href: '/staff/products', icon: <Package size={17} /> },
-    { id: 'activity', label: 'Activity Log', href: '/staff/activity', icon: <Clock size={17} /> },
-    { id: 'guide', label: 'User Guide', href: '/staff/guide', icon: <BookOpen size={17} /> },
 ];
 
 export default function StaffLayout({ children }: { children: React.ReactNode }) {
