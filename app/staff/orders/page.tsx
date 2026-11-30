@@ -81,6 +81,49 @@ function beepAudio() {
     } catch {}
 }
 
+// ─── Premium Atelier SVGs ─────────────────────────────────────────────────────
+
+function ShieldVerifiedSvg({ className = "w-4 h-4 text-emerald-400" }: { className?: string }) {
+    return (
+        <svg className={className} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 2L3 6V11.5C3 17.5 7 21.5 12 22C17 21.5 21 17.5 21 11.5V6L12 2Z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" fill="currentColor" fillOpacity="0.12" />
+            <path d="M8.5 11.8L10.8 14.1L15.5 9.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+    );
+}
+
+function FlowerCrownSvg({ className = "w-4 h-4 text-zinc-300" }: { className?: string }) {
+    return (
+        <svg className={className} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 21C16.9706 21 21 16.9706 21 12C21 7.02944 16.9706 3 12 3C7.02944 3 3 7.02944 3 12C3 16.9706 7.02944 21 12 21Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="1 3" />
+            <path d="M12 7C13 9 14.5 10 16.5 10C14.5 11.5 13.5 13 13.5 15C13.5 17 14.5 18 16.5 19C14.5 19 13 17.5 12 15.5C11 17.5 9.5 19 7.5 19C9.5 18 10.5 17 10.5 15C10.5 13 9.5 11.5 7.5 10C9.5 10 11 9 12 7Z" fill="currentColor" fillOpacity="0.1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            <circle cx="12" cy="13" r="1.5" fill="currentColor" />
+        </svg>
+    );
+}
+
+function LuxuryVanSvg({ className = "w-4 h-4 text-zinc-400" }: { className?: string }) {
+    return (
+        <svg className={className} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M1 4H15V17H1V4Z" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M15 8H19L23 12V17H15V8Z" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+            <circle cx="5.5" cy="18.5" r="2.5" stroke="currentColor" strokeWidth="1.7" fill="currentColor" fillOpacity="0.2" />
+            <circle cx="18.5" cy="18.5" r="2.5" stroke="currentColor" strokeWidth="1.7" fill="currentColor" fillOpacity="0.2" />
+        </svg>
+    );
+}
+
+function ManifestSvg({ className = "w-4 h-4 text-emerald-400" }: { className?: string }) {
+    return (
+        <svg className={className} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M14 2H6C4.89543 2 4 2.89543 4 4V20C4 21.1046 4.89543 22 6 22H18C19.1046 22 20 21.1046 20 20V8L14 2Z" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" fill="currentColor" fillOpacity="0.08" />
+            <path d="M14 2V8H20" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M9 13H15" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+            <path d="M9 17H13" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+        </svg>
+    );
+}
+
 export default function StaffOrdersPage() {
     const [orders, setOrders] = useState<SavedOrder[]>([]);
     const [loading, setLoading] = useState(true);
@@ -521,318 +564,416 @@ export default function StaffOrdersPage() {
             </Card>
 
             {/* ── Order Detail Modal ────────────────────────── */}
-            {selectedOrder && (
-                <div
-                    className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs animate-in fade-in duration-150"
-                    onClick={() => setSelectedOrder(null)}
-                >
+            {selectedOrder && (() => {
+                const note = selectedOrder.specialNote || '';
+                const parsedNote = parseSpecialNote(note);
+                const isPaid = selectedOrder.status === 'paid' || selectedOrder.paymentStatus === 'captured';
+                const isFailed = selectedOrder.status === 'payment_failed';
+                const isPending = selectedOrder.status === 'payment_pending';
+
+                return (
                     <div
-                        className="relative w-full max-w-lg bg-[#12141c] border border-white/[0.12] rounded-3xl p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto"
-                        onClick={e => e.stopPropagation()}
+                        className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 lg:p-8 bg-black/85 backdrop-blur-md overflow-y-auto animate-in fade-in duration-200"
+                        onClick={() => setSelectedOrder(null)}
                     >
-                        {/* Modal Header */}
-                        <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
-                            <div>
-                                <h3 className="text-base font-bold text-white flex items-center gap-2 flex-wrap">
-                                    Order #{selectedOrder.orderNumber}
-                                    {getStatusBadge(selectedOrder.status)}
-                                    {getAssignedBadge(selectedOrder)}
-                                </h3>
-                                <p className="text-xs text-zinc-400">Placed on {new Date(selectedOrder.createdAt).toLocaleString('en-IN')}</p>
-                            </div>
-                            <div className="flex items-center gap-1">
-                                <button
-                                    onClick={() => handleDeleteOrder(selectedOrder.id, selectedOrder.orderNumber)}
-                                    title="Delete Order Permanently"
-                                    className="text-zinc-400 hover:text-rose-400 hover:bg-rose-500/10 p-1.5 rounded-lg transition-colors cursor-pointer"
-                                >
-                                    <Trash2 size={16} />
-                                </button>
-                                <button onClick={() => setSelectedOrder(null)} className="text-zinc-400 hover:text-white p-1 rounded-lg cursor-pointer"><X size={18} /></button>
-                            </div>
-                        </div>
-
-                        {/* Customer & Address */}
-                        <div className="p-3.5 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-2 text-xs">
-                            <p className="font-bold text-zinc-200 flex items-center gap-1.5">
-                                <Phone size={13} className="text-zinc-400" />
-                                {selectedOrder.customer.name} &middot; <span className="font-mono text-zinc-100">{selectedOrder.customer.phone}</span>
-                            </p>
-                            <p className="text-zinc-400 flex items-start gap-1.5 leading-relaxed">
-                                <MapPin size={13} className="text-zinc-500 mt-0.5 flex-shrink-0" />
-                                <span>{selectedOrder.shippingAddress.line1}{selectedOrder.shippingAddress.line2 ? `, ${selectedOrder.shippingAddress.line2}` : ''}, {selectedOrder.shippingAddress.city} - {selectedOrder.shippingAddress.postalCode}</span>
-                            </p>
-                            {selectedOrder.specialNote && (
-                                <p className="text-amber-300 text-[11px] bg-amber-500/10 p-2 rounded-lg border border-amber-500/20">
-                                    📝 {selectedOrder.specialNote}
-                                </p>
-                            )}
-                        </div>
-
-                        {/* Payment & Security Verification */}
-                        <div className={`p-3.5 rounded-2xl border text-xs space-y-2.5 ${
-                            selectedOrder.status === 'paid' || selectedOrder.paymentStatus === 'captured'
-                                ? 'bg-emerald-500/[0.08] border-emerald-500/30'
-                                : selectedOrder.status === 'payment_failed'
-                                ? 'bg-rose-500/[0.08] border-rose-500/30'
-                                : selectedOrder.status === 'payment_pending'
-                                ? 'bg-amber-500/[0.08] border-amber-500/30'
-                                : 'bg-zinc-900 border-zinc-800'
-                        }`}>
-                            <div className="flex items-center justify-between gap-2 flex-wrap">
-                                <span className="font-bold flex items-center gap-1.5 text-zinc-200">
-                                    <ShieldCheck size={14} className={
-                                        selectedOrder.status === 'paid' || selectedOrder.paymentStatus === 'captured'
-                                            ? 'text-emerald-400'
-                                            : selectedOrder.status === 'payment_failed'
-                                            ? 'text-rose-400'
-                                            : 'text-amber-400'
-                                    } />
-                                    <span>Payment Security &amp; Transaction Details</span>
-                                </span>
-                                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${
-                                    selectedOrder.status === 'paid' || selectedOrder.paymentStatus === 'captured'
-                                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                                        : selectedOrder.status === 'payment_failed'
-                                        ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
-                                        : selectedOrder.status === 'payment_pending'
-                                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30 animate-pulse'
-                                        : 'bg-zinc-800 text-zinc-300'
-                                }`}>
-                                    {selectedOrder.status === 'paid' || selectedOrder.paymentStatus === 'captured'
-                                        ? '✓ Payment Completed (Verified)'
-                                        : selectedOrder.status === 'payment_failed'
-                                        ? '✕ Payment Failed / Dropped Off'
-                                        : selectedOrder.status === 'payment_pending'
-                                        ? '⏳ Awaiting Online Payment'
-                                        : selectedOrder.paymentMethod || 'Manual Entry'}
-                                </span>
-                            </div>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 text-[11px] text-zinc-400 border-t border-white/[0.06]">
-                                <div>
-                                    <span className="text-zinc-500 block text-[10px]">Payment Method</span>
-                                    <span className="font-semibold text-zinc-200">{selectedOrder.paymentMethod || 'Online Razorpay'}</span>
-                                </div>
-                                <div>
-                                    <span className="text-zinc-500 block text-[10px]">Transaction Number (Payment ID)</span>
-                                    <span className="font-mono font-bold text-zinc-200 truncate block">
-                                        {selectedOrder.paymentId || (selectedOrder.status === 'paid' ? 'Verified (Razorpay)' : 'None / Not Captured')}
-                                    </span>
-                                </div>
-                                {selectedOrder.razorpayOrderId && (
-                                    <div>
-                                        <span className="text-zinc-500 block text-[10px]">Gateway Order ID</span>
-                                        <span className="font-mono text-zinc-300 text-[10px] block truncate">{selectedOrder.razorpayOrderId}</span>
+                        <div
+                            className="relative w-full max-w-4xl lg:max-w-5xl bg-[#0f1118] text-zinc-100 border border-white/[0.12] rounded-3xl shadow-2xl flex flex-col max-h-[92vh] overflow-hidden my-auto"
+                            onClick={e => e.stopPropagation()}
+                        >
+                            {/* Modal Header Bar */}
+                            <div className="flex items-center justify-between px-6 py-4 border-b border-white/[0.08] bg-[#141722]/90 flex-shrink-0">
+                                <div className="flex items-center gap-3.5 min-w-0">
+                                    <div className="w-10 h-10 rounded-2xl bg-zinc-900 border border-white/10 flex items-center justify-center flex-shrink-0 p-1.5 overflow-hidden">
+                                        <img src="/favicon_io/android-chrome-192x192.png" alt="Atelier Logo" className="w-full h-full object-contain" />
                                     </div>
-                                )}
-                                {selectedOrder.paymentVerifiedAt && (
-                                    <div>
-                                        <span className="text-zinc-500 block text-[10px]">Verified Timestamp</span>
-                                        <span className="text-zinc-300 text-[10px] block">{new Date(selectedOrder.paymentVerifiedAt).toLocaleString('en-IN')}</span>
+                                    <div className="min-w-0">
+                                        <div className="flex items-center gap-2 flex-wrap">
+                                            <h3 className="text-base font-extrabold text-white tracking-tight">
+                                                Order #{selectedOrder.orderNumber}
+                                            </h3>
+                                            {getStatusBadge(selectedOrder.status)}
+                                            {getAssignedBadge(selectedOrder)}
+                                        </div>
+                                        <p className="text-xs text-zinc-400 mt-0.5">
+                                            Placed on {new Date(selectedOrder.createdAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
+                                        </p>
                                     </div>
-                                )}
+                                </div>
+                                <div className="flex items-center gap-3">
+                                    <div className="hidden sm:flex flex-col items-end px-3.5 py-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08]">
+                                        <span className="text-[10px] text-zinc-400 uppercase font-semibold tracking-wider">Total Value</span>
+                                        <span className="text-sm font-extrabold text-white tabular-nums">₹{selectedOrder.total.toLocaleString('en-IN')}</span>
+                                    </div>
+                                    <button
+                                        onClick={() => handleDeleteOrder(selectedOrder.id, selectedOrder.orderNumber)}
+                                        title="Delete Order Permanently"
+                                        className="text-zinc-400 hover:text-rose-400 hover:bg-rose-500/10 p-2 rounded-xl border border-white/[0.06] hover:border-rose-500/30 transition-all cursor-pointer"
+                                    >
+                                        <Trash2 size={16} />
+                                    </button>
+                                    <button
+                                        onClick={() => setSelectedOrder(null)}
+                                        className="text-zinc-400 hover:text-white hover:bg-white/10 p-2 rounded-xl border border-white/[0.06] transition-all cursor-pointer"
+                                    >
+                                        <X size={18} />
+                                    </button>
+                                </div>
                             </div>
 
-                            {selectedOrder.status === 'payment_failed' && (
-                                <div className="p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-[11px] text-rose-200 space-y-1">
-                                    <p className="font-bold flex items-center gap-1 text-rose-300">
-                                        <AlertCircle size={13} />
-                                        DO NOT DISPATCH: Payment Was Not Completed
-                                    </p>
-                                    <p className="text-rose-300/80 leading-snug">
-                                        The customer dropped off or the transaction failed on Razorpay. No funds were collected for this order.
-                                    </p>
-                                </div>
-                            )}
+                            {/* Modal Two-Column Grid Body */}
+                            <div className="p-6 overflow-y-auto flex-1">
+                                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                                    {/* ── Left Column: Logistics & Payment Security (col-span-6) ── */}
+                                    <div className="lg:col-span-6 space-y-4">
+                                        {/* Recipient & Delivery Logistics */}
+                                        <div className="p-4 rounded-2xl bg-[#141722]/60 border border-white/[0.08] space-y-3.5">
+                                            <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
+                                                <span className="font-bold text-xs text-zinc-200 flex items-center gap-2">
+                                                    <LuxuryVanSvg className="w-4 h-4 text-amber-400" />
+                                                    <span>Recipient &amp; Delivery Destination</span>
+                                                </span>
+                                                {parsedNote['occasion'] && (
+                                                    <span className="px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-300 text-[10px] font-semibold uppercase tracking-wider border border-amber-500/20">
+                                                        {parsedNote['occasion']}
+                                                    </span>
+                                                )}
+                                            </div>
 
-                            {selectedOrder.status === 'payment_pending' && (
-                                <div className="p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-[11px] text-amber-200 space-y-1">
-                                    <p className="font-bold flex items-center gap-1 text-amber-300">
-                                        <Clock size={13} />
-                                        Payment Pending Confirmation
-                                    </p>
-                                    <p className="text-amber-300/80 leading-snug">
-                                        Order was initiated at checkout. Waiting for Razorpay payment callback to capture funds.
-                                    </p>
-                                </div>
-                            )}
-                        </div>
+                                            <div className="space-y-2.5 text-xs">
+                                                <div className="flex items-start gap-2.5">
+                                                    <Phone size={14} className="text-zinc-400 mt-0.5 flex-shrink-0" />
+                                                    <div>
+                                                        <p className="font-bold text-white text-sm">
+                                                            {selectedOrder.customer.name}
+                                                        </p>
+                                                        <p className="font-mono text-zinc-300 text-xs mt-0.5">
+                                                            Primary: +91 {selectedOrder.customer.phone}
+                                                            {parsedNote['alternate_mobile'] && (
+                                                                <span className="text-zinc-400 ml-2">| Alt: {parsedNote['alternate_mobile']}</span>
+                                                            )}
+                                                        </p>
+                                                        {parsedNote['recipient'] && (
+                                                            <p className="text-zinc-300 text-xs mt-1">
+                                                                <span className="text-zinc-500">Recipient:</span> {parsedNote['recipient']}
+                                                            </p>
+                                                        )}
+                                                    </div>
+                                                </div>
 
-                        {/* Items to Prepare */}
-                        <div className="space-y-2">
-                            <p className="text-xs font-bold text-zinc-300">Items to Prepare &amp; Pack:</p>
-                            <div className="space-y-2">
-                                {selectedOrder.items.map((item, i) => (
-                                    <div key={i} className="flex items-center justify-between p-2.5 rounded-xl bg-zinc-900/60 border border-zinc-800/80 text-xs">
-                                        <div className="flex items-center gap-2.5">
-                                            <div className="w-8 h-8 rounded-lg bg-zinc-800 border border-zinc-700 flex items-center justify-center font-bold text-white text-[11px]">{item.quantity}×</div>
-                                            <div>
-                                                <span className="font-semibold text-zinc-200 block">{item.name}</span>
+                                                <div className="flex items-start gap-2.5 pt-2 border-t border-white/[0.04]">
+                                                    <MapPin size={14} className="text-zinc-400 mt-0.5 flex-shrink-0" />
+                                                    <div className="leading-relaxed text-zinc-300">
+                                                        <p className="font-medium">
+                                                            {selectedOrder.shippingAddress.line1}
+                                                            {selectedOrder.shippingAddress.line2 ? `, ${selectedOrder.shippingAddress.line2}` : ''}
+                                                        </p>
+                                                        <p className="text-zinc-400 text-[11px] mt-0.5">
+                                                            {selectedOrder.shippingAddress.city}, {selectedOrder.shippingAddress.state} – <span className="font-mono text-zinc-200 font-semibold">{selectedOrder.shippingAddress.postalCode}</span>
+                                                        </p>
+                                                    </div>
+                                                </div>
+
+                                                {parsedNote['delivery_window'] && (
+                                                    <div className="flex items-center gap-2 pt-2 border-t border-white/[0.04] text-[11px]">
+                                                        <Clock size={13} className="text-emerald-400 flex-shrink-0" />
+                                                        <span className="text-zinc-400">Delivery Window:</span>
+                                                        <span className="font-semibold text-emerald-300">{parsedNote['delivery_window']}</span>
+                                                    </div>
+                                                )}
+
+                                                {/* Gift Message / Special Note */}
+                                                {(parsedNote['message'] || selectedOrder.specialNote) && (
+                                                    <div className="mt-2 p-3 rounded-xl bg-amber-500/[0.07] border border-amber-500/20 text-xs">
+                                                        <p className="text-[10px] uppercase font-bold tracking-wider text-amber-400 mb-1 flex items-center gap-1.5">
+                                                            <Gift size={12} />
+                                                            <span>Calligraphy Message Card Note</span>
+                                                        </p>
+                                                        <p className="text-amber-200/90 italic leading-relaxed text-[11px]">
+                                                            &ldquo;{parsedNote['message'] || selectedOrder.specialNote}&rdquo;
+                                                        </p>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+
+                                        {/* Payment Security & Gateway Proof */}
+                                        <div className={`p-4 rounded-2xl border text-xs space-y-3 ${
+                                            isPaid
+                                                ? 'bg-emerald-500/[0.06] border-emerald-500/30'
+                                                : isFailed
+                                                ? 'bg-rose-500/[0.08] border-rose-500/30'
+                                                : isPending
+                                                ? 'bg-amber-500/[0.08] border-amber-500/30'
+                                                : 'bg-[#141722]/60 border-white/[0.08]'
+                                        }`}>
+                                            <div className="flex items-center justify-between pb-2 border-b border-white/[0.06] gap-2 flex-wrap">
+                                                <span className="font-bold flex items-center gap-2 text-zinc-200">
+                                                    <ShieldVerifiedSvg className={`w-4 h-4 ${isPaid ? 'text-emerald-400' : isFailed ? 'text-rose-400' : 'text-amber-400'}`} />
+                                                    <span>Payment Security &amp; Gateway Proof</span>
+                                                </span>
+                                                <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider ${
+                                                    isPaid
+                                                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                                                        : isFailed
+                                                        ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                                                        : isPending
+                                                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30 animate-pulse'
+                                                        : 'bg-zinc-800 text-zinc-300'
+                                                }`}>
+                                                    {isPaid
+                                                        ? '✓ 100% Verified Payment'
+                                                        : isFailed
+                                                        ? '✕ Payment Failed / Dropped'
+                                                        : isPending
+                                                        ? '⏳ Awaiting Payment'
+                                                        : selectedOrder.paymentMethod || 'Manual Entry'}
+                                                </span>
+                                            </div>
+
+                                            <div className="grid grid-cols-2 gap-3 pt-1 text-[11px]">
+                                                <div>
+                                                    <span className="text-zinc-500 block text-[10px]">Payment Method</span>
+                                                    <span className="font-semibold text-zinc-200">{selectedOrder.paymentMethod || 'Online Razorpay'}</span>
+                                                </div>
+                                                <div>
+                                                    <span className="text-zinc-500 block text-[10px]">Transaction ID</span>
+                                                    <span className="font-mono font-bold text-zinc-100 truncate block">
+                                                        {selectedOrder.paymentId || (isPaid ? 'Verified (Razorpay)' : 'None / Not Captured')}
+                                                    </span>
+                                                </div>
+                                                {selectedOrder.razorpayOrderId && (
+                                                    <div>
+                                                        <span className="text-zinc-500 block text-[10px]">Gateway Order ID</span>
+                                                        <span className="font-mono text-zinc-300 text-[10px] block truncate">{selectedOrder.razorpayOrderId}</span>
+                                                    </div>
+                                                )}
+                                                {selectedOrder.paymentVerifiedAt && (
+                                                    <div>
+                                                        <span className="text-zinc-500 block text-[10px]">Verified Timestamp</span>
+                                                        <span className="text-zinc-300 text-[10px] block">{new Date(selectedOrder.paymentVerifiedAt).toLocaleString('en-IN')}</span>
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            {isFailed && (
+                                                <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-[11px] text-rose-200 space-y-1">
+                                                    <p className="font-bold flex items-center gap-1.5 text-rose-300">
+                                                        <AlertCircle size={14} />
+                                                        DO NOT DISPATCH: Payment Was Not Captured
+                                                    </p>
+                                                    <p className="text-rose-300/80 leading-snug">
+                                                        Customer dropped off or payment was rejected by Razorpay. Zero funds were captured.
+                                                    </p>
+                                                </div>
+                                            )}
+
+                                            {isPending && (
+                                                <div className="p-3 rounded-xl bg-amber-500/15 border border-amber-500/30 text-[11px] text-amber-200 space-y-1">
+                                                    <p className="font-bold flex items-center gap-1.5 text-amber-300">
+                                                        <Clock size={14} />
+                                                        Awaiting Payment Confirmation
+                                                    </p>
+                                                    <p className="text-amber-300/80 leading-snug">
+                                                        Waiting for Razorpay webhook or customer payment callback before fulfillment.
+                                                    </p>
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    {/* ── Right Column: Items, Assembly & Print Hub (col-span-6) ── */}
+                                    <div className="lg:col-span-6 space-y-4">
+                                        {/* Items to Prepare & Pack */}
+                                        <div className="p-4 rounded-2xl bg-[#141722]/60 border border-white/[0.08] space-y-3">
+                                            <div className="flex items-center justify-between pb-2 border-b border-white/[0.06]">
+                                                <span className="font-bold text-xs text-zinc-200 flex items-center gap-2">
+                                                    <FlowerCrownSvg className="w-4 h-4 text-emerald-400" />
+                                                    <span>Arrangements to Prepare &amp; Pack ({selectedOrder.items.length})</span>
+                                                </span>
+                                                <span className="text-xs font-extrabold text-white tabular-nums">
+                                                    ₹{selectedOrder.total.toLocaleString('en-IN')}
+                                                </span>
+                                            </div>
+
+                                            <div className="space-y-2">
+                                                {selectedOrder.items.map((item, i) => (
+                                                    <div key={i} className="flex items-center justify-between p-2.5 rounded-xl bg-zinc-900/80 border border-white/[0.06] text-xs">
+                                                        <div className="flex items-center gap-3 min-w-0">
+                                                            <div className="w-9 h-9 rounded-xl bg-zinc-800 border border-white/10 flex items-center justify-center font-bold text-white text-xs flex-shrink-0">
+                                                                {item.quantity}×
+                                                            </div>
+                                                            <div className="min-w-0">
+                                                                <span className="font-semibold text-zinc-200 block truncate">{item.name}</span>
+                                                                <button
+                                                                    onClick={() => generateProductManifest(selectedOrder, storeName, i)}
+                                                                    className="text-[10px] text-emerald-400 hover:text-emerald-300 inline-flex items-center gap-1 mt-0.5 cursor-pointer font-medium"
+                                                                >
+                                                                    <ManifestSvg className="w-3 h-3 text-emerald-400" />
+                                                                    <span>Print Product #{i + 1} Docket</span>
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                        <span className="font-bold text-white tabular-nums flex-shrink-0 ml-3">
+                                                            ₹{(item.price * item.quantity).toLocaleString('en-IN')}
+                                                        </span>
+                                                    </div>
+                                                ))}
+                                            </div>
+
+                                            {/* Subtotal & Discount Breakdown */}
+                                            <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between text-xs text-zinc-400">
+                                                <span>Subtotal: ₹{selectedOrder.subtotal.toLocaleString('en-IN')}</span>
+                                                {selectedOrder.discountAmount > 0 && (
+                                                    <span className="text-emerald-400 font-semibold">
+                                                        Discount: −₹{selectedOrder.discountAmount.toLocaleString('en-IN')} ({selectedOrder.discountCode || 'Promo'})
+                                                    </span>
+                                                )}
+                                                <span className="font-bold text-white text-sm">
+                                                    Total: ₹{selectedOrder.total.toLocaleString('en-IN')}
+                                                </span>
+                                            </div>
+                                        </div>
+
+                                        {/* Florist Assembly Quality Pass */}
+                                        <div className="p-4 rounded-2xl bg-[#141722]/60 border border-white/[0.08] space-y-2.5">
+                                            <p className="text-xs font-bold text-zinc-200 flex items-center gap-1.5">
+                                                <Sparkles size={13} className="text-amber-400" />
+                                                <span>Florist Handcrafted Assembly Quality Pass</span>
+                                            </p>
+                                            <div className="grid grid-cols-2 gap-2">
+                                                {ASSEMBLY_CHECKLIST.map(item => {
+                                                    const key = `${selectedOrder.id}_${item.id}`;
+                                                    const checked = checklist[key] || false;
+                                                    return (
+                                                        <button
+                                                            key={item.id}
+                                                            onClick={() => setChecklist(prev => ({ ...prev, [key]: !checked }))}
+                                                            className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer text-left ${
+                                                                checked
+                                                                    ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                                                                    : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-700'
+                                                            }`}
+                                                        >
+                                                            {checked ? <CheckSquare size={13} className="text-emerald-400 flex-shrink-0" /> : <Square size={13} className="flex-shrink-0" />}
+                                                            <span className="truncate">{item.label}</span>
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+                                        </div>
+
+                                        {/* Store Assignment (Director only) */}
+                                        {isDirector && (
+                                            <div className="p-4 rounded-2xl bg-[#141722]/60 border border-white/[0.08] space-y-2">
+                                                <p className="text-xs font-bold text-zinc-200 flex items-center gap-1.5">
+                                                    <Store size={13} className="text-zinc-400" />
+                                                    <span>Assign Outlet Store Branch:</span>
+                                                </p>
+                                                <div className="flex gap-2">
+                                                    {[
+                                                        { val: null, label: 'Unassigned', color: 'bg-zinc-900 border-zinc-700 text-zinc-300' },
+                                                        { val: 'tollygunge', label: 'Tollygunge Store', color: 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300' },
+                                                        { val: 'alipore', label: 'Alipore Store', color: 'bg-sky-500/15 border-sky-500/40 text-sky-300' },
+                                                    ].map(opt => (
+                                                        <button
+                                                            key={String(opt.val)}
+                                                            onClick={() => handleAssign(selectedOrder.id, opt.val as any)}
+                                                            className={`flex-1 py-2 px-2.5 rounded-xl text-xs font-bold border transition-all cursor-pointer text-center ${
+                                                                (selectedOrder.assignedStore ?? null) === opt.val
+                                                                    ? opt.color + ' ring-1 ring-offset-0'
+                                                                    : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-700'
+                                                            }`}
+                                                        >
+                                                            {opt.label}
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {/* Status Update & Print Stations */}
+                                        <div className="p-4 rounded-2xl bg-[#141722]/60 border border-white/[0.08] space-y-3">
+                                            <div className="space-y-1.5">
+                                                <p className="text-xs font-bold text-zinc-200">Delivery Status Switcher:</p>
+                                                <div className="grid grid-cols-3 gap-2">
+                                                    {(['confirmed', 'processing', 'delivered'] as const).map(s => (
+                                                        <button
+                                                            key={s}
+                                                            onClick={() => handleUpdateStatus(selectedOrder.id, s)}
+                                                            className={`py-2 px-3 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                                                                selectedOrder.status === s
+                                                                    ? 'bg-white text-zinc-950 border-white shadow-xs'
+                                                                    : 'bg-zinc-900 text-zinc-300 border-zinc-800 hover:bg-zinc-800'
+                                                            }`}
+                                                        >
+                                                            {s === 'confirmed' ? 'Confirmed' : s === 'processing' ? 'In Transit' : 'Delivered'}
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            </div>
+
+                                            {/* Atelier Print Hub */}
+                                            <div className="pt-2 border-t border-white/[0.06] space-y-2">
+                                                <p className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">
+                                                    Atelier Printing Station
+                                                </p>
+                                                <div className="grid grid-cols-2 gap-2">
+                                                    <button
+                                                        onClick={() => generateCourierShippingLabel(selectedOrder, storeName)}
+                                                        className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-semibold border border-zinc-700 transition-all cursor-pointer shadow-xs"
+                                                    >
+                                                        <Printer size={13} />
+                                                        <span>Shipping Label (QR)</span>
+                                                    </button>
+                                                    <button
+                                                        onClick={() => generateLuxuryDeliverySlip(selectedOrder, storeName)}
+                                                        className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-amber-300 text-xs font-semibold border border-amber-500/30 transition-all cursor-pointer shadow-xs"
+                                                    >
+                                                        <Sparkles size={13} />
+                                                        <span>Delivery Slip</span>
+                                                    </button>
+                                                    <button
+                                                        onClick={() => generateProductManifest(selectedOrder, storeName)}
+                                                        className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 text-xs font-semibold border border-emerald-500/30 transition-all cursor-pointer shadow-xs"
+                                                    >
+                                                        <ManifestSvg className="w-3.5 h-3.5 text-emerald-400" />
+                                                        <span>Product Manifest</span>
+                                                    </button>
+                                                    <button
+                                                        onClick={() => generateBatchManifest(todayOrders.length > 0 ? todayOrders : filtered, storeName)}
+                                                        className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-semibold border border-zinc-700 transition-all cursor-pointer shadow-xs"
+                                                    >
+                                                        <FileText size={13} />
+                                                        <span>Daily Batch Sheet</span>
+                                                    </button>
+                                                </div>
+
                                                 <button
-                                                    onClick={() => generateProductManifest(selectedOrder, storeName, i)}
-                                                    className="text-[10px] text-emerald-400 hover:underline inline-flex items-center gap-0.5 mt-0.5 cursor-pointer"
+                                                    onClick={() => {
+                                                        const note = selectedOrder.specialNote || '';
+                                                        const p = parseSpecialNote(note);
+                                                        generateGiftCard({
+                                                            recipientName: p['recipient_name'] || selectedOrder.customer.name,
+                                                            senderName: p['sender_name'] || '',
+                                                            message: p['message'] || note,
+                                                            occasion: p['occasion'] || '',
+                                                            orderNumber: selectedOrder.orderNumber,
+                                                        });
+                                                    }}
+                                                    className="w-full flex items-center justify-center gap-1.5 py-2 rounded-xl bg-[#bfa81f]/15 hover:bg-[#bfa81f]/25 text-[#bfa81f] text-xs font-bold border border-[#bfa81f]/40 transition-all cursor-pointer shadow-xs mt-1"
                                                 >
-                                                    <FileText size={10} />
-                                                    <span>Print Product #{i + 1} Manifest</span>
+                                                    <Gift size={13} />
+                                                    <span>Print Calligraphy Gift Message Card (5×7″)</span>
                                                 </button>
                                             </div>
                                         </div>
-                                        <span className="font-bold text-white tabular-nums">₹{(item.price * item.quantity).toLocaleString('en-IN')}</span>
                                     </div>
-                                ))}
-                            </div>
-                        </div>
-
-                        {/* Total */}
-                        <div className="pt-2 border-t border-white/[0.08] flex items-center justify-between text-xs">
-                            <span className="text-zinc-400">Total Order Value:</span>
-                            <span className="text-base font-extrabold text-white tabular-nums">₹{selectedOrder.total.toLocaleString('en-IN')}</span>
-                        </div>
-
-                        {/* Assembly Checklist */}
-                        <div className="pt-2 border-t border-white/[0.08] space-y-2">
-                            <p className="text-xs font-bold text-zinc-300">🌸 Floral Assembly Checklist</p>
-                            <div className="grid grid-cols-2 gap-1.5">
-                                {ASSEMBLY_CHECKLIST.map(item => {
-                                    const key = `${selectedOrder.id}_${item.id}`;
-                                    const checked = checklist[key] || false;
-                                    return (
-                                        <button
-                                            key={item.id}
-                                            onClick={() => setChecklist(prev => ({ ...prev, [key]: !checked }))}
-                                            className={`flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer text-left ${checked ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400' : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-600'}`}
-                                        >
-                                            {checked ? <CheckSquare size={13} className="flex-shrink-0" /> : <Square size={13} className="flex-shrink-0" />}
-                                            <span>{item.label}</span>
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                        </div>
-
-                        {/* Store Assignment (Director only) */}
-                        {isDirector && (
-                            <div className="pt-2 border-t border-white/[0.08] space-y-2">
-                                <p className="text-xs font-semibold text-zinc-300 flex items-center gap-1.5"><Store size={13} /> Assign Store Branch:</p>
-                                <div className="flex gap-2">
-                                    {[
-                                        { val: null, label: 'Unassigned', color: 'bg-zinc-900 border-zinc-700 text-zinc-300' },
-                                        { val: 'tollygunge', label: 'Tollygunge', color: 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400' },
-                                        { val: 'alipore', label: 'Alipore', color: 'bg-sky-500/10 border-sky-500/30 text-sky-400' },
-                                    ].map(opt => (
-                                        <button
-                                            key={String(opt.val)}
-                                            onClick={() => handleAssign(selectedOrder.id, opt.val as any)}
-                                            className={`flex-1 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
-                                                (selectedOrder.assignedStore ?? null) === opt.val
-                                                    ? opt.color + ' ring-1 ring-offset-0'
-                                                    : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-600'
-                                            }`}
-                                        >
-                                            {opt.label}
-                                        </button>
-                                    ))}
                                 </div>
-                            </div>
-                        )}
-
-                        {/* Status Update */}
-                        <div className="pt-2 border-t border-white/[0.08] space-y-2">
-                            <p className="text-xs font-semibold text-zinc-300">Update Delivery Status:</p>
-                            <div className="grid grid-cols-3 gap-2">
-                                {(['confirmed', 'processing', 'delivered'] as const).map(s => (
-                                    <button
-                                        key={s}
-                                        onClick={() => handleUpdateStatus(selectedOrder.id, s)}
-                                        className={`py-2 px-3 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
-                                            selectedOrder.status === s
-                                                ? 'bg-white text-zinc-950 font-bold border-white'
-                                                : 'bg-zinc-900 text-zinc-300 border-zinc-800 hover:bg-zinc-800'
-                                        }`}
-                                    >
-                                        {s === 'confirmed' ? 'Confirmed' : s === 'processing' ? 'In Transit' : 'Delivered'}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-
-                        {/* ── TWO PRINT OPTIONS FOR LABEL & TWO PRINT OPTIONS FOR MANIFEST ── */}
-                        <div className="pt-3 border-t border-white/[0.08] space-y-3">
-                            {/* Shipping Label Options */}
-                            <div>
-                                <p className="text-xs font-bold text-zinc-200 flex items-center gap-1.5 mb-1.5">
-                                    <Tag size={13} className="text-amber-400" />
-                                    <span>Label Print Options (2 Formats)</span>
-                                </p>
-                                <div className="grid grid-cols-2 gap-2">
-                                    <button
-                                        onClick={() => generateCourierShippingLabel(selectedOrder, storeName)}
-                                        className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-semibold border border-zinc-700 transition-all cursor-pointer shadow-xs"
-                                    >
-                                        <Printer size={13} />
-                                        <span>1. Product Shipping Label (With QR)</span>
-                                    </button>
-                                    <button
-                                        onClick={() => generateLuxuryDeliverySlip(selectedOrder, storeName)}
-                                        className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-amber-300 text-xs font-semibold border border-amber-500/30 transition-all cursor-pointer shadow-xs"
-                                    >
-                                        <Sparkles size={13} />
-                                        <span>2. Luxury Delivery Slip</span>
-                                    </button>
-                                </div>
-                            </div>
-
-                            {/* Manifest Options */}
-                            <div>
-                                <p className="text-xs font-bold text-zinc-200 flex items-center gap-1.5 mb-1.5">
-                                    <FileText size={13} className="text-emerald-400" />
-                                    <span>Manifest Print Options (2 Formats)</span>
-                                </p>
-                                <div className="grid grid-cols-2 gap-2">
-                                    <button
-                                        onClick={() => generateProductManifest(selectedOrder, storeName)}
-                                        className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 text-xs font-semibold border border-emerald-500/30 transition-all cursor-pointer shadow-xs"
-                                        title="Each product gets its own dedicated floral atelier manifest"
-                                    >
-                                        <CheckSquare size={13} />
-                                        <span>1. Product Manifest (Per-Item)</span>
-                                    </button>
-                                    <button
-                                        onClick={() => generateBatchManifest(todayOrders.length > 0 ? todayOrders : filtered, storeName)}
-                                        className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-semibold border border-zinc-700 transition-all cursor-pointer shadow-xs"
-                                        title="Batch handover manifest for delivery riders"
-                                    >
-                                        <FileText size={13} />
-                                        <span>2. Daily Batch Manifest</span>
-                                    </button>
-                                </div>
-                            </div>
-
-                            {/* Luxury Gift Card */}
-                            <div>
-                                <button
-                                    onClick={() => {
-                                        const note = selectedOrder.specialNote || '';
-                                        const p = parseSpecialNote(note);
-                                        generateGiftCard({
-                                            recipientName: p['recipient_name'] || selectedOrder.customer.name,
-                                            senderName: p['sender_name'] || '',
-                                            message: p['message'] || note,
-                                            occasion: p['occasion'] || '',
-                                            orderNumber: selectedOrder.orderNumber,
-                                        });
-                                    }}
-                                    className="w-full flex items-center justify-center gap-1.5 py-2.5 rounded-xl bg-[#bfa81f]/15 hover:bg-[#bfa81f]/25 text-[#bfa81f] text-xs font-bold border border-[#bfa81f]/40 transition-all cursor-pointer shadow-xs"
-                                >
-                                    <Gift size={13} />
-                                    <span>Print Luxury Gift Message Card (5×7″ Calligraphy)</span>
-                                </button>
                             </div>
                         </div>
                     </div>
-                </div>
-            )}
+                );
+            })()}
 
             {/* Add Order Modal */}
             <AddOrderModal
