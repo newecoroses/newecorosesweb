@@ -704,12 +704,14 @@ export default function StaffOrdersPage() {
                                                 ? 'bg-rose-500/[0.08] border-rose-500/30'
                                                 : isPending
                                                 ? 'bg-amber-500/[0.08] border-amber-500/30'
+                                                : selectedOrder.paymentMethod?.toLowerCase() === 'online' && !selectedOrder.paymentId
+                                                ? 'bg-orange-500/[0.06] border-orange-500/20'
                                                 : 'bg-[#141722]/60 border-white/[0.08]'
                                         }`}>
                                             <div className="flex items-center justify-between pb-2 border-b border-white/[0.06] gap-2 flex-wrap">
                                                 <span className="font-bold flex items-center gap-2 text-zinc-200">
-                                                    <ShieldVerifiedSvg className={`w-4 h-4 ${isPaid ? 'text-emerald-400' : isFailed ? 'text-rose-400' : 'text-amber-400'}`} />
-                                                    <span>Payment Security &amp; Gateway Proof</span>
+                                                    <ShieldVerifiedSvg className={`w-4 h-4 ${isPaid ? 'text-emerald-400' : isFailed ? 'text-rose-400' : isPending ? 'text-amber-400' : 'text-zinc-400'}`} />
+                                                    <span>Payment Security &amp; Transaction Details</span>
                                                 </span>
                                                 <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider ${
                                                     isPaid
@@ -718,51 +720,99 @@ export default function StaffOrdersPage() {
                                                         ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
                                                         : isPending
                                                         ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30 animate-pulse'
-                                                        : 'bg-zinc-800 text-zinc-300'
+                                                        : selectedOrder.paymentMethod?.toLowerCase() === 'online'
+                                                        ? 'bg-sky-500/15 text-sky-300 border border-sky-500/30'
+                                                        : 'bg-zinc-800 text-zinc-400 border border-zinc-700'
                                                 }`}>
                                                     {isPaid
-                                                        ? '✓ 100% Verified Payment'
+                                                        ? '✓ Payment Captured'
                                                         : isFailed
-                                                        ? '✕ Payment Failed / Dropped'
+                                                        ? '✕ Payment Failed'
                                                         : isPending
                                                         ? '⏳ Awaiting Payment'
-                                                        : selectedOrder.paymentMethod || 'Manual Entry'}
+                                                        : selectedOrder.paymentMethod?.toLowerCase() === 'online'
+                                                        ? 'ONLINE'
+                                                        : selectedOrder.paymentMethod || 'Manual'}
                                                 </span>
                                             </div>
 
+                                            {/* Paid success banner */}
+                                            {isPaid && selectedOrder.paymentId && (
+                                                <div className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-300">
+                                                    <ShieldCheck size={15} className="text-emerald-400 flex-shrink-0" />
+                                                    <div className="min-w-0 flex-1">
+                                                        <p className="font-bold text-[11px] text-emerald-200">Payment Completed &amp; Verified</p>
+                                                        <p className="text-[10px] text-emerald-400/70 mt-0.5">Razorpay HMAC-SHA256 signature verified. Funds captured.</p>
+                                                    </div>
+                                                </div>
+                                            )}
+
                                             <div className="grid grid-cols-2 gap-3 pt-1 text-[11px]">
                                                 <div>
-                                                    <span className="text-zinc-500 block text-[10px]">Payment Method</span>
-                                                    <span className="font-semibold text-zinc-200">{selectedOrder.paymentMethod || 'Online Razorpay'}</span>
+                                                    <span className="text-zinc-500 block text-[10px] mb-0.5">Payment Method</span>
+                                                    <span className="font-semibold text-zinc-200 capitalize">{selectedOrder.paymentMethod || 'Online Razorpay'}</span>
                                                 </div>
                                                 <div>
-                                                    <span className="text-zinc-500 block text-[10px]">Transaction ID</span>
-                                                    <span className="font-mono font-bold text-zinc-100 truncate block">
-                                                        {selectedOrder.paymentId || (isPaid ? 'Verified (Razorpay)' : 'None / Not Captured')}
-                                                    </span>
+                                                    <span className="text-zinc-500 block text-[10px] mb-0.5">Transaction ID (Razorpay)</span>
+                                                    <div className="flex items-center gap-1.5">
+                                                        <span className={`font-mono font-bold truncate block ${selectedOrder.paymentId ? 'text-emerald-300' : 'text-zinc-500 italic'}`}>
+                                                            {selectedOrder.paymentId || (isPaid ? 'Verified' : 'Not captured')}
+                                                        </span>
+                                                        {selectedOrder.paymentId && (
+                                                            <button
+                                                                onClick={() => navigator.clipboard.writeText(selectedOrder.paymentId!)}
+                                                                title="Copy Transaction ID"
+                                                                className="p-1 rounded-md bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-400 hover:text-white transition-all cursor-pointer flex-shrink-0"
+                                                            >
+                                                                <Download size={10} />
+                                                            </button>
+                                                        )}
+                                                    </div>
                                                 </div>
                                                 {selectedOrder.razorpayOrderId && (
                                                     <div>
-                                                        <span className="text-zinc-500 block text-[10px]">Gateway Order ID</span>
-                                                        <span className="font-mono text-zinc-300 text-[10px] block truncate">{selectedOrder.razorpayOrderId}</span>
+                                                        <span className="text-zinc-500 block text-[10px] mb-0.5">Gateway Order ID</span>
+                                                        <div className="flex items-center gap-1.5">
+                                                            <span className="font-mono text-zinc-300 text-[10px] block truncate">{selectedOrder.razorpayOrderId}</span>
+                                                            <button
+                                                                onClick={() => navigator.clipboard.writeText(selectedOrder.razorpayOrderId!)}
+                                                                title="Copy Gateway Order ID"
+                                                                className="p-1 rounded-md bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-400 hover:text-white transition-all cursor-pointer flex-shrink-0"
+                                                            >
+                                                                <Download size={10} />
+                                                            </button>
+                                                        </div>
                                                     </div>
                                                 )}
                                                 {selectedOrder.paymentVerifiedAt && (
                                                     <div>
-                                                        <span className="text-zinc-500 block text-[10px]">Verified Timestamp</span>
-                                                        <span className="text-zinc-300 text-[10px] block">{new Date(selectedOrder.paymentVerifiedAt).toLocaleString('en-IN')}</span>
+                                                        <span className="text-zinc-500 block text-[10px] mb-0.5">Verified At</span>
+                                                        <span className="text-emerald-300/80 text-[10px] block font-mono">{new Date(selectedOrder.paymentVerifiedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</span>
                                                     </div>
                                                 )}
                                             </div>
+
+                                            {/* Unresolved online payment warning */}
+                                            {!isPaid && !isFailed && !isPending && selectedOrder.paymentMethod?.toLowerCase() === 'online' && !selectedOrder.paymentId && (
+                                                <div className="p-3 rounded-xl bg-orange-500/10 border border-orange-500/25 text-[11px] text-orange-200 space-y-1">
+                                                    <p className="font-bold flex items-center gap-1.5 text-orange-300">
+                                                        <AlertCircle size={13} />
+                                                        Transaction ID not on record
+                                                    </p>
+                                                    <p className="text-orange-300/70 leading-snug">
+                                                        Order was placed via Razorpay but payment confirmation was not received. Verify on the Razorpay dashboard before dispatching.
+                                                    </p>
+                                                </div>
+                                            )}
 
                                             {isFailed && (
                                                 <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-[11px] text-rose-200 space-y-1">
                                                     <p className="font-bold flex items-center gap-1.5 text-rose-300">
                                                         <AlertCircle size={14} />
-                                                        DO NOT DISPATCH: Payment Was Not Captured
+                                                        DO NOT DISPATCH — Payment Not Captured
                                                     </p>
                                                     <p className="text-rose-300/80 leading-snug">
-                                                        Customer dropped off or payment was rejected by Razorpay. Zero funds were captured.
+                                                        Customer dropped or Razorpay rejected. Zero funds captured.
                                                     </p>
                                                 </div>
                                             )}
