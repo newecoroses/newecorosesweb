@@ -684,6 +684,7 @@ export default function AuthDrawer({ isOpen, onClose, onSuccess, initialEmail = 
                                                     length={6}
                                                     answer={otpAnswer ?? "Pending"}
                                                     onComplete={(code) => submitVerifyOtp(code)}
+                                                    className="otp-light"
                                                     autoFocus
                                                 />
                                             </div>

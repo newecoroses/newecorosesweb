@@ -194,6 +194,7 @@ export default function OtpModal({
             length={6}
             answer={otpAnswer ?? "Pending"}
             onComplete={(code) => verifyOtp(code)}
+            className="otp-light"
             autoFocus
           />
         </div>

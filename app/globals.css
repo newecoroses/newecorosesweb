@@ -1187,12 +1187,12 @@ html.light .action-bar .anchored-pointer {
    canvas's grab halo does not paint over the field — see the
    note on .gen. */
 .otp {
-  /* Bencho design tokens mapped locally to New Eco Roses tokens */
+  /* Bencho design tokens mapped locally to New Eco Roses light tokens by default */
   --font-ui: var(--font-sans, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
-  --card: #1c1f2e;
-  --fill-slab: #24293d;
-  --ink: #f4f4f5;
-  --fill-on: #ffffff;
+  --card: #e4e4e7;
+  --fill-slab: #f4f4f5;
+  --ink: #18181b;
+  --fill-on: #09090b;
 
   position: relative;
   font-family: var(--font-ui);
@@ -1200,12 +1200,13 @@ html.light .action-bar .anchored-pointer {
   place-items: center;
 }
 
-html.light .otp,
-[data-theme="light"] .otp {
-  --card: #e4e4e7;
-  --fill-slab: #f4f4f5;
-  --ink: #18181b;
-  --fill-on: #09090b;
+html.dark .otp:not(.otp-light),
+.dark .otp:not(.otp-light),
+[data-theme="dark"] .otp:not(.otp-light) {
+  --card: #1c1f2e;
+  --fill-slab: #24293d;
+  --ink: #f4f4f5;
+  --fill-on: #ffffff;
 }
 
 .otp-row {
@@ -1224,11 +1225,12 @@ html.light .otp,
   top: 0;
   height: 100%;
   background: var(--fill-slab, var(--card));
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.8);
 }
 
-html.light .otp-cell {
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+html.dark .otp:not(.otp-light) .otp-cell,
+.dark .otp:not(.otp-light) .otp-cell {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .otp-slot {
