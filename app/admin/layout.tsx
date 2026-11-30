@@ -27,7 +27,8 @@ import {
     ArrowUpRight,
     Search,
     Tag,
-    ExternalLink
+    ExternalLink,
+    FlaskConical
 } from 'lucide-react';
 import { ThemeToggle } from '@/components/admin/ui/theme-toggle';
 
@@ -86,6 +87,12 @@ const NAV_GROUPS: NavGroup[] = [
             { href: '/admin/whatsapp', label: 'WhatsApp Automation', icon: MessageSquare },
             { href: '/admin/banned-words', label: 'Banned Words', icon: Shield },
             { href: '/admin/settings', label: 'Site Settings', icon: Settings },
+        ],
+    },
+    {
+        group: 'Sandbox & QA',
+        items: [
+            { href: '/admin/testing', label: 'Payment Sandbox', icon: FlaskConical, badge: '₹1 Live' },
         ],
     },
 ];
