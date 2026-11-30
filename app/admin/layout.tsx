@@ -31,6 +31,8 @@ import {
     FlaskConical
 } from 'lucide-react';
 import { ThemeToggle } from '@/components/admin/ui/theme-toggle';
+import { FloatingActionBar, ActionBarItem } from '@/components/ui/floating-action-bar';
+import { LuxuryStartButton } from '@/components/ui/luxury-start-button';
 
 interface NavItem {
     href: string;
@@ -95,6 +97,16 @@ const NAV_GROUPS: NavGroup[] = [
             { href: '/admin/testing', label: 'Payment Sandbox', icon: FlaskConical, badge: '₹1 Live' },
         ],
     },
+];
+
+const ADMIN_ACTION_BAR_ITEMS: ActionBarItem[] = [
+    { id: 'dashboard', label: 'Dashboard', href: '/admin', exact: true, icon: <LayoutDashboard size={17} /> },
+    { id: 'orders', label: 'Orders', href: '/admin/orders', icon: <ShoppingBag size={17} /> },
+    { id: 'products', label: 'Products', href: '/admin/products', icon: <Package size={17} /> },
+    { id: 'analytics', label: 'Analytics', href: '/admin/analytics', icon: <BarChart3 size={17} /> },
+    { id: 'customers', label: 'Customers', href: '/admin/customers', icon: <Users size={17} /> },
+    { id: 'testing', label: 'Payment Sandbox', href: '/admin/testing', icon: <FlaskConical size={17} /> },
+    { id: 'settings', label: 'Site Settings', href: '/admin/settings', icon: <Settings size={17} /> },
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -362,23 +374,25 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                         <ThemeToggle />
 
                         {/* View Storefront CTA */}
-                        <Link
+                        <LuxuryStartButton
                             href="/"
                             target="_blank"
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-800 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] dark:text-zinc-300 dark:hover:text-white text-xs font-semibold border border-zinc-200 dark:border-white/[0.08] transition-all cursor-pointer"
-                        >
-                            <span>Live Site</span>
-                            <ArrowUpRight size={13} />
-                        </Link>
+                            size="sm"
+                            text="Live Site"
+                            icon={<ArrowUpRight size={13} />}
+                        />
                     </div>
                 </header>
 
                 {/* Page Content Container */}
-                <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto bg-slate-50 dark:bg-[#090a0f]">
+                <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto bg-slate-50 dark:bg-[#090a0f] pb-24">
                     <div className="max-w-7xl mx-auto">
                         {children}
                     </div>
                 </main>
+
+                {/* Floating Interactive Action Bar Navigation Dock */}
+                <FloatingActionBar items={ADMIN_ACTION_BAR_ITEMS} />
             </div>
 
             {/* Command Palette Modal (Cmd+K) */}

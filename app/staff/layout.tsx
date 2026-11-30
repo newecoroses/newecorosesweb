@@ -25,6 +25,8 @@ import {
 } from 'lucide-react';
 import { StaffPermissions } from '@/lib/staff-auth';
 import { ThemeToggle } from '@/components/admin/ui/theme-toggle';
+import { FloatingActionBar, ActionBarItem } from '@/components/ui/floating-action-bar';
+import { LuxuryStartButton } from '@/components/ui/luxury-start-button';
 
 interface StaffInfo {
     id: string;
@@ -124,6 +126,15 @@ const STAFF_NAV_GROUPS: NavGroup[] = [
             { href: '/staff/guide', label: 'User Guide', icon: BookOpen },
         ],
     },
+];
+
+const STAFF_ACTION_BAR_ITEMS: ActionBarItem[] = [
+    { id: 'dashboard', label: 'Dashboard', href: '/staff', exact: true, icon: <LayoutDashboard size={17} /> },
+    { id: 'orders', label: 'Orders & Deliveries', href: '/staff/orders', icon: <ShoppingBag size={17} /> },
+    { id: 'customers', label: 'Customers', href: '/staff/customers', icon: <Users size={17} /> },
+    { id: 'products', label: 'Products', href: '/staff/products', icon: <Package size={17} /> },
+    { id: 'activity', label: 'Activity Log', href: '/staff/activity', icon: <Clock size={17} /> },
+    { id: 'guide', label: 'User Guide', href: '/staff/guide', icon: <BookOpen size={17} /> },
 ];
 
 export default function StaffLayout({ children }: { children: React.ReactNode }) {
@@ -554,23 +565,25 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
                         <ThemeToggle />
 
                         {/* Live Site */}
-                        <Link
+                        <LuxuryStartButton
                             href="/"
                             target="_blank"
-                            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-800 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] dark:text-zinc-300 dark:hover:text-white text-xs font-semibold border border-zinc-200 dark:border-white/[0.08] transition-all cursor-pointer"
-                        >
-                            <span>Live Site</span>
-                            <ArrowUpRight size={13} />
-                        </Link>
+                            size="sm"
+                            text="Live Site"
+                            icon={<ArrowUpRight size={13} />}
+                        />
                     </div>
                 </header>
 
                 {/* Page Content */}
-                <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto bg-slate-50 dark:bg-[#090a0f]">
+                <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto bg-slate-50 dark:bg-[#090a0f] pb-24">
                     <div className="max-w-7xl mx-auto">
                         {children}
                     </div>
                 </main>
+
+                {/* Floating Interactive Action Bar Navigation Dock */}
+                <FloatingActionBar items={STAFF_ACTION_BAR_ITEMS} />
             </div>
 
             {/* Switch Account PIN Confirmation Modal */}
@@ -625,7 +638,7 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
                                 </p>
                             </div>
 
-                            <div className="flex gap-2 pt-1">
+                            <div className="flex gap-2 pt-1 items-center">
                                 <button
                                     type="button"
                                     onClick={() => setSwitchTarget(null)}
@@ -633,20 +646,14 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
                                 >
                                     Cancel
                                 </button>
-                                <button
+                                <LuxuryStartButton
                                     type="submit"
                                     disabled={switching}
-                                    className="flex-1 py-2.5 rounded-xl bg-white text-zinc-950 hover:bg-zinc-200 text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5"
-                                >
-                                    {switching ? (
-                                        <>
-                                            <Loader2 size={13} className="animate-spin" />
-                                            <span>Switching...</span>
-                                        </>
-                                    ) : (
-                                        <span>Confirm Switch</span>
-                                    )}
-                                </button>
+                                    variant="emerald"
+                                    size="sm"
+                                    className="flex-1 justify-center"
+                                    text={switching ? 'Switching...' : 'Confirm Switch'}
+                                />
                             </div>
                         </form>
                     </div>

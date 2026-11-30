@@ -27,6 +27,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/com
 import { Badge } from '@/components/admin/ui/badge';
 import { SavedOrder } from '@/lib/order-cache';
 import { ReceiptPrinter, type ReceiptPrinterStage } from '@/components/ui/receipt-printer';
+import { LuxuryStartButton } from '@/components/ui/luxury-start-button';
 
 const DEMO_PRODUCT = {
     id: '65188f62-b5c6-4fae-a192-b60c3882732e',
@@ -323,13 +324,13 @@ export default function AdminTestingPage() {
                     <span>Refresh</span>
                 </button>
 
-                <button
+                <LuxuryStartButton
                     onClick={handleLaunchStoreCheckout}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 text-xs font-bold transition-all shadow-xs cursor-pointer"
-                >
-                    <ExternalLink size={13} />
-                    <span>Launch ₹1 Store Checkout</span>
-                </button>
+                    variant="amber"
+                    size="sm"
+                    text="Launch ₹1 Store Checkout"
+                    icon={<ExternalLink size={13} />}
+                />
             </PageHeader>
 
             {/* Status Alert Banner */}
@@ -447,32 +448,33 @@ export default function AdminTestingPage() {
 
                             {/* Trigger Controls */}
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-                                <button
+                                <LuxuryStartButton
                                     onClick={handleInPanelPayment}
                                     disabled={isPaying}
-                                    className="p-3.5 rounded-2xl bg-gradient-to-r from-[#bfa81f] to-amber-500 hover:from-amber-500 hover:to-amber-600 text-zinc-950 font-bold text-xs transition-all flex items-center justify-center gap-2 shadow-md cursor-pointer disabled:opacity-50"
-                                >
-                                    <Play size={14} className={isPaying ? 'animate-spin' : 'fill-zinc-950'} />
-                                    <span>{isPaying ? 'Launching Gateway...' : 'Pay ₹1 Here (In-Panel Razorpay)'}</span>
-                                </button>
+                                    variant="amber"
+                                    size="lg"
+                                    className="w-full justify-center shadow-md"
+                                    text={isPaying ? 'Launching Gateway...' : 'Pay ₹1 Here (In-Panel Razorpay)'}
+                                    icon={<Play size={14} className={isPaying ? 'animate-spin' : 'fill-current'} />}
+                                />
 
-                                <button
+                                <LuxuryStartButton
                                     onClick={handleLaunchStoreCheckout}
-                                    className="p-3.5 rounded-2xl bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-xs transition-all border border-zinc-700 flex items-center justify-center gap-2 cursor-pointer shadow-xs"
-                                >
-                                    <ExternalLink size={14} />
-                                    <span>Launch ₹1 Store Checkout</span>
-                                </button>
+                                    size="lg"
+                                    className="w-full justify-center shadow-xs"
+                                    text="Launch ₹1 Store Checkout"
+                                    icon={<ExternalLink size={14} />}
+                                />
                             </div>
 
                             <div className="pt-2">
-                                <button
+                                <LuxuryStartButton
                                     onClick={() => handlePreviewReceipt()}
-                                    className="w-full py-2.5 px-4 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 font-semibold text-xs border border-zinc-800 flex items-center justify-center gap-2 transition-all cursor-pointer"
-                                >
-                                    <Printer size={13} className="text-sky-400" />
-                                    <span>Test Receipt Printer Mechanical Ejection (Simulation)</span>
-                                </button>
+                                    size="sm"
+                                    className="w-full justify-center"
+                                    text="Test Receipt Printer Mechanical Ejection (Simulation)"
+                                    icon={<Printer size={13} className="text-sky-400" />}
+                                />
                             </div>
                         </CardContent>
                     </Card>

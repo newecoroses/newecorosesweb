@@ -35,6 +35,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/com
 import { Badge } from '@/components/admin/ui/badge';
 import { SavedOrder } from '@/lib/order-cache';
 import { AddOrderModal } from '@/components/admin/add-order-modal';
+import { LuxuryStartButton } from '@/components/ui/luxury-start-button';
 import {
     parseSpecialNote,
     generateCourierShippingLabel,
@@ -335,12 +336,13 @@ export default function StaffOrdersPage() {
                             <p className="text-zinc-300 text-sm mt-1">{alertOrder.customer.name} &middot; ₹{alertOrder.total.toLocaleString('en-IN')}</p>
                             <p className="text-zinc-400 text-xs mt-1">{alertOrder.shippingAddress.line1}, {alertOrder.shippingAddress.city}</p>
                         </div>
-                        <button
+                        <LuxuryStartButton
                             onClick={() => handleAcknowledge(alertOrder)}
-                            className="w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-bold text-sm transition-all cursor-pointer shadow-lg shadow-emerald-500/20"
-                        >
-                            ✓ Acknowledge &amp; Start Preparing
-                        </button>
+                            variant="emerald"
+                            size="lg"
+                            className="w-full justify-center shadow-lg shadow-emerald-500/20"
+                            text="✓ Acknowledge & Start Preparing"
+                        />
                         <p className="text-zinc-500 text-[11px]">Continuous audio alarm stops upon acknowledging</p>
                     </div>
                 </div>
@@ -362,22 +364,20 @@ export default function StaffOrdersPage() {
                 </button>
 
                 {/* Batch Manifest */}
-                <button
+                <LuxuryStartButton
                     onClick={() => generateBatchManifest(todayOrders.length > 0 ? todayOrders : filtered, storeName)}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-700 hover:bg-zinc-600 text-zinc-200 text-xs font-semibold border border-zinc-600 transition-colors cursor-pointer"
-                    title="Print Master Daily Courier Manifest (A4 Landscape Handover)"
-                >
-                    <FileText size={13} className="text-emerald-400" />
-                    <span>Daily Batch Manifest</span>
-                </button>
+                    variant="emerald"
+                    size="sm"
+                    text="Daily Batch Manifest"
+                    icon={<FileText size={13} className="text-emerald-400" />}
+                />
 
-                <button
+                <LuxuryStartButton
                     onClick={() => setAddOrderOpen(true)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white text-zinc-950 hover:bg-zinc-200 text-xs font-bold transition-all shadow-xs cursor-pointer"
-                >
-                    <Plus size={14} className="stroke-[2.5]" />
-                    <span>Add Manual Order</span>
-                </button>
+                    size="sm"
+                    text="Add Manual Order"
+                    icon={<Plus size={14} className="stroke-[2.5]" />}
+                />
             </PageHeader>
 
             {/* ── Stats Cards ───────────────────────────────── */}
@@ -998,7 +998,7 @@ export default function StaffOrdersPage() {
                                                     </button>
                                                 </div>
 
-                                                <button
+                                                <LuxuryStartButton
                                                     onClick={() => {
                                                         const note = selectedOrder.specialNote || '';
                                                         const p = parseSpecialNote(note);
@@ -1010,11 +1010,12 @@ export default function StaffOrdersPage() {
                                                             orderNumber: selectedOrder.orderNumber,
                                                         });
                                                     }}
-                                                    className="w-full flex items-center justify-center gap-1.5 py-2 rounded-xl bg-[#bfa81f]/15 hover:bg-[#bfa81f]/25 text-[#bfa81f] text-xs font-bold border border-[#bfa81f]/40 transition-all cursor-pointer shadow-xs mt-1"
-                                                >
-                                                    <Gift size={13} />
-                                                    <span>Print Calligraphy Gift Message Card (5×7″)</span>
-                                                </button>
+                                                    variant="amber"
+                                                    size="sm"
+                                                    className="w-full justify-center mt-1"
+                                                    text="Print Calligraphy Gift Message Card (5×7″)"
+                                                    icon={<Gift size={13} />}
+                                                />
                                             </div>
                                         </div>
                                     </div>
