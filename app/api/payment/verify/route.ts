@@ -47,14 +47,22 @@ export async function POST(request: NextRequest) {
                 await saveOrder(order);
                 updatedOrder = order;
 
-                // Send confirmation email with tracking button if email present
+                // Send confirmation email with thermal receipt bill if email present
                 if (order.customer?.email) {
                     sendOrderConfirmationEmail({
                         customerName: order.customer.name,
                         customerEmail: order.customer.email,
+                        customerPhone: order.customer.phone,
                         orderNumber: order.orderNumber,
                         items: order.items,
+                        subtotal: order.subtotal,
+                        discountAmount: order.discountAmount,
+                        discountCode: order.discountCode,
+                        shippingCost: order.shippingCost,
                         total: order.total,
+                        paymentId: order.paymentId,
+                        razorpayOrderId: order.razorpayOrderId,
+                        paymentMethod: order.paymentMethod,
                         shippingAddress: order.shippingAddress,
                         specialNote: order.specialNote,
                         createdAt: order.createdAt,
