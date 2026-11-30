@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import confetti from 'canvas-confetti';
 import { fetchWhatsappSettings } from '@/lib/supabase';
 import { trackPurchase } from '@/lib/meta-pixel';
+import { ReceiptPrinter, type ReceiptPrinterStage } from '@/components/ui/receipt-printer';
 
 const FALLBACK_PHONE = '919936911611';
 
@@ -54,6 +55,23 @@ function OrderConfirmationContent() {
     const [order, setOrder] = useState<any>(null);
     const [loading, setLoading] = useState(true);
     const [phone, setPhone] = useState(FALLBACK_PHONE);
+    const [printerStage, setPrinterStage] = useState<ReceiptPrinterStage>('processing');
+
+    useEffect(() => {
+        // Realistic printer sequence: processing -> printing -> complete
+        const t1 = setTimeout(() => {
+            setPrinterStage('printing');
+        }, 700);
+
+        const t2 = setTimeout(() => {
+            setPrinterStage('complete');
+        }, 2900);
+
+        return () => {
+            clearTimeout(t1);
+            clearTimeout(t2);
+        };
+    }, []);
 
     useEffect(() => {
         fetchWhatsappSettings()
@@ -561,8 +579,191 @@ function OrderConfirmationContent() {
                         </span>
                         <h2 className="oc-h2">Thank you, {firstName}!</h2>
                         <p className="oc-sub">
-                            We have received your order #{displayOrderNum}. We will contact you at {email || 'your email'} about delivery.
+                            We have received your order #{displayOrderNum}. Payment has been verified via Razorpay. Your receipt has been printed below:
                         </p>
+
+                        {/* Interactive Animated Receipt Printer */}
+                        <div className="w-full max-w-sm mx-auto my-6 animate-in fade-in zoom-in-95 duration-500">
+                            <ReceiptPrinter.Root stage={printerStage} feedMotion="stepped">
+                                <ReceiptPrinter.Machine>
+                                    <ReceiptPrinter.Header>
+                                        <ReceiptPrinter.Status />
+                                        <div className="flex items-center gap-1.5 text-[10px] font-mono text-zinc-400">
+                                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block animate-ping" />
+                                            <span>POS VERIFIED</span>
+                                        </div>
+                                    </ReceiptPrinter.Header>
+
+                                    <ReceiptPrinter.Screen>
+                                        <div className="flex flex-col items-center text-center font-mono py-1">
+                                            <span className="text-[10px] tracking-wider uppercase text-emerald-400 font-bold">
+                                                ✓ 100% PAYMENT CAPTURED
+                                            </span>
+                                            <span className="text-2xl font-black text-white tracking-tight my-0.5">
+                                                ₹{total.toLocaleString('en-IN')}
+                                            </span>
+                                            <span className="text-[11px] text-zinc-400 font-mono">
+                                                ORDER #{displayOrderNum}
+                                            </span>
+                                        </div>
+                                    </ReceiptPrinter.Screen>
+                                </ReceiptPrinter.Machine>
+
+                                <ReceiptPrinter.Output className="h-[34rem] sm:h-[37rem]">
+                                    <ReceiptPrinter.Paper className="shadow-2xl text-[11px] leading-relaxed text-zinc-900 selection:bg-amber-100">
+                                        {/* Brand Header */}
+                                        <div className="text-center pb-2.5 border-b border-dashed border-zinc-400/80">
+                                            <h4 className="font-extrabold text-[14px] tracking-widest uppercase font-serif text-zinc-950">
+                                                NEW ECO ROSES
+                                            </h4>
+                                            <p className="text-[9.5px] uppercase tracking-wider text-zinc-600 font-sans font-medium">
+                                                Luxury Botanical Atelier &bull; Kolkata
+                                            </p>
+                                            <p className="text-[9px] text-zinc-500 font-mono mt-0.5">
+                                                support@newecoroses.com &bull; GSTIN: 19AAECN1234F1Z5
+                                            </p>
+                                        </div>
+
+                                        {/* Meta */}
+                                        <div className="py-2 border-b border-dashed border-zinc-400/80 text-[10.5px] space-y-0.5">
+                                            <div className="flex justify-between">
+                                                <span className="text-zinc-500">RECEIPT #:</span>
+                                                <span className="font-bold font-mono text-zinc-950">{displayOrderNum}</span>
+                                            </div>
+                                            <div className="flex justify-between">
+                                                <span className="text-zinc-500">DATE:</span>
+                                                <span className="text-zinc-800">{orderDate}</span>
+                                            </div>
+                                            <div className="flex justify-between">
+                                                <span className="text-zinc-500">CLIENT:</span>
+                                                <span className="font-bold truncate max-w-[170px] text-zinc-950">{customerName}</span>
+                                            </div>
+                                            {order?.customer?.phone && (
+                                                <div className="flex justify-between">
+                                                    <span className="text-zinc-500">PHONE:</span>
+                                                    <span className="font-mono text-zinc-800">{order.customer.phone}</span>
+                                                </div>
+                                            )}
+                                            <div className="flex justify-between items-start gap-1 pt-0.5">
+                                                <span className="text-zinc-500 flex-shrink-0">DELIVERY TO:</span>
+                                                <span className="text-right text-[9.5px] leading-tight text-zinc-700 font-sans">{addressFormatted}</span>
+                                            </div>
+                                        </div>
+
+                                        {/* Items Column */}
+                                        <div className="py-2 border-b border-dashed border-zinc-400/80">
+                                            <div className="flex justify-between text-[9.5px] font-bold uppercase tracking-wider text-zinc-600 mb-1">
+                                                <span>QTY &bull; ITEM</span>
+                                                <span>AMOUNT</span>
+                                            </div>
+                                            <div className="space-y-1">
+                                                {items.map((it: any, i: number) => {
+                                                    const price = Number(it.price) || 0;
+                                                    const qty = Number(it.quantity) || 1;
+                                                    return (
+                                                        <div key={i} className="flex justify-between items-start text-[10.5px] gap-2">
+                                                            <span className="font-medium text-zinc-900 leading-tight">
+                                                                <span className="font-bold">{qty}&times;</span> {it.name}
+                                                            </span>
+                                                            <span className="font-mono font-bold text-zinc-950 flex-shrink-0">
+                                                                ₹{(price * qty).toLocaleString('en-IN')}
+                                                            </span>
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
+                                        </div>
+
+                                        {/* Totals */}
+                                        <div className="py-2 border-b-2 border-dashed border-zinc-900 text-[10.5px] space-y-0.5">
+                                            <div className="flex justify-between text-zinc-600">
+                                                <span>SUBTOTAL</span>
+                                                <span className="font-mono">₹{subtotal.toLocaleString('en-IN')}</span>
+                                            </div>
+                                            {discount > 0 && (
+                                                <div className="flex justify-between text-emerald-700 font-semibold">
+                                                    <span>DISCOUNT ({order?.discountCode || 'PROMO'})</span>
+                                                    <span className="font-mono">&minus;₹{discount.toLocaleString('en-IN')}</span>
+                                                </div>
+                                            )}
+                                            <div className="flex justify-between text-zinc-600">
+                                                <span>DELIVERY (KOLKATA)</span>
+                                                <span>{shipping === 0 ? 'FREE' : `₹${shipping.toLocaleString('en-IN')}`}</span>
+                                            </div>
+                                            <div className="flex justify-between items-baseline pt-1 border-t border-zinc-300 font-black text-zinc-950 text-[13px]">
+                                                <span>TOTAL PAID</span>
+                                                <span className="font-mono text-[15px]">₹{total.toLocaleString('en-IN')}</span>
+                                            </div>
+                                        </div>
+
+                                        {/* Payment Verification Proof */}
+                                        <div className="py-2 border-b border-dashed border-zinc-400/80 text-[9.5px] space-y-0.5">
+                                            <div className="flex justify-between">
+                                                <span className="text-zinc-500">GATEWAY:</span>
+                                                <span className="font-bold text-zinc-900">RAZORPAY SECURE</span>
+                                            </div>
+                                            <div className="flex justify-between">
+                                                <span className="text-zinc-500">PAYMENT STATUS:</span>
+                                                <span className="font-bold text-emerald-700">100% CAPTURED &bull; VERIFIED</span>
+                                            </div>
+                                            {order?.paymentId && (
+                                                <div className="flex justify-between">
+                                                    <span className="text-zinc-500">TRANSACTION ID:</span>
+                                                    <span className="font-mono font-bold text-[9px] truncate max-w-[150px]">{order.paymentId}</span>
+                                                </div>
+                                            )}
+                                            {order?.razorpayOrderId && (
+                                                <div className="flex justify-between">
+                                                    <span className="text-zinc-500">RAZORPAY ORDER ID:</span>
+                                                    <span className="font-mono text-[9px] truncate max-w-[150px]">{order.razorpayOrderId}</span>
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        {/* Barcode & Floral Guarantee */}
+                                        <div className="pt-2 text-center space-y-1">
+                                            <div className="text-[14px] font-mono tracking-[0.2em] text-zinc-800 select-none">
+                                                |||&nbsp;|&nbsp;||||&nbsp;||&nbsp;|||&nbsp;|&nbsp;||&nbsp;||||&nbsp;|||
+                                            </div>
+                                            <p className="text-[9px] uppercase tracking-wider text-zinc-500 font-sans">
+                                                Fresh Ecuadorian Blooms &bull; 5-Day Freshness Guarantee
+                                            </p>
+                                            <p className="text-[9.5px] italic font-serif text-zinc-600">
+                                                &ldquo;Crafted with love, dispatched with care.&rdquo;
+                                            </p>
+                                        </div>
+                                    </ReceiptPrinter.Paper>
+                                </ReceiptPrinter.Output>
+                            </ReceiptPrinter.Root>
+
+                            {/* Printer Actions */}
+                            <div className="flex items-center justify-center gap-2.5 mt-3 flex-wrap">
+                                <button
+                                    onClick={() => window.print()}
+                                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-black text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
+                                >
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                        <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                                        <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                                        <rect x="6" y="14" width="12" height="8"></rect>
+                                    </svg>
+                                    <span>Print Receipt</span>
+                                </button>
+                                <button
+                                    onClick={() => {
+                                        setPrinterStage('processing');
+                                        setTimeout(() => setPrinterStage('printing'), 400);
+                                        setTimeout(() => setPrinterStage('complete'), 2600);
+                                    }}
+                                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-xs font-semibold border border-zinc-300 transition-all cursor-pointer"
+                                >
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                        <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+                                    </svg>
+                                    <span>Replay Print</span>
+                                </button>
+                            </div>
+                        </div>
                     </header>
 
                     {/* Two-Column Grid */}

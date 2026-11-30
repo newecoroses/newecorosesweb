@@ -15,10 +15,56 @@
   --color-charcoal: #1c1917;
   --color-muted: #6b7280;
 
+  --color-grayscale-1: #ffffff;
+  --color-grayscale-2: #fcfcfc;
+  --color-grayscale-3: #f5f5f5;
+  --color-grayscale-4: #ebebeb;
+  --color-grayscale-5: #e1e1e1;
+  --color-grayscale-6: #d4d4d4;
+  --color-grayscale-7: #b8b8b8;
+  --color-grayscale-8: #8f8f8f;
+  --color-grayscale-9: #707070;
+  --color-grayscale-10: #4a4a4a;
+  --color-grayscale-11: #2a2a2a;
+  --color-grayscale-12: #141416;
+  --color-green-9: #10b981;
+
   --font-sans: 'Inter', 'Poppins', ui-sans-serif, system-ui, sans-serif;
   --font-serif: 'Inter', 'Poppins', ui-sans-serif, system-ui, sans-serif;
   --font-accent: 'Inter', 'Poppins', ui-sans-serif, sans-serif;
   --font-montserrat: var(--font-montserrat), 'Montserrat', sans-serif;
+}
+
+:root {
+  --color-grayscale-1: #ffffff;
+  --color-grayscale-2: #fcfcfc;
+  --color-grayscale-3: #f5f5f5;
+  --color-grayscale-4: #ebebeb;
+  --color-grayscale-5: #e1e1e1;
+  --color-grayscale-6: #d4d4d4;
+  --color-grayscale-7: #b8b8b8;
+  --color-grayscale-8: #8f8f8f;
+  --color-grayscale-9: #707070;
+  --color-grayscale-10: #4a4a4a;
+  --color-grayscale-11: #2a2a2a;
+  --color-grayscale-12: #141416;
+  --color-green-9: #10b981;
+}
+
+.dark {
+  --color-grayscale-1: #141416;
+  --color-grayscale-2: #1a1a1e;
+  --color-grayscale-3: #222227;
+  --color-grayscale-4: #2b2b32;
+  --color-grayscale-5: #37373f;
+  --color-grayscale-6: #464650;
+  --color-grayscale-7: #5c5c68;
+  --color-grayscale-8: #7d7d8c;
+  --color-grayscale-9: #8f8fa0;
+  --color-grayscale-10: #b5b5c3;
+  --color-grayscale-11: #d8d8e2;
+  --color-grayscale-12: #f4f4f7;
+  --color-green-9: #34d399;
 }
 
 /* ===== Typography Utilities ===== */
