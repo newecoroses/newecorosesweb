@@ -270,85 +270,199 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
                 />
             )}
 
-            {/* ── Action-Bar Left Sidebar Rail ────────────────────────────── */}
+            {/* ── Modern Luxury Atelier Sidebar ────────────────────────────── */}
             <aside
-                className={`fixed top-0 left-0 bottom-0 w-[72px] bg-white/95 dark:bg-[#0d0f17]/95 backdrop-blur-md border-r border-zinc-200 dark:border-white/[0.08] z-50 flex flex-col items-center py-4 justify-between transition-transform duration-300 ${
+                className={`fixed top-0 left-0 bottom-0 w-64 bg-white dark:bg-[#0d0f17] border-r border-zinc-200 dark:border-white/[0.08] z-50 flex flex-col transition-transform duration-300 ${
                     sidebarOpen ? 'translate-x-0' : '-translate-x-full'
                 } lg:translate-x-0 lg:static lg:z-auto`}
             >
-                {/* Brand Logo & Outlet Indicator */}
-                <div className="flex flex-col items-center gap-2.5">
+                {/* Brand Header */}
+                <div className="p-4 sm:p-5 border-b border-zinc-200 dark:border-white/[0.06] flex items-center justify-between">
                     <Link
                         href="/staff"
-                        onClick={() => setSidebarOpen(false)}
-                        className="group relative w-11 h-11 rounded-2xl overflow-hidden bg-zinc-100 dark:bg-[#151824] border border-zinc-200 dark:border-zinc-700/50 flex items-center justify-center transition-transform hover:scale-105"
-                        aria-label="New Eco Roses Staff"
+                        className="flex items-center gap-3 select-none group min-w-0"
                     >
-                        <img
-                            src="/favicon_io/android-chrome-512x512.png"
-                            alt="New Eco Roses"
-                            width={30}
-                            height={30}
-                            className="w-7 h-7 object-contain"
-                            onError={(e) => {
-                                (e.currentTarget as HTMLImageElement).src = '/favicon_io/android-chrome-192x192.png';
-                            }}
-                        />
-                        <div className="action-bar-tooltip">
-                            New Eco Roses Staff
+                        <div className="w-9 h-9 rounded-xl overflow-hidden bg-zinc-100 dark:bg-[#151824] border border-zinc-200 dark:border-zinc-700/50 flex items-center justify-center flex-shrink-0">
+                            <img
+                                src="/favicon_io/android-chrome-512x512.png"
+                                alt="New Eco Roses"
+                                width={36}
+                                height={36}
+                                className="w-full h-full object-contain"
+                                onError={(e) => {
+                                    (e.currentTarget as HTMLImageElement).src = '/favicon_io/android-chrome-192x192.png';
+                                }}
+                            />
+                        </div>
+                        <div className="min-w-0">
+                            <p className="font-serif font-black text-zinc-950 dark:text-white text-sm tracking-wide truncate group-hover:text-zinc-600 dark:group-hover:text-zinc-300 transition-colors">
+                                NEW ECO ROSES
+                            </p>
+                            <div className="flex items-center gap-1.5 mt-0.5">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                                <span className="text-[10px] text-zinc-500 dark:text-zinc-400 font-semibold uppercase tracking-wider">
+                                    Staff Portal
+                                </span>
+                            </div>
                         </div>
                     </Link>
 
-                    {/* Quick Outlet Persona Indicator / Switcher Trigger */}
-                    <button
-                        type="button"
-                        onClick={() => setSwitcherOpen(!switcherOpen)}
-                        className="group relative w-8 h-8 rounded-xl bg-zinc-100 dark:bg-white/[0.06] border border-zinc-200 dark:border-white/[0.1] flex items-center justify-center transition-all hover:scale-105 cursor-pointer"
-                        title={currentOutlet.name}
-                    >
-                        <currentOutlet.icon size={15} className={currentOutlet.color} />
-                        <div className="action-bar-tooltip">
-                            {currentOutlet.name} &bull; Switch ID
-                        </div>
-                    </button>
-
-                    {/* Mobile close button */}
                     <button
                         onClick={() => setSidebarOpen(false)}
                         className="lg:hidden text-zinc-400 hover:text-zinc-900 dark:hover:text-white p-1 rounded-lg"
                     >
-                        <X size={16} />
+                        <X size={18} />
                     </button>
                 </div>
 
-                {/* Vertical Action-Bar Navigation */}
-                <div className="flex-1 my-3 flex items-center justify-center overflow-y-auto no-scrollbar py-2 w-full">
-                    <FloatingActionBar
-                        orientation="vertical"
-                        items={isDirector ? STAFF_ACTION_BAR_ITEMS : STAFF_ACTION_BAR_ITEMS.filter(i => i.href === '/staff' || i.href === '/staff/orders' || i.href === '/staff/customers' || i.href === '/staff/guide')}
-                        className="w-full"
-                    />
+                {/* 3-IDs Outlet Switcher in Sidebar */}
+                <div className="p-3 border-b border-zinc-200 dark:border-white/[0.06] bg-zinc-50/70 dark:bg-white/[0.02]">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 px-1 mb-1.5 flex items-center justify-between">
+                        <span>Active Account</span>
+                        <span className="text-[9px] text-zinc-500">Switch ID ▼</span>
+                    </div>
+
+                    <div className="relative">
+                        <button
+                            type="button"
+                            onClick={() => setSwitcherOpen(!switcherOpen)}
+                            className="w-full flex items-center gap-2 p-2 rounded-xl bg-white dark:bg-[#141724] border border-zinc-200 dark:border-white/[0.1] hover:border-zinc-400 dark:hover:border-zinc-500 text-left transition-all cursor-pointer shadow-2xs"
+                        >
+                            <div className="w-6 h-6 rounded-lg bg-zinc-100 dark:bg-white/[0.08] flex items-center justify-center flex-shrink-0">
+                                <currentOutlet.icon size={13} className={currentOutlet.color} />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                                <p className="text-xs font-bold text-zinc-900 dark:text-white truncate leading-none">
+                                    {currentOutlet.name}
+                                </p>
+                                <p className="text-[10px] text-zinc-500 dark:text-zinc-400 truncate mt-0.5">
+                                    {currentOutlet.badge}
+                                </p>
+                            </div>
+                            <ChevronDown size={14} className={`text-zinc-400 transition-transform ${switcherOpen ? 'rotate-180' : ''}`} />
+                        </button>
+
+                        {/* Dropdown Menu */}
+                        {switcherOpen && (
+                            <div className="absolute top-full left-0 right-0 mt-1.5 bg-white dark:bg-[#141724] border border-zinc-200 dark:border-white/[0.12] rounded-xl shadow-xl z-50 overflow-hidden divide-y divide-zinc-100 dark:divide-white/[0.06]">
+                                {OUTLET_ACCOUNTS.map((outlet) => {
+                                    const Icon = outlet.icon;
+                                    const isCurrent = outlet.id === staff?.username || outlet.storeId === staff?.storeId;
+                                    return (
+                                        <button
+                                            key={outlet.id}
+                                            type="button"
+                                            onClick={() => triggerSwitch(outlet)}
+                                            className={`w-full flex items-center gap-2.5 p-2.5 text-left transition-colors cursor-pointer ${
+                                                isCurrent
+                                                    ? 'bg-zinc-100/80 dark:bg-white/[0.08]'
+                                                    : 'hover:bg-zinc-50 dark:hover:bg-white/[0.04]'
+                                            }`}
+                                        >
+                                            <div className="w-6 h-6 rounded-lg bg-zinc-100 dark:bg-white/[0.08] flex items-center justify-center flex-shrink-0">
+                                                <Icon size={13} className={outlet.color} />
+                                            </div>
+                                            <div className="flex-1 min-w-0">
+                                                <div className="flex items-center gap-1.5">
+                                                    <span className="text-xs font-bold text-zinc-900 dark:text-white truncate">
+                                                        {outlet.name}
+                                                    </span>
+                                                    {isCurrent && (
+                                                        <Check size={11} className="text-emerald-500 stroke-[3]" />
+                                                    )}
+                                                </div>
+                                                <span className="text-[9.5px] text-zinc-500 block truncate">
+                                                    {outlet.role}
+                                                </span>
+                                            </div>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        )}
+                    </div>
                 </div>
 
-                {/* Footer Controls: Sign out & Avatar */}
-                <div className="flex flex-col items-center gap-3 pt-3 border-t border-zinc-200 dark:border-white/[0.06] w-full px-2">
-                    <button
-                        onClick={handleLogout}
-                        title="Sign Out"
-                        className="group relative w-10 h-10 rounded-full flex items-center justify-center text-zinc-400 hover:text-rose-500 hover:bg-rose-500/10 transition-all cursor-pointer"
-                    >
-                        <LogOut size={16} />
-                        <div className="action-bar-tooltip">
-                            Sign Out
+                {/* Open Navigation Items (Grouped & Visible) */}
+                <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-5 no-scrollbar">
+                    {visibleGroups.map(group => (
+                        <div key={group.group}>
+                            <p className="text-zinc-400 dark:text-zinc-500 text-[10px] uppercase tracking-widest font-bold px-3 mb-2">
+                                {group.group}
+                            </p>
+                            <div className="space-y-1">
+                                {group.items.map(item => {
+                                    const Icon = item.icon;
+                                    const isActive = item.exact
+                                        ? pathname === item.href
+                                        : pathname.startsWith(item.href);
+
+                                    return (
+                                        <Link
+                                            key={item.href}
+                                            href={item.href}
+                                            onClick={() => setSidebarOpen(false)}
+                                            className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all group cursor-pointer ${
+                                                isActive
+                                                    ? 'bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 font-bold shadow-md'
+                                                    : 'text-zinc-600 hover:text-zinc-950 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-white/[0.05] hover:translate-x-0.5'
+                                            }`}
+                                        >
+                                            <Icon
+                                                size={16}
+                                                className={`flex-shrink-0 transition-transform group-hover:scale-105 ${
+                                                    isActive
+                                                        ? 'text-white dark:text-zinc-950 stroke-[2.5px]'
+                                                        : 'text-zinc-500 group-hover:text-zinc-900 dark:text-zinc-400 dark:group-hover:text-zinc-200'
+                                                }`}
+                                            />
+                                            <span className="truncate">{item.label}</span>
+                                            {item.badge && (
+                                                <span
+                                                    className={`ml-auto text-[10px] font-bold px-1.5 py-0.2 rounded-full uppercase tracking-wider ${
+                                                        isActive
+                                                            ? 'bg-white/20 text-white dark:bg-zinc-900 dark:text-white'
+                                                            : 'bg-zinc-100 text-zinc-700 border border-zinc-200 dark:bg-zinc-800 dark:text-zinc-200 dark:border-zinc-700'
+                                                    }`}
+                                                >
+                                                    {item.badge}
+                                                </span>
+                                            )}
+                                            {isActive && !item.badge && (
+                                                <ChevronRight size={13} className="ml-auto opacity-70" />
+                                            )}
+                                        </Link>
+                                    );
+                                })}
+                            </div>
                         </div>
-                    </button>
-                    <div
-                        className="group relative w-8 h-8 rounded-full bg-zinc-900 text-white dark:bg-zinc-800 flex items-center justify-center font-extrabold text-xs shadow-xs cursor-default"
-                    >
-                        {staff?.name?.charAt(0).toUpperCase() || 'S'}
-                        <div className="action-bar-tooltip">
-                            {staff?.name || 'Staff Member'}
+                    ))}
+                </nav>
+
+                {/* Footer User Profile & Logout */}
+                <div className="p-3.5 border-t border-zinc-200 dark:border-white/[0.06] bg-zinc-50 dark:bg-[#0b0c13] space-y-2">
+                    <div className="flex items-center gap-3 p-2 rounded-xl bg-white dark:bg-white/[0.02] border border-zinc-200 dark:border-white/[0.04] shadow-xs">
+                        <div className="w-8 h-8 rounded-full bg-zinc-900 text-white dark:bg-gradient-to-br dark:from-zinc-600 dark:to-zinc-800 flex items-center justify-center font-extrabold text-xs flex-shrink-0 shadow-xs">
+                            {staff?.name?.charAt(0).toUpperCase() || 'S'}
                         </div>
+                        <div className="flex-1 min-w-0">
+                            <p className="text-zinc-950 dark:text-white text-xs font-bold truncate">{staff?.name || 'Staff'}</p>
+                            <p className="text-zinc-500 dark:text-zinc-400 text-[10px] font-semibold truncate tracking-wide">
+                                {isDirector ? 'Boutique Director' : currentOutlet.name}
+                            </p>
+                        </div>
+                        <button
+                            onClick={handleLogout}
+                            title="Sign Out"
+                            className="text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400 p-1.5 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors ml-auto cursor-pointer"
+                        >
+                            <LogOut size={15} />
+                        </button>
+                    </div>
+
+                    <div className="mt-2 text-[10px] text-zinc-500 text-center leading-relaxed">
+                        <div>Designed by <span className="text-zinc-800 dark:text-zinc-300 font-semibold">Aditya Choudhury</span></div>
+                        <div className="text-zinc-600 dark:text-zinc-400 font-semibold">New Eco Roses</div>
                     </div>
                 </div>
             </aside>
