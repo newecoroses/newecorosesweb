@@ -212,77 +212,6 @@ function ProductEditModal({ product, collections, onSave, onClose, saving }: Edi
 
     const countLabel = getItemCountLabel(name, collectionSlug);
 
-    // Smart default item count for bouquet types
-    const smartDefaultCount = useMemo(() => {
-        const n = name.toLowerCase();
-        const c = collectionSlug.toLowerCase();
-        if (!countLabel) return null;
-        if (n.includes('kinder') || n.includes('kinderjoy')) return 4;
-        if (n.includes('teddy') || c === 'teddy-and-bouquet') return 2;
-        if (n.includes('chocolate') || c === 'chocolate-bouquet' || n.includes('ferrero') || n.includes('kitkat')) return 6;
-        if (n.includes('orchid')) return 6;
-        if (n.includes('lily') || n.includes('lilies')) return 4;
-        if (n.includes('carnation')) return 8;
-        if (n.includes('rose')) return 6;
-        return 6; // general bouquet
-    }, [name, collectionSlug, countLabel]);
-
-    // Smart default variants for bouquet types
-    const smartDefaultVariants = useMemo((): ProductVariant[] => {
-        const n = name.toLowerCase();
-        const c = collectionSlug.toLowerCase();
-        if (!countLabel) return [];
-        const basePrice = product.price ?? 0;
-        if (n.includes('kinder') || n.includes('kinderjoy')) return [
-            { label: '4 Kinder Joys', price: basePrice },
-            { label: '6 Kinder Joys', price: Math.round(basePrice * 1.45) },
-            { label: '8 Kinder Joys', price: Math.round(basePrice * 1.85) },
-            { label: '12 Kinder Joys', price: Math.round(basePrice * 2.55) },
-        ];
-        if (n.includes('teddy') || c === 'teddy-and-bouquet') return [
-            { label: '2 Teddies', price: basePrice },
-            { label: '4 Teddies', price: Math.round(basePrice * 1.45) },
-            { label: '6 Teddies', price: Math.round(basePrice * 1.85) },
-            { label: '8 Teddies', price: Math.round(basePrice * 2.35) },
-        ];
-        if (n.includes('chocolate') || c === 'chocolate-bouquet' || n.includes('ferrero') || n.includes('kitkat')) return [
-            { label: '6 Chocolates', price: basePrice },
-            { label: '10 Chocolates', price: Math.round(basePrice * 1.45) },
-            { label: '15 Chocolates', price: Math.round(basePrice * 1.95) },
-            { label: '20 Chocolates', price: Math.round(basePrice * 2.55) },
-        ];
-        if (n.includes('orchid')) return [
-            { label: '6 Orchids', price: basePrice },
-            { label: '10 Orchids', price: Math.round(basePrice * 1.45) },
-            { label: '15 Orchids', price: Math.round(basePrice * 1.85) },
-            { label: '20 Orchids', price: Math.round(basePrice * 2.55) },
-        ];
-        if (n.includes('lily') || n.includes('lilies')) return [
-            { label: '4 Lilies', price: basePrice },
-            { label: '6 Lilies', price: Math.round(basePrice * 1.45) },
-            { label: '8 Lilies', price: Math.round(basePrice * 1.85) },
-            { label: '12 Lilies', price: Math.round(basePrice * 2.55) },
-        ];
-        if (n.includes('carnation')) return [
-            { label: '8 Carnations', price: basePrice },
-            { label: '12 Carnations', price: Math.round(basePrice * 1.45) },
-            { label: '16 Carnations', price: Math.round(basePrice * 1.85) },
-            { label: '24 Carnations', price: Math.round(basePrice * 2.55) },
-        ];
-        if (n.includes('rose')) return [
-            { label: '6 Roses', price: basePrice },
-            { label: '9 Roses', price: Math.round(basePrice * 1.45) },
-            { label: '12 Roses', price: Math.round(basePrice * 1.85) },
-            { label: '18 Roses', price: Math.round(basePrice * 2.55) },
-        ];
-        return [
-            { label: '6 Flowers', price: basePrice },
-            { label: '10 Flowers', price: Math.round(basePrice * 1.45) },
-            { label: '15 Flowers', price: Math.round(basePrice * 1.85) },
-            { label: '20 Flowers', price: Math.round(basePrice * 2.55) },
-        ];
-    }, [name, collectionSlug, countLabel, product.price]);
-
     const handleSubmit = () => {
         const updates: Partial<ProductItem> = {
             name: name.trim(),
@@ -492,15 +421,6 @@ function ProductEditModal({ product, collections, onSave, onClose, saving }: Edi
                                     <p className="text-[11px] text-zinc-400">Offer multiple bouquet sizes (e.g. 6 Roses ₹899, 12 Roses ₹1,499)</p>
                                 </div>
                                 <div className="flex items-center gap-2">
-                                    {countLabel && variants.length === 0 && smartDefaultVariants.length > 0 && (
-                                        <button
-                                            type="button"
-                                            onClick={() => setVariants(smartDefaultVariants)}
-                                            className="px-2.5 py-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white text-xs font-medium border border-zinc-300 dark:border-zinc-700 transition-colors cursor-pointer"
-                                        >
-                                            Auto-fill Variants
-                                        </button>
-                                    )}
                                     <button
                                         type="button"
                                         onClick={addVariant}
@@ -575,22 +495,13 @@ function ProductEditModal({ product, collections, onSave, onClose, saving }: Edi
                                 <div>
                                     <div className="flex items-center justify-between mb-1.5">
                                         <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">{countLabel}</label>
-                                        {smartDefaultCount && !itemCount && (
-                                            <button
-                                                type="button"
-                                                onClick={() => setItemCount(String(smartDefaultCount))}
-                                                className="text-[10px] font-medium text-zinc-400 hover:text-white transition-colors cursor-pointer underline"
-                                            >
-                                                Use suggested ({smartDefaultCount})
-                                            </button>
-                                        )}
                                     </div>
                                     <input
                                         type="number"
                                         min="1"
                                         value={itemCount}
                                         onChange={e => setItemCount(e.target.value)}
-                                        placeholder={smartDefaultCount ? `Suggested: ${smartDefaultCount}` : 'e.g. 6'}
+                                        placeholder="Enter count (optional)"
                                         className="w-full px-3.5 py-2.5 bg-zinc-50 dark:bg-zinc-900/80 border border-zinc-200 dark:border-zinc-800 rounded-xl text-xs text-zinc-900 dark:text-white tabular-nums focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-600 transition-colors"
                                     />
                                 </div>

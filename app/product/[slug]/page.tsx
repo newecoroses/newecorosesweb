@@ -203,221 +203,50 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
         });
     }, [slug]);
 
-    // ── Smart Variant System (Bouquets & Cakes only) ──
+    // ── Custom Staff-Configured Variants Only (no AI/random flower counts) ──
     const variantConfig = useMemo<{
         title: string;
         options: { label: string; multiplier?: number; fixedPrice?: number }[];
     } | null>(() => {
         if (!product) return null;
 
-        // 1. Custom variants defined by staff (e.g. from staff product edit modal)
+        // Custom variants defined by admin/staff in Staff Panel
         const customVariants = (product as any).variants as { label: string; price: number }[] | undefined;
-        if (customVariants && Array.isArray(customVariants) && customVariants.length > 0) {
-            const valid = customVariants.filter(v => v.label && v.label.trim());
-            if (valid.length > 0) {
-                const name = product.name.toLowerCase();
-                const col = (product.collection_slug || '').toLowerCase();
-                // Check exclusions first — crowns, garlands, etc. never get flower count labels
-                const isExcluded = name.includes('crown') || name.includes('tiara') || name.includes('garland') ||
-                    name.includes('box') || name.includes('vase') || name.includes('basket') || name.includes('hamper') ||
-                    name.includes('mug') || name.includes('bottle') || name.includes('frame') || name.includes('candle') ||
-                    name.includes('plant') || name.includes('pot');
-                let title = 'Select Option';
-                if (col === 'cake' || name.includes('cake')) title = 'Select Weight';
-                else if (isExcluded) title = 'Select Option';
-                else if (name.includes('teddy') || col === 'teddy-and-bouquet') title = 'Number of Teddies';
-                else if (name.includes('kinder') || name.includes('kinderjoy')) title = 'Number of Kinder Joys';
-                else if (name.includes('chocolate') || col === 'chocolate-bouquet') title = 'Number of Chocolates';
-                else if (name.includes('orchid')) title = 'Number of Orchids';
-                else if (name.includes('lily') || name.includes('lilies')) title = 'Number of Lilies';
-                else if (name.includes('carnation')) title = 'Number of Carnations';
-                else if (name.includes('rose')) title = 'Number of Roses';
-                else if (name.includes('bouquet') || col.includes('bouquet')) title = 'Number of Flowers';
+        if (!customVariants || !Array.isArray(customVariants) || customVariants.length === 0) {
+            return null;
+        }
 
-                return {
-                    title,
-                    options: valid.map(v => ({
-                        label: v.label,
-                        fixedPrice: Number(v.price) > 0 ? Number(v.price) : undefined,
-                        multiplier: 1.0,
-                    })),
-                };
-            }
+        const valid = customVariants.filter(v => v.label && v.label.trim());
+        if (valid.length === 0) {
+            return null;
         }
 
         const name = product.name.toLowerCase();
         const col = (product.collection_slug || '').toLowerCase();
-        const colName = (product.collection_name || '').toLowerCase();
+        const isExcluded = name.includes('crown') || name.includes('tiara') || name.includes('garland') ||
+            name.includes('box') || name.includes('vase') || name.includes('basket') || name.includes('hamper') ||
+            name.includes('mug') || name.includes('bottle') || name.includes('frame') || name.includes('candle') ||
+            name.includes('plant') || name.includes('pot');
 
-        // 2. Cakes: Select Weight
-        if (col === 'cake' || name.includes('cake')) {
-            return {
-                title: 'Select Weight',
-                options: [
-                    { label: '0.5 kg', multiplier: 1.0 },
-                    { label: '1 kg', multiplier: 1.8 },
-                    { label: '1.5 kg', multiplier: 2.6 },
-                    { label: '2 kg', multiplier: 3.4 },
-                ],
-            };
-        }
+        let title = 'Select Option';
+        if (col === 'cake' || name.includes('cake')) title = 'Select Weight';
+        else if (isExcluded) title = 'Select Option';
+        else if (name.includes('teddy') || col === 'teddy-and-bouquet') title = 'Number of Teddies';
+        else if (name.includes('kinder') || name.includes('kinderjoy')) title = 'Number of Kinder Joys';
+        else if (name.includes('chocolate') || col === 'chocolate-bouquet') title = 'Number of Chocolates';
+        else if (name.includes('orchid')) title = 'Number of Orchids';
+        else if (name.includes('lily') || name.includes('lilies')) title = 'Number of Lilies';
+        else if (name.includes('carnation')) title = 'Number of Carnations';
+        else if (name.includes('rose')) title = 'Number of Roses';
+        else if (name.includes('bouquet') || col.includes('bouquet')) title = 'Number of Flowers';
 
-        // 3. Strict non-bouquet exclusions: Crowns, Garlands, Boxes, Vases, Baskets, Hampers, etc. NEVER get flower counts
-        const isExcludedNonBouquet =
-            name.includes('crown') ||
-            name.includes('tiara') ||
-            name.includes('garland') ||
-            name.includes('box') ||
-            name.includes('vase') ||
-            name.includes('basket') ||
-            name.includes('hamper') ||
-            name.includes('mug') ||
-            name.includes('bottle') ||
-            name.includes('frame') ||
-            name.includes('candle') ||
-            name.includes('plant') ||
-            name.includes('pot') ||
-            col === 'plants' ||
-            col === 'hamper' ||
-            col === 'personalized' ||
-            col === 'decorations';
-
-        if (isExcludedNonBouquet) {
-            return null; // NO quantity options on crowns, boxes, hampers, gifts, decor
-        }
-
-        // 4. Bouquets only: must be an actual bouquet
-        const isBouquet =
-            name.includes('bouquet') ||
-            col === 'chocolate-bouquet' ||
-            col === 'teddy-and-bouquet' ||
-            (col.includes('bouquet') && !isExcludedNonBouquet);
-
-        if (!isBouquet) {
-            return null; // NOT a bouquet -> NO quantity/flower count
-        }
-
-        // 4a. Teddy Bouquet
-        if (name.includes('teddy') || col === 'teddy-and-bouquet') {
-            return {
-                title: 'Number of Teddies',
-                options: [
-                    { label: '2 Teddies', multiplier: 1.0 },
-                    { label: '4 Teddies', multiplier: 1.45 },
-                    { label: '6 Teddies', multiplier: 1.85 },
-                    { label: '8 Teddies', multiplier: 2.35 },
-                ],
-            };
-        }
-
-        // 4b. Kinder Joy Bouquet
-        if (name.includes('kinder') || name.includes('kinderjoy')) {
-            return {
-                title: 'Number of Kinder Joys',
-                options: [
-                    { label: '4 Kinder Joys', multiplier: 1.0 },
-                    { label: '6 Kinder Joys', multiplier: 1.45 },
-                    { label: '8 Kinder Joys', multiplier: 1.85 },
-                    { label: '12 Kinder Joys', multiplier: 2.55 },
-                ],
-            };
-        }
-
-        // 4c. Chocolate Bouquet
-        if (
-            name.includes('chocolate') ||
-            col === 'chocolate-bouquet' ||
-            name.includes('ferrero') ||
-            name.includes('kitkat') ||
-            name.includes('cadbury') ||
-            name.includes('dairy milk')
-        ) {
-            return {
-                title: 'Number of Chocolates',
-                options: [
-                    { label: '6 Chocolates', multiplier: 1.0 },
-                    { label: '10 Chocolates', multiplier: 1.45 },
-                    { label: '15 Chocolates', multiplier: 1.95 },
-                    { label: '20 Chocolates', multiplier: 2.55 },
-                ],
-            };
-        }
-
-        // 4d. Multi-flower Bouquet (2 or more flowers mentioned, e.g. Rose and Lily, Orchid and Carnation, Mixed)
-        const flowerList = ['rose', 'lily', 'lilies', 'orchid', 'carnation', 'gerbera', 'sunflower', 'tulip', 'gypsophila', 'baby\'s breath', 'daisy', 'hydrangea', 'anthurium'];
-        const matchedFlowers = flowerList.filter(f => name.includes(f));
-        const isMultiFlower = matchedFlowers.length >= 2 || name.includes('mixed') || name.includes('assorted') || name.includes('rainbow') || name.includes('colorful');
-
-        if (isMultiFlower) {
-            return {
-                title: 'Number of Flowers',
-                options: [
-                    { label: '6 Flowers', multiplier: 1.0 },
-                    { label: '10 Flowers', multiplier: 1.45 },
-                    { label: '15 Flowers', multiplier: 1.85 },
-                    { label: '20 Flowers', multiplier: 2.55 },
-                ],
-            };
-        }
-
-        // 4e. Single flower type bouquets:
-        if (name.includes('rose')) {
-            return {
-                title: 'Number of Roses',
-                options: [
-                    { label: '6 Roses', multiplier: 1.0 },
-                    { label: '9 Roses', multiplier: 1.45 },
-                    { label: '12 Roses', multiplier: 1.85 },
-                    { label: '18 Roses', multiplier: 2.55 },
-                ],
-            };
-        }
-
-        if (name.includes('orchid')) {
-            return {
-                title: 'Number of Orchids',
-                options: [
-                    { label: '6 Orchids', multiplier: 1.0 },
-                    { label: '10 Orchids', multiplier: 1.45 },
-                    { label: '15 Orchids', multiplier: 1.85 },
-                    { label: '20 Orchids', multiplier: 2.55 },
-                ],
-            };
-        }
-
-        if (name.includes('lily') || name.includes('lilies')) {
-            return {
-                title: 'Number of Lilies',
-                options: [
-                    { label: '4 Lilies', multiplier: 1.0 },
-                    { label: '6 Lilies', multiplier: 1.45 },
-                    { label: '8 Lilies', multiplier: 1.85 },
-                    { label: '12 Lilies', multiplier: 2.55 },
-                ],
-            };
-        }
-
-        if (name.includes('carnation')) {
-            return {
-                title: 'Number of Carnations',
-                options: [
-                    { label: '8 Carnations', multiplier: 1.0 },
-                    { label: '12 Carnations', multiplier: 1.45 },
-                    { label: '16 Carnations', multiplier: 1.85 },
-                    { label: '24 Carnations', multiplier: 2.55 },
-                ],
-            };
-        }
-
-        // 4f. General bouquet fallback
         return {
-            title: 'Number of Flowers',
-            options: [
-                { label: '6 Flowers', multiplier: 1.0 },
-                { label: '10 Flowers', multiplier: 1.45 },
-                { label: '15 Flowers', multiplier: 1.85 },
-                { label: '20 Flowers', multiplier: 2.55 },
-            ],
+            title,
+            options: valid.map(v => ({
+                label: v.label,
+                fixedPrice: Number(v.price) > 0 ? Number(v.price) : undefined,
+                multiplier: 1.0,
+            })),
         };
     }, [product]);
 
