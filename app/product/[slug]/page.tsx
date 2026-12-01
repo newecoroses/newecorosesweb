@@ -32,6 +32,7 @@ import { useWishlist } from '@/lib/wishlist-context';
 import { trackEnquiry } from '@/lib/analytics';
 import { trackViewContent } from '@/lib/meta-pixel';
 import { useCart } from '@/lib/cart-context';
+import { resolveProductPricing } from '@/lib/pricing-utils';
 
 const FALLBACK_PHONE = '919936911611';
 
@@ -344,18 +345,30 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
     const allImages = (Array.isArray(product.images) && product.images.length > 0 ? product.images : [product.image_url]).filter(Boolean);
     const images = allImages.filter((img): img is string => typeof img === 'string' && !img.startsWith('HIDDEN::'));
 
-    const { hasPrice, price: rawPrice, originalPrice: rawOriginalPrice, discountPercent, rating, reviewCount } = getProductPriceInfo(product);
+    const { hasPrice: baseHasPrice, price: rawPrice, originalPrice: rawOriginalPrice, discountPercent: rawDiscountPercent, rating, reviewCount } = getProductPriceInfo(product);
 
-    // Calculate dynamic price based on selected variant (if any)
+    // Calculate dynamic price, MRP, and varied discount per selected custom variant
     const activeOption = variantConfig?.options.find(o => o.label === selectedVariant);
-    const activeMultiplier = activeOption?.multiplier ?? 1.0;
-    const price = activeOption?.fixedPrice !== undefined && activeOption.fixedPrice > 0
-        ? activeOption.fixedPrice
-        : (variantConfig ? Math.round(rawPrice * activeMultiplier) : rawPrice);
+    const hasVariantPrice = activeOption?.fixedPrice !== undefined && activeOption.fixedPrice > 0;
+    const hasPrice = hasVariantPrice || baseHasPrice;
+    const price = hasVariantPrice ? activeOption!.fixedPrice! : rawPrice;
 
-    const originalPrice = rawOriginalPrice > rawPrice 
-        ? (variantConfig ? Math.round(rawOriginalPrice * activeMultiplier) : rawOriginalPrice)
-        : Math.round(price * 1.25);
+    let originalPrice = rawOriginalPrice;
+    let discountPercent = rawDiscountPercent;
+    if (price > 0 && variantConfig && selectedVariant && price !== rawPrice) {
+        const variantPricing = resolveProductPricing(
+            price,
+            null,
+            `${product.slug || product.id}-${selectedVariant}`,
+            rawDiscountPercent
+        );
+        originalPrice = variantPricing.originalPrice;
+        discountPercent = variantPricing.discountPercent;
+    } else if (price > 0 && originalPrice <= price) {
+        const fallbackPricing = resolveProductPricing(price, null, `${product.slug || product.id}-${selectedVariant || 'base'}`);
+        originalPrice = fallbackPricing.originalPrice;
+        discountPercent = fallbackPricing.discountPercent;
+    }
 
     const displaySuggestions = relatedProducts.length > 0
         ? relatedProducts

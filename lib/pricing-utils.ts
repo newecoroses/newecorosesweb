@@ -32,7 +32,8 @@ export interface ComputedPriceInfo {
  */
 export function computeOriginalPrice(
     salePrice: number,
-    productKey?: string
+    productKey?: string,
+    excludeDiscount?: number
 ): { originalPrice: number; discountPercent: number } {
     if (!salePrice || salePrice <= 0) {
         return { originalPrice: 0, discountPercent: 0 };
@@ -60,9 +61,13 @@ export function computeOriginalPrice(
         return { originalPrice: fallback, discountPercent: disc };
     }
 
-    // Pick a candidate deterministically using product key
+    // Pick a candidate deterministically using product key (avoiding excludeDiscount when varied variant discount requested)
+    const pool = excludeDiscount !== undefined
+        ? candidates.filter(c => c.disc !== excludeDiscount)
+        : candidates;
+    const activePool = pool.length > 0 ? pool : candidates;
     const hash = hashKey(productKey || 'product');
-    const chosen = candidates[hash % candidates.length];
+    const chosen = activePool[hash % activePool.length];
     return { originalPrice: chosen.orig, discountPercent: chosen.disc };
 }
 
@@ -75,7 +80,8 @@ export function computeOriginalPrice(
 export function resolveProductPricing(
     salePrice?: number | null,
     existingOriginalPrice?: number | null,
-    productKey?: string
+    productKey?: string,
+    excludeDiscount?: number
 ): ComputedPriceInfo {
     const hasPrice = typeof salePrice === 'number' && salePrice > 0;
     if (!hasPrice) {
@@ -107,7 +113,7 @@ export function resolveProductPricing(
     }
 
     // Otherwise compute a varied original price ending in 99 with 10%-30% discount
-    const computed = computeOriginalPrice(price, productKey);
+    const computed = computeOriginalPrice(price, productKey, excludeDiscount);
     return {
         hasPrice: true,
         price,
