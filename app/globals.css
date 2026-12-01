@@ -1380,8 +1380,8 @@ html.dark .otp:not(.otp-light) .otp-cell,
   --ink-4: #71717a;
   --ink-5: #a1a1aa;
   --ink-rgb: 24, 24, 27;
-  --pane: rgba(244, 244, 245, 0.92);
-  --pane-edge: rgba(24, 24, 27, 0.12);
+  --pane: #ffffff;
+  --pane-edge: rgba(24, 24, 27, 0.14);
 
   /* the frame is the composition. It never moves, which is
      what gives the magnet a stable home to measure from and
@@ -1488,6 +1488,11 @@ html.dark .otp:not(.otp-light) .otp-cell,
 /* the edge, and NOTHING until Stroke asks for it. A hairline
    nobody switched on is a hairline the control cannot remove,
    which is the same bug the background had. */
+.sek-light .sek-skin {
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
 .sek-skin::before {
   content: "";
   position: absolute;

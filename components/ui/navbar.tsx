@@ -27,8 +27,11 @@ export default function Navbar() {
     const { count: wishlistCount, openDrawer: openWishlistDrawer } = useWishlist();
 
     useEffect(() => {
-        const handleScroll = () => setHasScrolled(window.scrollY > 20);
-        window.addEventListener('scroll', handleScroll);
+        const handleScroll = () => {
+            const scrolled = window.scrollY > 20;
+            setHasScrolled((prev) => (prev === scrolled ? prev : scrolled));
+        };
+        window.addEventListener('scroll', handleScroll, { passive: true });
         return () => window.removeEventListener('scroll', handleScroll);
     }, []);
 
@@ -73,10 +76,8 @@ export default function Navbar() {
             }
         };
         updatePosition();
-        window.addEventListener('scroll', updatePosition);
-        window.addEventListener('resize', updatePosition);
+        window.addEventListener('resize', updatePosition, { passive: true });
         return () => {
-            window.removeEventListener('scroll', updatePosition);
             window.removeEventListener('resize', updatePosition);
         };
     }, [isHomePage]);

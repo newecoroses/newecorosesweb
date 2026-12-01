@@ -22,7 +22,7 @@ interface AddonModalProps {
 
 export default function AddonModal({ isOpen, onClose, onContinue }: AddonModalProps) {
     const router = useRouter();
-    const { addItem, isBuyNowMode, addonModalTargetItem } = useCart();
+    const { items: cartItems, addItem, isBuyNowMode, addonModalTargetItem } = useCart();
     const [activeTab, setActiveTab] = useState<string>('all');
     const [selectedOccasion, setSelectedOccasion] = useState<string>('');
     // Map of addon id -> selected quantity in modal
@@ -125,6 +125,21 @@ export default function AddonModal({ isOpen, onClose, onContinue }: AddonModalPr
 
     const handleProceed = () => {
         if (isNavigating) return;
+
+        // Block checkout for products with no price set
+        if (isBuyNowMode && addonModalTargetItem && (addonModalTargetItem.price === null || addonModalTargetItem.price === undefined || Number(addonModalTargetItem.price) <= 0)) {
+            onClose();
+            const waText = `Hi! I would like to enquire about ${addonModalTargetItem.name}.\n\nProduct: https://www.newecoroses.com/product/${addonModalTargetItem.slug}`;
+            window.open(`https://wa.me/919936911611?text=${encodeURIComponent(waText)}`, '_blank', 'noopener,noreferrer');
+            return;
+        }
+
+        if (!isBuyNowMode && cartItems.some((i) => !i.price || Number(i.price) <= 0)) {
+            onClose();
+            router.push('/cart');
+            return;
+        }
+
         setIsNavigating(true);
 
         const safetyTimer = setTimeout(() => {

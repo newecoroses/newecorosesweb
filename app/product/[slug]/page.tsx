@@ -104,7 +104,6 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
     const [imgError, setImgError] = useState(false);
     const [quantity, setQuantity] = useState(1);
     const [selectedVariant, setSelectedVariant] = useState('');
-    const [isWishlisted, setIsWishlisted] = useState(false);
     const [activeTab, setActiveTab] = useState<'about' | 'details' | 'reviews'>('about');
     const [justAdded, setJustAdded] = useState(false);
 
@@ -116,17 +115,14 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
     }, [selectedImage, product?.id]);
 
     useEffect(() => {
-        const saved = localStorage.getItem('newecoroses_delivery_loc');
-        if (saved) setDeliveryLoc(saved);
+        try {
+            const saved = localStorage.getItem('newecoroses_delivery_loc');
+            if (saved) setDeliveryLoc(saved);
+        } catch {}
     }, []);
 
     const { isWishlisted: checkWishlisted, toggleWishlist: ctxToggleWishlist } = useWishlist();
-
-    // Check wishlist state
-    useEffect(() => {
-        if (!product) return;
-        setIsWishlisted(checkWishlisted(product.id));
-    }, [product, checkWishlisted]);
+    const isWishlisted = product ? checkWishlisted(product.id) : false;
 
     const toggleWishlist = () => {
         if (!product) return;
@@ -141,7 +137,6 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
             image_url: primaryImg,
             tag: product.tag,
         });
-        setIsWishlisted(!isWishlisted);
     };
 
     useEffect(() => {
@@ -454,6 +449,20 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
         });
     }, [product, selectedVariant, variantConfig]);
 
+    // Meta Pixel ViewContent event (must run unconditionally before any early returns)
+    useEffect(() => {
+        if (product?.id && product.is_visible !== false) {
+            const pInfo = getProductPriceInfo(product);
+            trackViewContent({
+                id: product.id,
+                name: product.name,
+                price: pInfo.hasPrice ? pInfo.price : 0,
+                currency: 'INR',
+                category: product.collection_name,
+            });
+        }
+    }, [product?.id]);
+
     if (loading) {
         return (
             <div className="pt-[72px] sm:pt-[76px] lg:pt-[82px] pb-14 bg-[#faf8f5] min-h-screen animate-pulse">
@@ -503,8 +512,8 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
         );
     }
 
-    const allImages = product.images?.length > 0 ? product.images : [product.image_url];
-    const images = allImages.filter(img => !img.startsWith('HIDDEN::'));
+    const allImages = (Array.isArray(product.images) && product.images.length > 0 ? product.images : [product.image_url]).filter(Boolean);
+    const images = allImages.filter((img): img is string => typeof img === 'string' && !img.startsWith('HIDDEN::'));
 
     const { hasPrice, price: rawPrice, originalPrice: rawOriginalPrice, discountPercent, rating, reviewCount } = getProductPriceInfo(product);
 
@@ -518,19 +527,6 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
     const originalPrice = rawOriginalPrice > rawPrice 
         ? (variantConfig ? Math.round(rawOriginalPrice * activeMultiplier) : rawOriginalPrice)
         : Math.round(price * 1.25);
-
-    // Meta Pixel ViewContent event
-    useEffect(() => {
-        if (product?.id && product.is_visible !== false) {
-            trackViewContent({
-                id: product.id,
-                name: product.name,
-                price: price || 0,
-                currency: 'INR',
-                category: product.collection_name,
-            });
-        }
-    }, [product?.id]);
 
     const displaySuggestions = relatedProducts.length > 0
         ? relatedProducts
@@ -558,6 +554,7 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
     const currentCartQty = cartItem ? cartItem.quantity : 0;
 
     const handleAddToCart = () => {
+        if (!hasPrice || !price) return; // no-price products cannot be added to cart
         const itemName = hasActiveVariant ? `${product.name} (${selectedVariant})` : product.name;
         addItem({
             id: variantItemId,
@@ -576,8 +573,8 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
             id: item.id,
             name: item.name,
             slug: item.slug,
-            image_url: item.image_url,
-            price: itemPricing.hasPrice ? itemPricing.price : 549,
+            image_url: item.image_url || '/images/placeholder.webp',
+            price: itemPricing.hasPrice ? itemPricing.price : null,
         });
         setAddedSuggestedId(item.id);
         setTimeout(() => setAddedSuggestedId(null), 1500);
@@ -585,6 +582,7 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
 
     const handleBuyNow = () => {
         if (!product) return;
+        if (!hasPrice || !price) return; // no-price products cannot proceed to checkout
         const itemName = hasActiveVariant ? `${product.name} (${selectedVariant})` : product.name;
         openAddonModal({
             id: variantItemId,
@@ -938,7 +936,7 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
                                             <Link href={`/product/${item.slug}`} className="block">
                                                 <div className="relative aspect-[4/5] w-full rounded-lg overflow-hidden mb-1 bg-[#faf7f2]">
                                                     <Image
-                                                        src={item.image_url}
+                                                        src={item.image_url || '/images/placeholder.webp'}
                                                         alt={item.name}
                                                         fill
                                                         className="object-cover group-hover:scale-105 transition-transform duration-300"

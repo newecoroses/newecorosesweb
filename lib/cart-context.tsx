@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, useMemo, type ReactNode } from 'react';
 import { trackAddToCart } from '@/lib/meta-pixel';
 
 /* ── Types ──────────────────────────────────────────────────────────────── */
@@ -131,12 +131,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
         setIsBuyNowMode(false);
     }, []);
 
+    const value = useMemo(() => ({
+        items, addItem, removeItem, updateQuantity, getItemQuantity, clearCart,
+        itemCount, isDrawerOpen, openDrawer, closeDrawer, toggleDrawer,
+        isAddonModalOpen, addonModalTargetItem, isBuyNowMode, openAddonModal, closeAddonModal,
+    }), [
+        items, addItem, removeItem, updateQuantity, getItemQuantity, clearCart,
+        itemCount, isDrawerOpen, openDrawer, closeDrawer, toggleDrawer,
+        isAddonModalOpen, addonModalTargetItem, isBuyNowMode, openAddonModal, closeAddonModal,
+    ]);
+
     return (
-        <CartContext.Provider value={{
-            items, addItem, removeItem, updateQuantity, getItemQuantity, clearCart,
-            itemCount, isDrawerOpen, openDrawer, closeDrawer, toggleDrawer,
-            isAddonModalOpen, addonModalTargetItem, isBuyNowMode, openAddonModal, closeAddonModal,
-        }}>
+        <CartContext.Provider value={value}>
             {children}
         </CartContext.Provider>
     );

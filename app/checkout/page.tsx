@@ -10,9 +10,8 @@ import OtpModal from '@/components/checkout/otp-modal';
 import { evaluatePincode, PincodeCheckResult } from '@/lib/kolkata-pincodes';
 import AnimatedDeliveryScooter from '@/components/ui/animated-delivery-scooter';
 import { trackInitiateCheckout, trackPurchase } from '@/lib/meta-pixel';
-import { Search } from '@/components/ui/search';
+import CheckoutHeader from '@/components/checkout/checkout-header';
 import { useWishlist } from '@/lib/wishlist-context';
-import { Heart, User } from 'lucide-react';
 
 declare global {
     interface Window { Razorpay: any; }
@@ -57,7 +56,7 @@ const fieldCls = [
 function CheckoutContent() {
     const router = useRouter();
     const searchParams = useSearchParams();
-    const { items: cartItems, clearCart, removeItem } = useCart();
+    const { items: cartItems, clearCart, removeItem, addItem } = useCart();
     const { count: wishlistCount, openDrawer: openWishlistDrawer } = useWishlist();
     const razorpayLoadedRef = useRef(false);
     const hasTrackedCheckoutRef = useRef(false);
@@ -94,12 +93,39 @@ function CheckoutContent() {
         };
     }, [isBuyNow, searchParams]);
 
-    const items = useMemo(() => {
+    const rawItems = useMemo(() => {
         if (!isBuyNow) return cartItems;
         if (buyNowSessionItems && buyNowSessionItems.length > 0) return buyNowSessionItems;
         if (buyNowItem) return [buyNowItem];
         return [];
     }, [isBuyNow, cartItems, buyNowSessionItems, buyNowItem]);
+
+    // Products with no price set must NEVER go to online checkout
+    const unpricedItems = useMemo(
+        () => rawItems.filter((i) => !i.price || Number(i.price) <= 0),
+        [rawItems]
+    );
+    const items = useMemo(
+        () => rawItems.filter((i) => typeof i.price === 'number' ? i.price > 0 : Number(i.price) > 0),
+        [rawItems]
+    );
+
+    const handleAddCheckoutItem = (item: { id: string; name: string; slug: string; image_url: string; price: number }) => {
+        if (!item.price || item.price <= 0) return;
+        if (isBuyNow) {
+            const base = buyNowSessionItems && buyNowSessionItems.length > 0
+                ? buyNowSessionItems
+                : (buyNowItem ? [buyNowItem] : []);
+            const existingIdx = base.findIndex((x) => x.id === item.id);
+            const next = existingIdx >= 0
+                ? base.map((x, idx) => idx === existingIdx ? { ...x, quantity: (x.quantity || 1) + 1 } : x)
+                : [...base, { ...item, quantity: 1 }];
+            setBuyNowSessionItems(next);
+            try { sessionStorage.setItem('ner_buy_now', JSON.stringify(next)); } catch {}
+        } else {
+            addItem(item);
+        }
+    };
 
     /* Coupon */
     const [couponInput, setCouponInput] = useState('');
@@ -539,18 +565,62 @@ function CheckoutContent() {
         );
     }
 
+    if (unpricedItems.length > 0 && items.length === 0) {
+        const waText = `Hi! I would like to enquire and order the following items:\n\n${unpricedItems
+            .map((i, idx) => `${idx + 1}. ${i.name} (Qty: ${i.quantity || 1}) [Price on Request]`)
+            .join('\n')}\n\nPlease share pricing and availability.`;
+        const waHref = `https://wa.me/919936911611?text=${encodeURIComponent(waText)}`;
+        return (
+            <>
+                <CheckoutHeader
+                    wishlistCount={wishlistCount}
+                    openWishlistDrawer={openWishlistDrawer}
+                    router={router}
+                    onAddItem={handleAddCheckoutItem}
+                />
+                <div style={{ '--st-brand': '#bfa81f' } as any} className="min-h-[calc(100vh-64px)] bg-white flex flex-col items-center justify-center px-6 text-center font-[Inter,sans-serif]">
+                    <div className="w-16 h-16 rounded-full bg-emerald-50 flex items-center justify-center mb-5 border border-emerald-200">
+                        <svg className="w-7 h-7 fill-[#16a34a]" viewBox="0 0 24 24">
+                            <path d="M12.012 2c-5.506 0-9.989 4.478-9.99 9.984 0 1.763.459 3.485 1.332 5.001L2 22l5.127-1.343c1.465.799 3.116 1.22 4.881 1.22.004 0 .007 0 .011 0 5.504 0 9.988-4.478 9.989-9.985 0-2.668-1.039-5.176-2.927-7.062A9.923 9.923 0 0 0 12.012 2zm5.66 14.195c-.237.667-1.376 1.272-1.9 1.346-.494.07-1.134.1-3.32-.806-2.797-1.159-4.597-4.004-4.737-4.191-.14-.187-1.136-1.514-1.136-2.887 0-1.373.719-2.05.976-2.332.257-.282.561-.353.748-.353.187 0 .374.002.537.01.173.008.406-.065.635.485.237.569.807 1.97.877 2.112.07.141.117.306.023.493-.094.187-.14.305-.281.47-.14.165-.295.369-.422.496-.14.141-.286.295-.123.575.163.28 0.725 1.196 1.558 1.938 1.07.953 1.973 1.25 2.253 1.39.28.14.444.117.608-.07.163-.187.699-.817.886-1.097.187-.28.374-.235.631-.14.257.094 1.636.77 1.916.91.28.14.468.211.538.328.07.117.07.678-.167 1.345z" />
+                        </svg>
+                    </div>
+                    <h1 className="text-[26px] font-extrabold tracking-tight text-[#111] mb-2">Price on Request</h1>
+                    <p className="text-[#555] text-[15px] mb-6 max-w-md leading-relaxed">
+                        Products without a fixed price cannot go to online checkout. Connect with our florist directly on WhatsApp for pricing and instant ordering.
+                    </p>
+                    <div className="flex flex-wrap items-center justify-center gap-3">
+                        <a href={waHref} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 bg-[#16a34a] hover:bg-[#15803d] text-white px-6 py-3 rounded-[14px] text-[14px] font-bold tracking-wide transition-all">
+                            Enquire on WhatsApp
+                        </a>
+                        <Link href="/shop" className="inline-flex items-center gap-2 bg-[#f4f4f4] hover:bg-[#eaeaea] text-[#111] px-6 py-3 rounded-[14px] text-[14px] font-bold tracking-wide transition-all">
+                            Browse Priced Bouquets
+                        </Link>
+                    </div>
+                </div>
+            </>
+        );
+    }
+
     if (!isBuyNow && items.length === 0) {
         return (
-            <div style={{ '--st-brand': '#bfa81f' } as any} className="min-h-screen bg-white flex flex-col items-center justify-center px-6 text-center font-[Inter,sans-serif]">
-                <div className="w-16 h-16 rounded-full bg-[#bfa81f]/10 flex items-center justify-center mb-5">
-                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#bfa81f" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+            <>
+                <CheckoutHeader
+                    wishlistCount={wishlistCount}
+                    openWishlistDrawer={openWishlistDrawer}
+                    router={router}
+                    onAddItem={handleAddCheckoutItem}
+                />
+                <div style={{ '--st-brand': '#bfa81f' } as any} className="min-h-[calc(100vh-64px)] bg-white flex flex-col items-center justify-center px-6 text-center font-[Inter,sans-serif]">
+                    <div className="w-16 h-16 rounded-full bg-[#bfa81f]/10 flex items-center justify-center mb-5">
+                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#bfa81f" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+                    </div>
+                    <h1 className="text-[28px] font-extrabold tracking-tight text-[#111] mb-2">Your cart is empty</h1>
+                    <p className="text-[#555] text-[15px] mb-6 max-w-xs leading-relaxed">Browse our fresh flower bouquets and celebratory hampers — or search above to add directly.</p>
+                    <Link href="/shop" className="inline-flex items-center gap-2 bg-[#bfa81f] hover:bg-[#a89216] text-white px-6 py-3 rounded-[14px] text-[14px] font-bold tracking-wide transition-all">
+                        Continue Shopping
+                    </Link>
                 </div>
-                <h1 className="text-[28px] font-extrabold tracking-tight text-[#111] mb-2">Your cart is empty</h1>
-                <p className="text-[#555] text-[15px] mb-6 max-w-xs leading-relaxed">Browse our fresh flower bouquets and celebratory hampers.</p>
-                <Link href="/shop" className="inline-flex items-center gap-2 bg-[#bfa81f] hover:bg-[#a89216] text-white px-6 py-3 rounded-[14px] text-[14px] font-bold tracking-wide transition-all">
-                    Continue Shopping
-                </Link>
-            </div>
+            </>
         );
     }
 
@@ -652,87 +722,12 @@ function CheckoutContent() {
             `}</style>
 
             {/* ── Full checkout nav header ── */}
-            <header className="sticky top-0 z-50 bg-white border-b border-black/[0.08] h-[64px] flex items-center px-4 sm:px-6 shadow-2xs gap-4">
-
-                {/* Brand Logo */}
-                <Link href="/" className="flex items-center gap-2 group flex-shrink-0 select-none mr-4">
-                    <Image
-                        src="/favicon_io/android-chrome-512x512.png"
-                        alt="New Eco Roses Logo"
-                        width={32}
-                        height={32}
-                        priority
-                        className="rounded-full transition-transform group-hover:scale-105"
-                    />
-                    <div className="flex items-center gap-2">
-                        <span className="font-sans text-[19px] sm:text-[21px] font-black text-black tracking-tight">
-                            ner
-                        </span>
-                        <div className="h-4 w-[1.5px] bg-black/25" />
-                        <div className="flex flex-col text-[7.5px] font-extrabold tracking-[0.14em] uppercase text-black leading-none">
-                            <span>NEW</span>
-                            <span className="my-[1px]">ECO</span>
-                            <span>ROSES</span>
-                        </div>
-                    </div>
-                </Link>
-
-                {/* Centre nav links — hidden on mobile */}
-                <nav className="hidden md:flex items-center gap-1 flex-1">
-                    <Link
-                        href="/"
-                        className="px-3 py-1.5 rounded-full text-[13px] font-semibold text-black/70 hover:text-black hover:bg-black/[0.05] transition-all"
-                    >
-                        Home
-                    </Link>
-                    <Link
-                        href="/shop"
-                        className="px-3 py-1.5 rounded-full text-[13px] font-semibold text-black/70 hover:text-black hover:bg-black/[0.05] transition-all"
-                    >
-                        Categories
-                    </Link>
-                    <Link
-                        href="/track-order"
-                        className="px-3 py-1.5 rounded-full text-[13px] font-semibold text-black/70 hover:text-black hover:bg-black/[0.05] transition-all"
-                    >
-                        Track Order
-                    </Link>
-                </nav>
-
-                {/* Right side actions */}
-                <div className="flex items-center gap-2 ml-auto">
-                    {/* Bencho Seek search — compact pill */}
-                    <Search
-                        compact
-                        placeholder="Search bouquets…"
-                        onSearch={(q) => { if (q.trim()) router.push(`/shop?q=${encodeURIComponent(q.trim())}`); }}
-                        className="hidden sm:flex"
-                    />
-
-                    {/* Wishlist heart with badge */}
-                    <button
-                        onClick={openWishlistDrawer}
-                        aria-label="Open wishlist"
-                        className="relative flex items-center justify-center w-10 h-10 rounded-full hover:bg-black/[0.06] transition-colors"
-                    >
-                        <Heart className="w-[22px] h-[22px] text-black/70" strokeWidth={1.8} />
-                        {wishlistCount > 0 && (
-                            <span className="absolute top-0.5 right-0.5 min-w-[16px] h-[16px] px-[3px] bg-rose-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center leading-none">
-                                {wishlistCount > 9 ? '9+' : wishlistCount}
-                            </span>
-                        )}
-                    </button>
-
-                    {/* Account icon */}
-                    <Link
-                        href="/contact"
-                        aria-label="Account"
-                        className="flex items-center justify-center w-10 h-10 rounded-full hover:bg-black/[0.06] transition-colors"
-                    >
-                        <User className="w-[22px] h-[22px] text-black/70" strokeWidth={1.8} />
-                    </Link>
-                </div>
-            </header>
+            <CheckoutHeader
+                wishlistCount={wishlistCount}
+                openWishlistDrawer={openWishlistDrawer}
+                router={router}
+                onAddItem={handleAddCheckoutItem}
+            />
 
             {/* ── Page shell ── */}
             <div className="ner-checkout min-h-screen bg-white text-black">

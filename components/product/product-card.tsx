@@ -1,10 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, memo } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { motion } from 'framer-motion';
 import { Plus, Check, Star, ShoppingCart, Heart } from 'lucide-react';
 import { fetchWhatsappSettings } from '@/lib/supabase';
 import { trackEnquiry } from '@/lib/analytics';
@@ -26,6 +24,8 @@ export interface Product {
 }
 
 const FALLBACK_PHONE = '919936911611';
+let sharedWhatsappPhone = FALLBACK_PHONE;
+let whatsappFetchStarted = false;
 
 // Tiny 1×1 blurred placeholder so images have a warm background while loading
 const BLUR_PLACEHOLDER =
@@ -61,22 +61,28 @@ export function getProductPriceInfo(product: {
     };
 }
 
-export default function ProductCard({ product, index = 0 }: { product: Product; index?: number }) {
-    const router = useRouter();
+function ProductCardInner({ product, index = 0 }: { product: Product; index?: number }) {
     const [isHovered, setIsHovered] = useState(false);
     const [currentImageIdx, setCurrentImageIdx] = useState(0);
     const [justAdded, setJustAdded] = useState(false);
-    const [whatsappPhone, setWhatsappPhone] = useState(FALLBACK_PHONE);
-    const { addItem, getItemQuantity, openDrawer, openAddonModal } = useCart();
+    const [whatsappPhone, setWhatsappPhone] = useState(sharedWhatsappPhone);
+    const { addItem, getItemQuantity, openAddonModal } = useCart();
     const { isWishlisted, toggleWishlist } = useWishlist();
     const cartQuantity = getItemQuantity(product.id);
     const wishlisted = isWishlisted(product.id);
 
     useEffect(() => {
+        if (whatsappFetchStarted && sharedWhatsappPhone !== whatsappPhone) {
+            setWhatsappPhone(sharedWhatsappPhone);
+            return;
+        }
+        whatsappFetchStarted = true;
         fetchWhatsappSettings()
             .then((s) => {
                 if (s?.phone_number) {
-                    setWhatsappPhone(s.phone_number.replace(/\D/g, ''));
+                    const clean = s.phone_number.replace(/\D/g, '');
+                    sharedWhatsappPhone = clean;
+                    if (clean !== whatsappPhone) setWhatsappPhone(clean);
                 }
             })
             .catch(() => {});
@@ -86,9 +92,8 @@ export default function ProductCard({ product, index = 0 }: { product: Product; 
     const whatsappUrl = `https://wa.me/${whatsappPhone}?text=${encodeURIComponent(whatsappMsg)}`;
 
     // Extract images, deduplicated, main image first
-    const allImages = [...new Set([product.image_url, ...(product.images || [])])]
-        .filter(Boolean)
-        .filter(img => !img.startsWith('HIDDEN::'));
+    const allImages = [...new Set([product.image_url, ...(Array.isArray(product.images) ? product.images : [])])]
+        .filter((img): img is string => typeof img === 'string' && img.length > 0 && !img.startsWith('HIDDEN::'));
 
     const primaryImage = allImages[0] || '/images/placeholder.webp';
     const [imgSrc, setImgSrc] = useState(primaryImage);
@@ -151,12 +156,13 @@ export default function ProductCard({ product, index = 0 }: { product: Product; 
     const handleBuyNow = (e: React.MouseEvent) => {
         e.preventDefault();
         e.stopPropagation();
+        if (!hasPrice) return; // no-price products cannot proceed to checkout
         openAddonModal({
             id: product.id,
             name: product.name,
             slug: product.slug,
             image_url: product.image_url,
-            price: hasPrice ? price : null,
+            price: price,
         }, true);
     };
 
@@ -246,10 +252,10 @@ export default function ProductCard({ product, index = 0 }: { product: Product; 
                     }}
                     aria-label={wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
                     title={wishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
-                    className={`absolute top-2.5 right-2.5 z-20 w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-sm transition-all cursor-pointer shadow-xs ${
+                    className={`absolute top-2.5 right-2.5 z-20 w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer shadow-xs ${
                         wishlisted
-                            ? 'bg-rose-500 text-white scale-105'
-                            : 'bg-white/85 hover:bg-white text-zinc-700 hover:text-rose-500'
+                            ? 'bg-rose-500 text-white'
+                            : 'bg-white/95 hover:bg-white text-zinc-700 hover:text-rose-500'
                     }`}
                 >
                     <Heart size={15} className={wishlisted ? 'fill-white text-white' : ''} />
@@ -378,3 +384,6 @@ export default function ProductCard({ product, index = 0 }: { product: Product; 
         </div>
     );
 }
+
+const ProductCard = memo(ProductCardInner);
+export default ProductCard;

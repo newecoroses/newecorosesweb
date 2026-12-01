@@ -21,7 +21,7 @@ import { usePathname } from 'next/navigation';
  */
 
 const STORAGE_PREFIX = '__scroll__';
-const MAX_POLL_ATTEMPTS = 50; // 50 × 60ms = 3s max wait for async content
+const MAX_POLL_ATTEMPTS = 15; // 15 × 120ms = 1.8s max wait without continuous layout thrashing
 
 export default function ScrollRestorer() {
     const pathname = usePathname();
@@ -164,8 +164,8 @@ export default function ScrollRestorer() {
             requestAnimationFrame(tryRestore);
         });
 
-        // Then poll every 60ms until content loads
-        pollTimer.current = setInterval(tryRestore, 60);
+        // Then poll gently until content loads
+        pollTimer.current = setInterval(tryRestore, 120);
     }
 
     return null;

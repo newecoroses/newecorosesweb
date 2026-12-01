@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 
 export interface WishlistItem {
     id: string;
@@ -116,10 +116,15 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
         } catch {}
     }, []);
 
+    const wishlistIds = useMemo(() => new Set(items.map((i) => i.id)), [items]);
+
     const isWishlisted = useCallback(
-        (id: string) => items.some((i) => i.id === id),
-        [items]
+        (id: string) => wishlistIds.has(id),
+        [wishlistIds]
     );
+
+    const openDrawer = useCallback(() => setIsDrawerOpen(true), []);
+    const closeDrawer = useCallback(() => setIsDrawerOpen(false), []);
 
     const toggleWishlist = useCallback(
         (item: WishlistItem) => {
@@ -154,23 +159,38 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
         refreshUser();
     }, [refreshUser]);
 
+    const value = useMemo(
+        () => ({
+            items,
+            count: items.length,
+            user,
+            isWishlisted,
+            toggleWishlist,
+            removeFromWishlist,
+            clearWishlist,
+            isDrawerOpen,
+            openDrawer,
+            closeDrawer,
+            refreshUser,
+            signOutUser,
+        }),
+        [
+            items,
+            user,
+            isWishlisted,
+            toggleWishlist,
+            removeFromWishlist,
+            clearWishlist,
+            isDrawerOpen,
+            openDrawer,
+            closeDrawer,
+            refreshUser,
+            signOutUser,
+        ]
+    );
+
     return (
-        <WishlistContext.Provider
-            value={{
-                items,
-                count: items.length,
-                user,
-                isWishlisted,
-                toggleWishlist,
-                removeFromWishlist,
-                clearWishlist,
-                isDrawerOpen,
-                openDrawer: () => setIsDrawerOpen(true),
-                closeDrawer: () => setIsDrawerOpen(false),
-                refreshUser,
-                signOutUser,
-            }}
-        >
+        <WishlistContext.Provider value={value}>
             {children}
         </WishlistContext.Provider>
     );

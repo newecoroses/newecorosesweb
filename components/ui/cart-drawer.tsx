@@ -53,6 +53,11 @@ export default function CartDrawer() {
 
     const handleProceedToCheckout = () => {
         closeDrawer();
+        if (hasUnpriced) {
+            // Products without price must not go to checkout — route to Cart for WhatsApp enquiry flow
+            router.push('/cart');
+            return;
+        }
         openAddonModal();
     };
 
@@ -261,15 +266,26 @@ export default function CartDrawer() {
                                     </div>
                                 </div>
 
-                                {/* Primary Proceed to Checkout Button */}
-                                <button
-                                    type="button"
-                                    onClick={handleProceedToCheckout}
-                                    className="w-full min-h-[48px] bg-[#bfa81f] hover:bg-[#a89216] text-white rounded-[12px] font-bold text-xs uppercase tracking-wider transition-all shadow-sm hover:shadow-md active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer"
-                                >
-                                    <span>Proceed to Secure Checkout</span>
-                                    <ArrowRight size={14} />
-                                </button>
+                                {/* Primary Proceed to Checkout / Cart Enquiry Button */}
+                                {hasUnpriced ? (
+                                    <button
+                                        type="button"
+                                        onClick={handleProceedToCheckout}
+                                        className="w-full min-h-[48px] bg-[#bfa81f] hover:bg-[#a89216] text-white rounded-[12px] font-bold text-xs uppercase tracking-wider transition-all shadow-sm hover:shadow-md active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer"
+                                    >
+                                        <span>Continue to WhatsApp Enquiry</span>
+                                        <ArrowRight size={14} />
+                                    </button>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        onClick={handleProceedToCheckout}
+                                        className="w-full min-h-[48px] bg-[#bfa81f] hover:bg-[#a89216] text-white rounded-[12px] font-bold text-xs uppercase tracking-wider transition-all shadow-sm hover:shadow-md active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer"
+                                    >
+                                        <span>Proceed to Secure Checkout</span>
+                                        <ArrowRight size={14} />
+                                    </button>
+                                )}
 
                                 {/* WhatsApp Button */}
                                 <a

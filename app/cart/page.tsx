@@ -45,6 +45,10 @@ import { AVAILABLE_COUPONS, calculateDiscount, Coupon } from '@/lib/coupons';
 import DeliveryLocationModal from '@/components/ui/delivery-location-modal';
 import AuthDrawer from '@/components/cart/auth-drawer';
 import AnimatedDeliveryScooter, { FreeDeliveryBadge, FreeDeliveryPillButton } from '@/components/ui/animated-delivery-scooter';
+import WhatsappIcon from '@/components/ui/whatsapp-icon';
+import { fetchWhatsappSettings } from '@/lib/supabase';
+
+const FALLBACK_WHATSAPP_PHONE = '919936911611';
 
 interface OccasionOption {
     id: string;
@@ -237,6 +241,14 @@ export default function CartPage() {
 
     const [isTotalBillOpen, setIsTotalBillOpen] = useState(true);
     const [qtyDropdownOpenId, setQtyDropdownOpenId] = useState<string | null>(null);
+    const [whatsappPhone, setWhatsappPhone] = useState(FALLBACK_WHATSAPP_PHONE);
+    const [wpRedirectUrl, setWpRedirectUrl] = useState('');
+
+    useEffect(() => {
+        fetchWhatsappSettings()
+            .then((s) => { if (s?.phone_number) setWhatsappPhone(s.phone_number); })
+            .catch(() => {});
+    }, []);
 
     // Check verification status and saved selections from localStorage on mount
     useEffect(() => {
@@ -319,6 +331,10 @@ export default function CartPage() {
     }, []);
 
     // Calculate subtotal & estimated MRP savings
+    const hasUnpricedItems = useMemo(() => {
+        return items.some((item) => !item.price || Number(item.price) <= 0);
+    }, [items]);
+
     const subtotal = useMemo(() => {
         return items.reduce((sum, item) => sum + (Number(item.price) || 0) * item.quantity, 0);
     }, [items]);
@@ -484,12 +500,52 @@ export default function CartPage() {
         }
     };
 
+    const buildCartWhatsAppUrl = (userOverride?: { email: string; name: string; phone: string }) => {
+        const u = userOverride || verifiedUser;
+        const origin = typeof window !== 'undefined' ? window.location.origin : 'https://www.newecoroses.com';
+        const itemLines = items.map((item, idx) => {
+            const p = Number(item.price) || 0;
+            const priceLabel = p > 0 ? `₹${p.toLocaleString('en-IN')}` : 'Price on Request';
+            return `${idx + 1}. ${item.name} (Qty: ${item.quantity}) — ${priceLabel}\n   ${origin}/product/${item.slug}`;
+        });
+        const customerLines = [
+            u?.name ? `Name: ${u.name}` : '',
+            u?.phone ? `Phone: ${u.phone}` : '',
+            u?.email ? `Email: ${u.email}` : '',
+            selectedOccasion ? `Occasion: ${selectedOccasion}` : '',
+        ].filter(Boolean);
+
+        const message = [
+            'Hi! I would like to enquire & place an order on WhatsApp:',
+            '',
+            ...itemLines,
+            ...(customerLines.length ? ['', 'Customer Details:', ...customerLines] : []),
+            '',
+            'Please share final quote & availability. Thank you!',
+        ].join('\n');
+
+        return `https://wa.me/${whatsappPhone.replace(/\D/g, '') || FALLBACK_WHATSAPP_PHONE}?text=${encodeURIComponent(message)}`;
+    };
+
+    const openWhatsAppEnquiry = (userOverride?: { email: string; name: string; phone: string }) => {
+        const waUrl = buildCartWhatsAppUrl(userOverride);
+        setWpRedirectUrl(waUrl);
+        const win = window.open(waUrl, '_blank', 'noopener,noreferrer');
+        if (!win) {
+            window.location.href = waUrl;
+        }
+    };
+
     // Auth drawer completed callback
     const handleAuthSuccess = (userData: { email: string; name: string; phone: string }) => {
         setIsVerified(true);
         setVerifiedUser(userData);
         setIsAuthDrawerOpen(false);
-        // After confirming email, only then proceed to checkout as requested!
+        // Products without a fixed price MUST NOT go to checkout — route to WhatsApp (wp) instead
+        if (hasUnpricedItems) {
+            openWhatsAppEnquiry(userData);
+            return;
+        }
         router.push('/checkout');
     };
 
@@ -507,6 +563,8 @@ export default function CartPage() {
 
         if (!isVerified) {
             setIsAuthDrawerOpen(true);
+        } else if (hasUnpricedItems) {
+            openWhatsAppEnquiry();
         } else {
             router.push('/checkout');
         }
@@ -999,7 +1057,13 @@ export default function CartPage() {
                                                     </Link>
 
                                                     <div className="text-[15px] font-bold text-[#111] mt-1">
-                                                        ₹{price.toLocaleString('en-IN')}
+                                                        {price > 0 ? (
+                                                            `₹${price.toLocaleString('en-IN')}`
+                                                        ) : (
+                                                            <span className="text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md">
+                                                                Price on Request · WP Enquiry
+                                                            </span>
+                                                        )}
                                                     </div>
 
                                                     {/* Dropdown Qty Selector (Matches "Qty 1 ?" in Image 1) */}
@@ -1620,11 +1684,33 @@ export default function CartPage() {
                                     </div>
                                 )}
 
-                                {/* BIG CTA BUTTON: Login/Signup or Proceed to Checkout */}
+                                {hasUnpricedItems && (
+                                    <div className="mb-2.5 px-3 py-2.5 rounded-[10px] bg-amber-50 border border-amber-200 text-amber-900 text-xs font-medium leading-snug">
+                                        Your cart includes <strong>Price on Request</strong> item(s). After verification, you&apos;ll be directed to <strong>WhatsApp</strong> instead of online checkout.
+                                    </div>
+                                )}
+
+                                {wpRedirectUrl && (
+                                    <a
+                                        href={wpRedirectUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="mb-2.5 w-full px-3 py-2.5 rounded-[10px] bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs font-bold flex items-center justify-center gap-2 hover:bg-emerald-100 transition-colors"
+                                    >
+                                        <WhatsappIcon size={15} className="text-[#16a34a]" />
+                                        <span>Verified! Click here if WhatsApp didn&apos;t open</span>
+                                    </a>
+                                )}
+
+                                {/* BIG CTA BUTTON: Login/Signup, WhatsApp Enquiry, or Proceed to Checkout */}
                                 <button
                                     type="button"
                                     onClick={handleMainCtaClick}
-                                    className="w-full h-[50px] rounded-[12px] bg-[#bfa81f] hover:bg-[#a89216] active:scale-[0.99] text-white font-bold text-[14px] uppercase tracking-wider transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"
+                                    className={`w-full h-[50px] rounded-[12px] active:scale-[0.99] text-white font-bold text-[14px] uppercase tracking-wider transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer ${
+                                        isVerified && hasUnpricedItems
+                                            ? 'bg-[#16a34a] hover:bg-[#15803d]'
+                                            : 'bg-[#bfa81f] hover:bg-[#a89216]'
+                                    }`}
                                 >
                                     {!isVerified && (
                                         <div className="relative w-5 h-5 rounded-full overflow-hidden flex-shrink-0 border border-white/60 shadow-2xs">
@@ -1637,7 +1723,14 @@ export default function CartPage() {
                                             />
                                         </div>
                                     )}
-                                    <span>{isVerified ? 'Proceed to Checkout' : 'Login/Signup'}</span>
+                                    {isVerified && hasUnpricedItems && <WhatsappIcon size={17} />}
+                                    <span>
+                                        {!isVerified
+                                            ? 'Login/Signup'
+                                            : hasUnpricedItems
+                                            ? 'Enquire on WhatsApp'
+                                            : 'Proceed to Checkout'}
+                                    </span>
                                     <ArrowRight size={15} />
                                 </button>
 

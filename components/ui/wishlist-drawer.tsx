@@ -170,25 +170,43 @@ export default function WishlistDrawer() {
                                                     </div>
 
                                                     <div className="flex items-center gap-2 mt-1">
-                                                        <span className="text-sm font-extrabold text-[#111]">
-                                                            ₹{(item.price || 0).toLocaleString('en-IN')}
-                                                        </span>
-                                                        {item.original_price && item.original_price > item.price && (
-                                                            <span className="text-xs text-zinc-400 line-through">
-                                                                ₹{item.original_price.toLocaleString('en-IN')}
+                                                        {item.price && item.price > 0 ? (
+                                                            <>
+                                                                <span className="text-sm font-extrabold text-[#111]">
+                                                                    ₹{item.price.toLocaleString('en-IN')}
+                                                                </span>
+                                                                {item.original_price && item.original_price > item.price && (
+                                                                    <span className="text-xs text-zinc-400 line-through">
+                                                                        ₹{item.original_price.toLocaleString('en-IN')}
+                                                                    </span>
+                                                                )}
+                                                            </>
+                                                        ) : (
+                                                            <span className="text-xs font-semibold text-amber-700">
+                                                                Price on Request
                                                             </span>
                                                         )}
                                                     </div>
                                                 </div>
 
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleMoveToCart(item)}
-                                                    className="mt-2 w-full h-8 rounded-lg bg-[#111] hover:bg-black text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                                                >
-                                                    <ShoppingCart size={13} />
-                                                    <span>Add to Cart</span>
-                                                </button>
+                                                {item.price && item.price > 0 ? (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleMoveToCart(item)}
+                                                        className="mt-2 w-full h-8 rounded-lg bg-[#111] hover:bg-black text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                                                    >
+                                                        <ShoppingCart size={13} />
+                                                        <span>Add to Cart</span>
+                                                    </button>
+                                                ) : (
+                                                    <Link
+                                                        href={`/product/${item.slug}`}
+                                                        onClick={closeDrawer}
+                                                        className="mt-2 w-full h-8 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+                                                    >
+                                                        <span>View &amp; Enquire</span>
+                                                    </Link>
+                                                )}
                                             </div>
                                         </div>
                                     ))
@@ -199,15 +217,17 @@ export default function WishlistDrawer() {
                 )}
             </AnimatePresence>
 
-            <AuthDrawer
-                isOpen={isAuthOpen}
-                onClose={() => setIsAuthOpen(false)}
-                onSuccess={() => {
-                    setIsAuthOpen(false);
-                    window.dispatchEvent(new Event('ner:auth-changed'));
-                    refreshUser();
-                }}
-            />
+            {isAuthOpen && (
+                <AuthDrawer
+                    isOpen={isAuthOpen}
+                    onClose={() => setIsAuthOpen(false)}
+                    onSuccess={() => {
+                        setIsAuthOpen(false);
+                        window.dispatchEvent(new Event('ner:auth-changed'));
+                        refreshUser();
+                    }}
+                />
+            )}
         </>
     );
 }
