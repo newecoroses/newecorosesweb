@@ -53,11 +53,13 @@ export async function GET() {
             getAddonOverrides(),
         ]);
 
-        const dbProds: any[] = dbProdsResult;
+        const dbProds: any[] = (dbProdsResult || []).filter(
+            (p: any) => p.collection_slug !== 'admin-testing' && p.slug !== 'demo-testing-product-1rs'
+        );
 
         // 3. Merge with static products if not in DB
-        const dbSlugs = new Set(dbProds.map(p => p.slug));
-        const extraStatic = PRODUCTS.filter(p => !dbSlugs.has(p.slug)).map((p, idx) => ({
+        const dbSlugs = new Set(dbProds.map(p => String(p.slug || '').toLowerCase().trim()));
+        const extraStatic = PRODUCTS.filter(p => !dbSlugs.has(p.slug.toLowerCase().trim())).map((p, idx) => ({
             id: p.id,
             name: p.name,
             slug: p.slug,

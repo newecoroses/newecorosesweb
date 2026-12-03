@@ -162,6 +162,16 @@ export interface DBReviewVideo {
     is_visible: boolean; sort_order: number; created_at: string;
 }
 
+const isCorruptedOrBorrowedImage = (url: string | null | undefined): boolean => {
+    if (!url || typeof url !== 'string') return true;
+    const trimmed = url.trim();
+    if (!trimmed) return true;
+    if (trimmed.startsWith('HIDDEN::')) return true;
+    if (trimmed.includes('/images/placeholder')) return true;
+    if (trimmed.includes('/images/collections/')) return true;
+    return false;
+};
+
 const resolveImage = (url: string | null | undefined): string => {
     if (!url || url.startsWith('HIDDEN::')) return '/images/placeholder.webp';
     return url;
@@ -169,7 +179,7 @@ const resolveImage = (url: string | null | undefined): string => {
 
 const resolveImages = (images: string[] | null | undefined): string[] => {
     if (!images || images.length === 0) return ['/images/placeholder.webp'];
-    const valid = images.filter(img => img && !img.startsWith('HIDDEN::'));
+    const valid = images.filter(img => img && !img.startsWith('HIDDEN::') && !img.includes('/images/placeholder') && !img.includes('/images/collections/'));
     return valid.length > 0 ? valid : ['/images/placeholder.webp'];
 };
 
@@ -223,7 +233,7 @@ export function fetchProducts(): Promise<DBProduct[]> {
                     if (slugKey) dbSlugs.add(slugKey);
                     if (idKey) dbIds.add(idKey);
 
-                    if (p.is_visible === false) {
+                    if (p.is_visible === false || isCorruptedOrBorrowedImage(p.image_url)) {
                         if (slugKey) hiddenSlugs.add(slugKey);
                         if (idKey) hiddenIds.add(idKey);
                     } else {
@@ -240,12 +250,13 @@ export function fetchProducts(): Promise<DBProduct[]> {
         // Fetch price overrides with shared in-flight deduplication
         const priceOverrides = await fetchProductPriceOverrides();
 
-        // Never resurrect a product from static catalog if it's already in DB or explicitly hidden
+        // Never resurrect a product from static catalog if it's already in DB, hidden, or lacks a real image
         const extraStatic = PRODUCTS.filter(p => {
             const slugKey = (p.slug || '').toLowerCase().trim();
             const idKey = String(p.id || '').trim();
             if (hiddenSlugs.has(slugKey) || hiddenIds.has(idKey)) return false;
             if (dbSlugs.has(slugKey) || dbIds.has(idKey)) return false;
+            if (isCorruptedOrBorrowedImage(p.image_url)) return false;
             return true;
         }).map(staticToDBProduct);
 
@@ -330,7 +341,7 @@ export async function fetchProductsByCollection(
                     if (slugKey) dbSlugs.add(slugKey);
                     if (idKey) dbIds.add(idKey);
 
-                    if (p.is_visible === false) {
+                    if (p.is_visible === false || isCorruptedOrBorrowedImage(p.image_url)) {
                         if (slugKey) hiddenSlugs.add(slugKey);
                         if (idKey) hiddenIds.add(idKey);
                     } else {
@@ -353,6 +364,7 @@ export async function fetchProductsByCollection(
             const idKey = String(p.id || '').trim();
             if (hiddenSlugs.has(slugKey) || hiddenIds.has(idKey)) return false;
             if (dbSlugs.has(slugKey) || dbIds.has(idKey)) return false;
+            if (isCorruptedOrBorrowedImage(p.image_url)) return false;
 
             const pSlug = (p.collectionSlug ?? '').toLowerCase();
             const pName = (p.collection ?? '').toLowerCase();
