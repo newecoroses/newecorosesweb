@@ -48,7 +48,7 @@ export default function StaffAnalyticsPage() {
                 <button
                     onClick={loadAnalytics}
                     disabled={loading}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold border border-zinc-700 transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-[#fefce8] text-[#1c1917] text-xs font-semibold border border-black/[0.12] transition-colors cursor-pointer shadow-2xs"
                 >
                     <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
                     <span>Refresh</span>

@@ -211,7 +211,7 @@ export default function StaffDashboardPage() {
                 <button
                     onClick={loadData}
                     disabled={loading}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold border border-zinc-700 transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-[#fefce8] text-[#1c1917] text-xs font-semibold border border-black/[0.12] transition-colors cursor-pointer shadow-2xs"
                 >
                     <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
                     <span>Refresh Data</span>
@@ -219,7 +219,7 @@ export default function StaffDashboardPage() {
 
                 <button
                     onClick={() => setModalOpen(true)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white text-zinc-950 hover:bg-zinc-200 text-xs font-bold transition-all shadow-xs cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#bfa81f] text-white hover:bg-[#a89216] text-xs font-bold transition-all shadow-xs cursor-pointer"
                 >
                     <Plus size={14} className="stroke-[2.5]" />
                     <span>Add Reception Customer</span>
@@ -228,23 +228,23 @@ export default function StaffDashboardPage() {
 
             {/* Unassigned Orders Alert Banner (for Director) */}
             {isDirector && unassignedOrders.length > 0 && (
-                <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-between gap-4 flex-wrap animate-in fade-in">
+                <div className="p-4 rounded-2xl bg-[#fefce8] border border-[#bfa81f]/40 flex items-center justify-between gap-4 flex-wrap animate-in fade-in shadow-2xs">
                     <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center flex-shrink-0">
+                        <div className="w-10 h-10 rounded-xl bg-[#bfa81f]/15 text-[#8a7510] border border-[#bfa81f]/30 flex items-center justify-center flex-shrink-0">
                             <AlertTriangle size={18} />
                         </div>
                         <div>
-                            <p className="text-xs font-bold text-amber-400">
+                            <p className="text-xs font-bold text-[#8a7510]">
                                 {unassignedOrders.length} Order{unassignedOrders.length === 1 ? '' : 's'} Awaiting Store Assignment
                             </p>
-                            <p className="text-[11px] text-zinc-400">
+                            <p className="text-[11px] text-zinc-600">
                                 Assign orders to Tollygunge or Alipore store so branch staff receive the live alert and start preparation.
                             </p>
                         </div>
                     </div>
                     <Link
                         href="/staff/orders"
-                        className="px-4 py-2 rounded-xl bg-amber-400 text-zinc-950 hover:bg-amber-300 font-bold text-xs transition-colors shadow-xs"
+                        className="px-4 py-2 rounded-xl bg-[#bfa81f] text-white hover:bg-[#a89216] font-bold text-xs transition-colors shadow-xs"
                     >
                         Assign Orders Now &rarr;
                     </Link>
@@ -333,11 +333,11 @@ export default function StaffDashboardPage() {
             )}
 
             {/* ── Quick Print & Manifest Download Hub (Two Label & Two Manifest Options) ── */}
-            <Card className="bg-gradient-to-r from-zinc-900/50 via-zinc-900/80 to-zinc-900/50 border-white/[0.08]">
+            <Card className="bg-white border-black/[0.08]">
                 <CardHeader>
                     <div className="flex items-center justify-between flex-wrap gap-3">
                         <div>
-                            <CardTitle className="text-base flex items-center gap-2">
+                            <CardTitle className="text-base flex items-center gap-2 text-[#1c1917]">
                                 <Printer size={16} className="text-[#bfa81f]" />
                                 <span>Print & Labels</span>
                             </CardTitle>
@@ -348,12 +348,12 @@ export default function StaffDashboardPage() {
 
                         {/* Store filter for Director */}
                         {isDirector && (
-                            <div className="flex items-center gap-1.5 p-1 rounded-xl bg-zinc-800 border border-zinc-700 text-xs">
-                                <span className="text-[10px] text-zinc-400 font-bold px-2 uppercase">Outlet:</span>
+                            <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[#faf7f2] border border-black/[0.08] text-xs">
+                                <span className="text-[10px] text-zinc-500 font-bold px-2 uppercase">Outlet:</span>
                                 <button
                                     onClick={() => setManifestStoreFilter('all')}
                                     className={`px-2.5 py-1 rounded-lg font-bold text-xs transition-colors cursor-pointer ${
-                                        manifestStoreFilter === 'all' ? 'bg-white text-zinc-950 shadow-xs' : 'text-zinc-300 hover:text-white'
+                                        manifestStoreFilter === 'all' ? 'bg-[#bfa81f] text-white shadow-xs' : 'text-zinc-600 hover:text-[#1c1917]'
                                     }`}
                                 >
                                     All Outlets
@@ -361,7 +361,7 @@ export default function StaffDashboardPage() {
                                 <button
                                     onClick={() => setManifestStoreFilter('tollygunge')}
                                     className={`px-2.5 py-1 rounded-lg font-bold text-xs transition-colors cursor-pointer ${
-                                        manifestStoreFilter === 'tollygunge' ? 'bg-emerald-500 text-white shadow-xs' : 'text-zinc-300 hover:text-white'
+                                        manifestStoreFilter === 'tollygunge' ? 'bg-emerald-600 text-white shadow-xs' : 'text-zinc-600 hover:text-[#1c1917]'
                                     }`}
                                 >
                                     Tollygunge
@@ -369,7 +369,7 @@ export default function StaffDashboardPage() {
                                 <button
                                     onClick={() => setManifestStoreFilter('alipore')}
                                     className={`px-2.5 py-1 rounded-lg font-bold text-xs transition-colors cursor-pointer ${
-                                        manifestStoreFilter === 'alipore' ? 'bg-sky-500 text-white shadow-xs' : 'text-zinc-300 hover:text-white'
+                                        manifestStoreFilter === 'alipore' ? 'bg-sky-600 text-white shadow-xs' : 'text-zinc-600 hover:text-[#1c1917]'
                                     }`}
                                 >
                                     Alipore
@@ -391,14 +391,14 @@ export default function StaffDashboardPage() {
                                     : STORE_LABELS[manifestStoreFilter];
                                 generateBatchManifest(targetOrders, targetName);
                             }}
-                            className="p-3.5 rounded-2xl bg-zinc-800/80 hover:bg-zinc-800 border border-zinc-700 hover:border-zinc-500 transition-all text-left flex items-center gap-3 group cursor-pointer"
+                            className="p-3.5 rounded-2xl bg-[#faf7f2] hover:bg-[#fefce8] border border-black/[0.08] hover:border-[#bfa81f]/50 transition-all text-left flex items-center gap-3 group cursor-pointer"
                         >
-                            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
+                            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
                                 <FileText size={18} />
                             </div>
                             <div className="min-w-0">
-                                <p className="text-xs font-bold text-white truncate">Batch Manifest</p>
-                                <p className="text-[10px] text-zinc-400 truncate">A4 rider handover sheet with QR</p>
+                                <p className="text-xs font-bold text-[#1c1917] truncate">Batch Manifest</p>
+                                <p className="text-[10px] text-zinc-500 truncate">A4 rider handover sheet with QR</p>
                             </div>
                         </button>
 
@@ -410,14 +410,14 @@ export default function StaffDashboardPage() {
                                     generateProductManifest(latestOrder, storeDisplayName);
                                 }
                             }}
-                            className="p-3.5 rounded-2xl bg-zinc-800/80 hover:bg-zinc-800 border border-zinc-700 hover:border-zinc-500 transition-all text-left flex items-center gap-3 group cursor-pointer"
+                            className="p-3.5 rounded-2xl bg-[#faf7f2] hover:bg-[#fefce8] border border-black/[0.08] hover:border-[#bfa81f]/50 transition-all text-left flex items-center gap-3 group cursor-pointer"
                         >
-                            <div className="w-10 h-10 rounded-xl bg-teal-500/10 text-teal-400 border border-teal-500/30 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
+                            <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 border border-teal-200 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
                                 <CheckSquare size={18} />
                             </div>
                             <div className="min-w-0">
-                                <p className="text-xs font-bold text-white truncate">Product Manifest</p>
-                                <p className="text-[10px] text-zinc-400 truncate">Per-bouquet preparation docket</p>
+                                <p className="text-xs font-bold text-[#1c1917] truncate">Product Manifest</p>
+                                <p className="text-[10px] text-zinc-500 truncate">Per-bouquet preparation docket</p>
                             </div>
                         </button>
 
@@ -429,14 +429,14 @@ export default function StaffDashboardPage() {
                                     generateCourierShippingLabel(latestOrder, storeDisplayName);
                                 }
                             }}
-                            className="p-3.5 rounded-2xl bg-zinc-800/80 hover:bg-zinc-800 border border-zinc-700 hover:border-zinc-500 transition-all text-left flex items-center gap-3 group cursor-pointer"
+                            className="p-3.5 rounded-2xl bg-[#faf7f2] hover:bg-[#fefce8] border border-black/[0.08] hover:border-[#bfa81f]/50 transition-all text-left flex items-center gap-3 group cursor-pointer"
                         >
-                            <div className="w-10 h-10 rounded-xl bg-[#bfa81f]/10 text-[#bfa81f] border border-[#bfa81f]/30 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
+                            <div className="w-10 h-10 rounded-xl bg-[#fefce8] text-[#8a7510] border border-[#bfa81f]/35 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
                                 <Tag size={18} />
                             </div>
                             <div className="min-w-0">
-                                <p className="text-xs font-bold text-white truncate">Shipping Label</p>
-                                <p className="text-[10px] text-zinc-400 truncate">A4 / 4×6″ with QR &amp; botanical art</p>
+                                <p className="text-xs font-bold text-[#1c1917] truncate">Shipping Label</p>
+                                <p className="text-[10px] text-zinc-500 truncate">A4 / 4×6″ with QR &amp; botanical art</p>
                             </div>
                         </button>
 
@@ -448,14 +448,14 @@ export default function StaffDashboardPage() {
                                     generateLuxuryDeliverySlip(latestOrder, storeDisplayName);
                                 }
                             }}
-                            className="p-3.5 rounded-2xl bg-zinc-800/80 hover:bg-zinc-800 border border-zinc-700 hover:border-zinc-500 transition-all text-left flex items-center gap-3 group cursor-pointer"
+                            className="p-3.5 rounded-2xl bg-[#faf7f2] hover:bg-[#fefce8] border border-black/[0.08] hover:border-[#bfa81f]/50 transition-all text-left flex items-center gap-3 group cursor-pointer"
                         >
-                            <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-300 border border-amber-500/30 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
+                            <div className="w-10 h-10 rounded-xl bg-amber-50 text-[#8a7510] border border-amber-200 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
                                 <Sparkles size={18} />
                             </div>
                             <div className="min-w-0">
-                                <p className="text-xs font-bold text-white truncate">Delivery Slip</p>
-                                <p className="text-[10px] text-zinc-400 truncate">Gift slip with flower care instructions</p>
+                                <p className="text-xs font-bold text-[#1c1917] truncate">Delivery Slip</p>
+                                <p className="text-[10px] text-zinc-500 truncate">Gift slip with flower care instructions</p>
                             </div>
                         </button>
                     </div>
@@ -478,7 +478,7 @@ export default function StaffDashboardPage() {
                         <CardAction>
                             <Link
                                 href="/staff/orders"
-                                className="inline-flex items-center gap-1 text-xs font-bold text-white hover:underline"
+                                className="inline-flex items-center gap-1 text-xs font-bold text-[#8a7510] hover:text-[#bfa81f] hover:underline"
                             >
                                 <span>Manage All ({visibleOrders.length})</span>
                                 <ArrowUpRight size={13} />
@@ -489,7 +489,7 @@ export default function StaffDashboardPage() {
                         <div className="overflow-x-auto">
                             <table className="w-full text-left border-collapse text-xs">
                                 <thead>
-                                    <tr className="border-b border-white/[0.06] bg-white/[0.01] text-zinc-400 uppercase text-[10px] tracking-wider font-semibold">
+                                    <tr className="border-b border-zinc-200 bg-[#faf7f2] text-zinc-500 uppercase text-[10px] tracking-wider font-semibold">
                                         <th className="py-3 px-5">Order #</th>
                                         <th className="py-3 px-4">Recipient</th>
                                         {isDirector && <th className="py-3 px-4">Outlet Store</th>}
@@ -498,24 +498,24 @@ export default function StaffDashboardPage() {
                                         <th className="py-3 px-4 text-center">Print</th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-white/[0.04]">
+                                <tbody className="divide-y divide-zinc-100">
                                     {visibleOrders.slice(0, 7).map(o => (
-                                        <tr key={o.id} className={`hover:bg-white/[0.02] transition-colors ${!o.assignedStore ? 'bg-amber-500/[0.05] animate-pulse' : ''}`}>
-                                            <td className="py-3 px-5 font-mono font-bold text-white">
-                                                <Link href="/staff/orders" className="hover:text-zinc-300">
+                                        <tr key={o.id} className={`hover:bg-[#faf7f2] transition-colors ${!o.assignedStore ? 'bg-[#fefce8]/70' : ''}`}>
+                                            <td className="py-3 px-5 font-mono font-bold text-[#1c1917]">
+                                                <Link href="/staff/orders" className="hover:text-[#bfa81f]">
                                                     {o.orderNumber}
                                                 </Link>
                                                 {!o.assignedStore && (
                                                     <div className="mt-1">
-                                                        <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/30">
-                                                            <span className="w-1 h-1 rounded-full bg-amber-400 animate-ping inline-block" />
+                                                        <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-[#fefce8] text-[#8a7510] border border-[#bfa81f]/40">
+                                                            <span className="w-1 h-1 rounded-full bg-[#bfa81f] animate-ping inline-block" />
                                                             Unassigned
                                                         </span>
                                                     </div>
                                                 )}
                                             </td>
                                             <td className="py-3 px-4">
-                                                <p className="font-semibold text-zinc-200">{o.customer.name}</p>
+                                                <p className="font-semibold text-[#1c1917]">{o.customer.name}</p>
                                                 <p className="text-[11px] text-zinc-500 font-mono">{o.customer.phone}</p>
                                             </td>
                                             {isDirector && (
@@ -525,8 +525,8 @@ export default function StaffDashboardPage() {
                                                         onChange={e => handleQuickAssign(o.id, (e.target.value || null) as any)}
                                                         className={`px-2 py-1 rounded-lg border text-[11px] focus:outline-none cursor-pointer transition-all ${
                                                             !o.assignedStore
-                                                                ? 'bg-amber-500/15 border-amber-500/50 text-amber-300 font-bold animate-pulse'
-                                                                : 'bg-zinc-900 border-zinc-700 text-white'
+                                                                ? 'bg-[#fefce8] border-[#bfa81f] text-[#8a7510] font-bold'
+                                                                : 'bg-white border-zinc-200 text-[#1c1917]'
                                                         }`}
                                                     >
                                                         <option value="">Assign Store...</option>
@@ -538,7 +538,7 @@ export default function StaffDashboardPage() {
                                             <td className="py-3 px-4">
                                                 {getStatusBadge(o.status)}
                                             </td>
-                                            <td className="py-3 px-4 text-right font-bold text-white tabular-nums">
+                                            <td className="py-3 px-4 text-right font-bold text-[#1c1917] tabular-nums">
                                                 ₹{o.total.toLocaleString('en-IN')}
                                             </td>
                                             <td className="py-3 px-4 text-center">
@@ -546,14 +546,14 @@ export default function StaffDashboardPage() {
                                                     <button
                                                         onClick={() => generateCourierShippingLabel(o, isDirector ? (o.assignedStore ? STORE_LABELS[o.assignedStore] : 'New Eco Roses') : storeDisplayName)}
                                                         title="Print Product Shipping Label (with QR Code)"
-                                                        className="p-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 cursor-pointer transition-colors"
+                                                        className="p-1.5 rounded-lg bg-[#faf7f2] hover:bg-[#fefce8] text-zinc-700 border border-black/[0.08] cursor-pointer transition-colors"
                                                     >
                                                         <Tag size={12} />
                                                     </button>
                                                     <button
                                                         onClick={() => generateProductManifest(o, isDirector ? (o.assignedStore ? STORE_LABELS[o.assignedStore] : 'New Eco Roses') : storeDisplayName)}
                                                         title="Print Product Manifest Docket (Per-Item)"
-                                                        className="p-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 cursor-pointer transition-colors"
+                                                        className="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 cursor-pointer transition-colors"
                                                     >
                                                         <FileText size={12} />
                                                     </button>
@@ -570,7 +570,7 @@ export default function StaffDashboardPage() {
                                                             });
                                                         }}
                                                         title="Print Luxury Gift Message Card (5×7″)"
-                                                        className="p-1.5 rounded-lg bg-[#bfa81f]/10 hover:bg-[#bfa81f]/20 text-[#bfa81f] border border-[#bfa81f]/30 cursor-pointer transition-colors"
+                                                        className="p-1.5 rounded-lg bg-[#fefce8] hover:bg-[#fef9c3] text-[#8a7510] border border-[#bfa81f]/30 cursor-pointer transition-colors"
                                                     >
                                                         <Gift size={12} />
                                                     </button>
@@ -600,12 +600,12 @@ export default function StaffDashboardPage() {
                             <CardDescription>Register walk-in guests &amp; issue a 15% discount voucher</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-3">
-                            <p className="text-xs text-zinc-400 leading-relaxed">
+                            <p className="text-xs text-zinc-600 leading-relaxed">
                                 Register walk-in guests to automatically send a <strong>15% VIP discount voucher</strong>.
                             </p>
                             <button
                                 onClick={() => setModalOpen(true)}
-                                className="w-full py-2.5 px-4 rounded-xl bg-white text-zinc-950 hover:bg-zinc-200 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs"
+                                className="w-full py-2.5 px-4 rounded-xl bg-[#bfa81f] text-white hover:bg-[#a89216] font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs"
                             >
                                 <Plus size={14} />
                                 <span>Check-In Guest Customer</span>
@@ -618,27 +618,27 @@ export default function StaffDashboardPage() {
                         <CardHeader>
                             <CardTitle>Account &amp; Access</CardTitle>
                             <CardDescription>
-                                Logged in as <strong className="text-white">{staff?.name}</strong>
+                                Logged in as <strong className="text-[#1c1917]">{staff?.name}</strong>
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-2 text-xs">
-                            <div className="flex items-center justify-between text-zinc-300">
+                            <div className="flex items-center justify-between text-zinc-600">
                                 <span>Store Scope:</span>
-                                <span className="text-emerald-400 font-semibold">{storeDisplayName}</span>
+                                <span className="text-emerald-700 font-semibold">{storeDisplayName}</span>
                             </div>
-                            <div className="flex items-center justify-between text-zinc-300">
+                            <div className="flex items-center justify-between text-zinc-600">
                                 <span>Order Assignment:</span>
-                                <span className={isDirector ? "text-emerald-400 font-semibold" : "text-zinc-500 font-semibold"}>
+                                <span className={isDirector ? "text-emerald-700 font-semibold" : "text-zinc-500 font-semibold"}>
                                     {isDirector ? "Director Access ✓" : "Restricted"}
                                 </span>
                             </div>
-                            <div className="flex items-center justify-between text-zinc-300">
+                            <div className="flex items-center justify-between text-zinc-600">
                                 <span>Manifest &amp; Label Print:</span>
-                                <span className="text-emerald-400 font-semibold">Enabled ✓</span>
+                                <span className="text-emerald-700 font-semibold">Enabled ✓</span>
                             </div>
-                            <div className="flex items-center justify-between text-zinc-300">
+                            <div className="flex items-center justify-between text-zinc-600">
                                 <span>Live Order Sound Alert:</span>
-                                <span className="text-emerald-400 font-semibold">Active ✓</span>
+                                <span className="text-emerald-700 font-semibold">Active ✓</span>
                             </div>
                         </CardContent>
                     </Card>

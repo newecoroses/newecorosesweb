@@ -979,48 +979,48 @@ export default function StaffProductsPage() {
                 <button
                     onClick={loadProducts}
                     disabled={loading}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold border border-zinc-700 transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-[#fefce8] text-[#1c1917] text-xs font-semibold border border-zinc-200 hover:border-[#bfa81f]/50 transition-colors cursor-pointer shadow-xs"
                 >
-                    <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
+                    <RefreshCw size={13} className={loading ? 'animate-spin text-[#8a7510]' : 'text-[#8a7510]'} />
                     <span>Refresh</span>
                 </button>
             </PageHeader>
 
             {notification && (
-                <div className="p-4 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl text-xs font-semibold text-emerald-300 flex items-center gap-2 animate-in fade-in duration-200">
-                    <CheckCircle2 size={15} />
+                <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-xs font-semibold text-emerald-700 flex items-center gap-2 animate-in fade-in duration-200">
+                    <CheckCircle2 size={15} className="text-emerald-600" />
                     <span>{notification}</span>
                 </div>
             )}
 
             {/* Navigation Tabs */}
-            <div className="flex items-center gap-3 border-b border-zinc-200 dark:border-white/[0.08] pb-4">
+            <div className="flex items-center gap-3 border-b border-zinc-200 pb-4">
                 <button
                     onClick={() => setActiveTab('all')}
                     className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
                         activeTab === 'all'
-                            ? 'bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 shadow-sm'
-                            : 'bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
+                            ? 'bg-[#bfa81f] text-white shadow-sm shadow-[#bfa81f]/20'
+                            : 'bg-white border border-zinc-200 text-zinc-600 hover:text-[#1c1917] hover:border-[#bfa81f]/40'
                     }`}
                 >
                     <Package size={14} />
                     <span>All Products</span>
                     <span className={`text-[10px] px-1.5 py-0.5 rounded-md font-bold ${
-                        activeTab === 'all' ? 'bg-zinc-800 text-white dark:bg-zinc-200 dark:text-zinc-800' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300'
+                        activeTab === 'all' ? 'bg-white/20 text-white' : 'bg-[#fefce8] text-[#8a7510]'
                     }`}>{products.length}</span>
                 </button>
                 <button
                     onClick={() => setActiveTab('best-picks')}
                     className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
                         activeTab === 'best-picks'
-                            ? 'bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 shadow-sm'
-                            : 'bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
+                            ? 'bg-[#bfa81f] text-white shadow-sm shadow-[#bfa81f]/20'
+                            : 'bg-white border border-zinc-200 text-zinc-600 hover:text-[#1c1917] hover:border-[#bfa81f]/40'
                     }`}
                 >
                     <BestPicksIcon size={14} />
                     <span>Our Best Picks</span>
                     <span className={`text-[10px] px-1.5 py-0.5 rounded-md font-bold ${
-                        activeTab === 'best-picks' ? 'bg-zinc-800 text-white dark:bg-zinc-200 dark:text-zinc-800' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300'
+                        activeTab === 'best-picks' ? 'bg-white/20 text-white' : 'bg-[#fefce8] text-[#8a7510]'
                     }`}>{bestPicksProducts.length}/12</span>
                 </button>
             </div>
@@ -1037,19 +1037,19 @@ export default function StaffProductsPage() {
                         </div>
                         <div className="flex items-center gap-3 flex-wrap">
                             <div className="relative">
-                                <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500" />
+                                <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400" />
                                 <input
                                     type="text"
                                     placeholder="Search products, collections..."
                                     value={search}
                                     onChange={e => setSearch(e.target.value)}
-                                    className="pl-9 pr-4 py-2 bg-zinc-900 border border-zinc-700 rounded-xl text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-zinc-500 w-64"
+                                    className="pl-9 pr-4 py-2 bg-[#faf7f2] border border-zinc-200 rounded-xl text-xs text-[#1c1917] placeholder:text-zinc-400 focus:outline-none focus:border-[#bfa81f] w-64"
                                 />
                             </div>
                             <select
                                 value={filterCollection}
                                 onChange={e => setFilterCollection(e.target.value)}
-                                className="px-3.5 py-2 bg-zinc-900 border border-zinc-700 rounded-xl text-xs text-zinc-200 focus:outline-none focus:border-zinc-500"
+                                className="px-3.5 py-2 bg-[#faf7f2] border border-zinc-200 rounded-xl text-xs text-[#1c1917] focus:outline-none focus:border-[#bfa81f]"
                             >
                                 <option value="All">All Collections</option>
                                 {collectionNames.map(col => (
@@ -1063,7 +1063,7 @@ export default function StaffProductsPage() {
                         <div className="overflow-x-auto">
                             <table className="w-full text-left border-collapse text-xs">
                                 <thead>
-                                    <tr className="border-b border-zinc-200 dark:border-white/[0.06] bg-zinc-50 dark:bg-white/[0.01] text-zinc-500 dark:text-zinc-400 uppercase text-[10px] tracking-wider font-semibold">
+                                    <tr className="border-b border-zinc-200 bg-[#faf7f2] text-zinc-500 uppercase text-[10px] tracking-wider font-semibold">
                                         <th className="py-4 px-5 text-center w-14">#</th>
                                         <th className="py-4 px-6">Product</th>
                                         <th className="py-4 px-5">Collection</th>
@@ -1073,7 +1073,7 @@ export default function StaffProductsPage() {
                                         <th className="py-4 px-5 text-center">Actions</th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-zinc-200 dark:divide-white/[0.04]">
+                                <tbody className="divide-y divide-zinc-100">
                                     {loading ? (
                                         <tr>
                                             <td colSpan={7} className="py-16 text-center text-zinc-500">Loading arrangements...</td>
@@ -1086,51 +1086,51 @@ export default function StaffProductsPage() {
                                         filtered.map((p, idx) => {
                                             const countLabel = getItemCountLabel(p.name, p.collection_slug);
                                             return (
-                                                <tr key={p.id} className="hover:bg-white/[0.02] transition-colors">
+                                                <tr key={p.id} className="hover:bg-[#fefce8]/70 transition-colors">
                                                     {/* # */}
                                                     <td className="py-4 px-5 text-center font-mono font-bold text-zinc-400 text-xs">#{idx + 1}</td>
 
                                                     {/* Product Info */}
                                                     <td className="py-4 px-6">
                                                         <div className="flex items-center gap-3.5">
-                                                            <div className="relative w-12 h-12 rounded-2xl overflow-hidden bg-zinc-800 border border-zinc-700/60 flex-shrink-0">
+                                                            <div className="relative w-12 h-12 rounded-2xl overflow-hidden bg-[#faf7f2] border border-zinc-200 flex-shrink-0">
                                                                 {p.image_url ? (
                                                                     <img src={p.image_url} alt={p.name} className="w-full h-full object-cover"
                                                                         onError={e => { (e.currentTarget as HTMLImageElement).src = '/images/placeholder.webp'; }} />
                                                                 ) : (
-                                                                    <div className="w-full h-full flex items-center justify-center text-zinc-600"><Package size={18} /></div>
+                                                                    <div className="w-full h-full flex items-center justify-center text-zinc-400"><Package size={18} /></div>
                                                                 )}
                                                             </div>
                                                             <div className="min-w-0 max-w-xs">
-                                                                <p className="font-semibold text-zinc-100 text-xs leading-snug">{p.name}</p>
+                                                                <p className="font-semibold text-[#1c1917] text-xs leading-snug">{p.name}</p>
                                                                 <div className="flex items-center gap-2 mt-1 flex-wrap">
                                                                     <span className="text-[10px] text-zinc-500 font-mono truncate">{p.slug}</span>
                                                                     <a href={`/product/${p.slug}`} target="_blank" rel="noopener noreferrer"
-                                                                        className="inline-flex items-center gap-1 text-[10px] font-semibold text-zinc-300 hover:text-white bg-white/5 hover:bg-white/10 px-1.5 py-0.5 rounded border border-white/10 flex-shrink-0">
+                                                                        className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#8a7510] hover:text-[#1c1917] bg-[#fefce8] hover:bg-[#fef9c3] px-1.5 py-0.5 rounded border border-[#bfa81f]/30 flex-shrink-0">
                                                                         <ExternalLink size={10} /><span>View</span>
                                                                     </a>
                                                                 </div>
                                                                 {/* Smart item count badge */}
                                                                 {countLabel && p.item_count && (
-                                                                    <span className="inline-flex items-center gap-1 mt-1 text-[10px] text-zinc-400 bg-zinc-800 px-2 py-0.5 rounded-full">
-                                                                        <Flower2 size={9} />
+                                                                    <span className="inline-flex items-center gap-1 mt-1 text-[10px] text-zinc-600 bg-[#faf7f2] border border-zinc-200 px-2 py-0.5 rounded-full">
+                                                                        <Flower2 size={9} className="text-[#8a7510]" />
                                                                         {countLabel}: {p.item_count}
                                                                     </span>
                                                                 )}
                                                                 {/* Delivery badges */}
                                                                 <div className="flex items-center gap-1 mt-1">
                                                                     {p.same_day_delivery && (
-                                                                        <span className="text-[9px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.5 rounded-full flex items-center gap-0.5">
+                                                                        <span className="text-[9px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-full flex items-center gap-0.5">
                                                                             <Clock size={8} />Same-Day
                                                                         </span>
                                                                     )}
                                                                     {p.pre_order && (
-                                                                        <span className="text-[9px] font-bold text-blue-400 bg-blue-500/10 border border-blue-500/20 px-1.5 py-0.5 rounded-full flex items-center gap-0.5">
+                                                                        <span className="text-[9px] font-bold text-blue-700 bg-blue-50 border border-blue-200 px-1.5 py-0.5 rounded-full flex items-center gap-0.5">
                                                                             <ShoppingBag size={8} />Pre-Order
                                                                         </span>
                                                                     )}
                                                                     {p.variants && p.variants.length > 0 && (
-                                                                        <span className="text-[9px] font-bold text-purple-400 bg-purple-500/10 border border-purple-500/20 px-1.5 py-0.5 rounded-full">
+                                                                        <span className="text-[9px] font-bold text-purple-700 bg-purple-50 border border-purple-200 px-1.5 py-0.5 rounded-full">
                                                                             {p.variants.length} Variants
                                                                         </span>
                                                                     )}
@@ -1140,7 +1140,7 @@ export default function StaffProductsPage() {
                                                     </td>
 
                                                     {/* Collection */}
-                                                    <td className="py-4 px-5 text-zinc-400">{p.collection_name || 'General'}</td>
+                                                    <td className="py-4 px-5 text-zinc-600">{p.collection_name || 'General'}</td>
 
                                                     {/* Editable Price */}
                                                     <td className="py-4 px-5 text-right">
@@ -1152,24 +1152,24 @@ export default function StaffProductsPage() {
                                                                         autoFocus type="number" value={newPrice}
                                                                         onChange={e => setNewPrice(e.target.value)}
                                                                         onKeyDown={e => { if (e.key === 'Enter') handleSavePrice(p); if (e.key === 'Escape') setEditingPriceId(null); }}
-                                                                        className="w-full pl-5 pr-2 py-1 bg-zinc-900 border border-zinc-600 rounded-lg text-xs text-white tabular-nums focus:outline-none"
+                                                                        className="w-full pl-5 pr-2 py-1 bg-white border border-[#bfa81f] rounded-lg text-xs text-[#1c1917] tabular-nums focus:outline-none"
                                                                     />
                                                                 </div>
-                                                                <button onClick={() => handleSavePrice(p)} className="p-1 rounded bg-white text-zinc-950 font-bold hover:bg-zinc-200 cursor-pointer"><Check size={12} /></button>
-                                                                <button onClick={() => setEditingPriceId(null)} className="p-1 text-zinc-400 hover:text-white cursor-pointer"><X size={12} /></button>
+                                                                <button onClick={() => handleSavePrice(p)} className="p-1 rounded bg-[#bfa81f] text-white font-bold hover:bg-[#a89216] cursor-pointer"><Check size={12} /></button>
+                                                                <button onClick={() => setEditingPriceId(null)} className="p-1 text-zinc-500 hover:text-[#1c1917] cursor-pointer"><X size={12} /></button>
                                                             </div>
                                                         ) : (
                                                             <div className="flex flex-col items-end">
                                                                 <button
                                                                     onClick={() => { setEditingPriceId(p.id); setNewPrice(String(p.price || '')); }}
-                                                                    className="font-bold text-white tabular-nums hover:underline hover:text-zinc-200 cursor-pointer inline-flex items-center gap-1 group"
+                                                                    className="font-bold text-[#1c1917] tabular-nums hover:underline hover:text-[#8a7510] cursor-pointer inline-flex items-center gap-1 group"
                                                                 >
                                                                     <span>₹{(p.price || 0).toLocaleString('en-IN')}</span>
-                                                                    <Edit3 size={11} className="opacity-0 group-hover:opacity-100 text-zinc-400" />
+                                                                    <Edit3 size={11} className="opacity-0 group-hover:opacity-100 text-[#8a7510]" />
                                                                 </button>
                                                                 {p.price && p.price > 0 ? (() => {
                                                                     const pr = resolveProductPricing(p.price, p.original_price, p.slug || p.id || p.name);
-                                                                    return <span className="text-[10px] text-zinc-400 tabular-nums">MRP ₹{pr.originalPrice} ({pr.discountPercent}% OFF)</span>;
+                                                                    return <span className="text-[10px] text-zinc-500 tabular-nums">MRP ₹{pr.originalPrice} ({pr.discountPercent}% OFF)</span>;
                                                                 })() : null}
                                                             </div>
                                                         )}
@@ -1183,22 +1183,22 @@ export default function StaffProductsPage() {
                                                                     autoFocus type="number" min="0" value={newStock}
                                                                     onChange={e => setNewStock(e.target.value)}
                                                                     onKeyDown={e => { if (e.key === 'Enter') handleSaveStock(p); if (e.key === 'Escape') setEditingStockId(null); }}
-                                                                    className="w-16 px-2 py-1 bg-zinc-900 border border-zinc-600 rounded-lg text-xs text-white text-center tabular-nums focus:outline-none"
+                                                                    className="w-16 px-2 py-1 bg-white border border-[#bfa81f] rounded-lg text-xs text-[#1c1917] text-center tabular-nums focus:outline-none"
                                                                 />
-                                                                <button onClick={() => handleSaveStock(p)} className="p-1 rounded bg-white text-zinc-950 font-bold hover:bg-zinc-200 cursor-pointer"><Check size={12} /></button>
-                                                                <button onClick={() => setEditingStockId(null)} className="p-1 text-zinc-400 hover:text-white cursor-pointer"><X size={12} /></button>
+                                                                <button onClick={() => handleSaveStock(p)} className="p-1 rounded bg-[#bfa81f] text-white font-bold hover:bg-[#a89216] cursor-pointer"><Check size={12} /></button>
+                                                                <button onClick={() => setEditingStockId(null)} className="p-1 text-zinc-500 hover:text-[#1c1917] cursor-pointer"><X size={12} /></button>
                                                             </div>
                                                         ) : (
                                                             <button
                                                                 onClick={() => { setEditingStockId(p.id); setNewStock(String(p.stock ?? 0)); }}
                                                                 className="inline-flex items-center gap-1.5 cursor-pointer group"
                                                             >
-                                                                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold tabular-nums transition-all group-hover:ring-1 group-hover:ring-white/40 ${
-                                                                    p.stock > 5 ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                                                                    : p.stock > 0 ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
-                                                                    : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
+                                                                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold tabular-nums transition-all group-hover:ring-1 group-hover:ring-[#bfa81f]/40 ${
+                                                                    p.stock > 5 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                                                    : p.stock > 0 ? 'bg-[#fefce8] text-[#8a7510] border border-[#bfa81f]/30'
+                                                                    : 'bg-rose-50 text-rose-700 border border-rose-200'
                                                                 }`}>{p.stock} units</span>
-                                                                <Edit3 size={11} className="opacity-0 group-hover:opacity-100 text-zinc-400 transition-opacity" />
+                                                                <Edit3 size={11} className="opacity-0 group-hover:opacity-100 text-[#8a7510] transition-opacity" />
                                                             </button>
                                                         )}
                                                     </td>
@@ -1209,8 +1209,8 @@ export default function StaffProductsPage() {
                                                             onClick={() => handleToggleVisibility(p)}
                                                             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
                                                                 p.is_visible
-                                                                    ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border-emerald-500/30 hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-300 hover:border-rose-500/30'
-                                                                    : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-zinc-700 hover:bg-emerald-500/15 hover:text-emerald-600 dark:hover:text-emerald-300 hover:border-emerald-500/30'
+                                                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200'
+                                                                    : 'bg-zinc-100 text-zinc-600 border-zinc-200 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200'
                                                             }`}
                                                         >
                                                             {p.is_visible ? <><Eye size={13} /><span>Live</span></> : <><EyeOff size={13} /><span>Hidden</span></>}
@@ -1221,7 +1221,7 @@ export default function StaffProductsPage() {
                                                     <td className="py-4 px-5 text-center">
                                                         <button
                                                             onClick={() => setEditingProduct(p)}
-                                                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 hover:opacity-80 transition-opacity cursor-pointer border border-zinc-700 dark:border-zinc-200"
+                                                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-[#bfa81f] hover:bg-[#a89216] text-white transition-colors cursor-pointer shadow-xs"
                                                         >
                                                             <Edit3 size={12} />
                                                             <span>Edit</span>
@@ -1317,15 +1317,15 @@ export default function StaffProductsPage() {
                                 <div
                                     key={`empty-${slotNumber}`}
                                     onClick={() => { setPickingSlotIndex(slotNumber); setReplacingItem(null); setBestPicksSearch(''); }}
-                                    className="rounded-3xl border border-dashed border-zinc-300 dark:border-zinc-700/80 hover:border-zinc-950 dark:hover:border-white bg-zinc-50/50 dark:bg-[#0f1118]/60 hover:bg-zinc-100 dark:hover:bg-[#151824] transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-3 min-h-[260px] p-6 group"
+                                    className="rounded-3xl border border-dashed border-zinc-300 hover:border-[#bfa81f] bg-[#faf7f2] hover:bg-[#fefce8] transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-3 min-h-[260px] p-6 group"
                                 >
-                                    <span className="text-[10px] font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-wider">Slot #{slotNumber}</span>
-                                    <div className="w-12 h-12 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 flex items-center justify-center text-zinc-600 dark:text-zinc-400 group-hover:text-zinc-950 dark:group-hover:text-white group-hover:scale-110 group-hover:border-zinc-950 dark:group-hover:border-white transition-all">
+                                    <span className="text-[10px] font-bold text-[#8a7510] uppercase tracking-wider">Slot #{slotNumber}</span>
+                                    <div className="w-12 h-12 rounded-2xl bg-white border border-zinc-200 flex items-center justify-center text-zinc-500 group-hover:text-[#8a7510] group-hover:scale-110 group-hover:border-[#bfa81f] transition-all">
                                         <Plus size={20} />
                                     </div>
                                     <div>
-                                        <p className="text-xs font-bold text-zinc-700 dark:text-zinc-300 group-hover:text-zinc-950 dark:group-hover:text-white transition-colors">Empty Slot</p>
-                                        <p className="text-[11px] text-zinc-400 dark:text-zinc-500 mt-0.5 group-hover:text-zinc-600 dark:group-hover:text-zinc-400 transition-colors">Click to feature an arrangement</p>
+                                        <p className="text-xs font-bold text-zinc-700 group-hover:text-[#1c1917] transition-colors">Empty Slot</p>
+                                        <p className="text-[11px] text-zinc-500 mt-0.5 group-hover:text-[#8a7510] transition-colors">Click to feature an arrangement</p>
                                     </div>
                                 </div>
                             );

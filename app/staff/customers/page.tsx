@@ -72,7 +72,7 @@ export default function StaffCustomersPage() {
                 <button
                     onClick={fetchCustomers}
                     disabled={loading}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold border border-zinc-700 transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-[#fefce8] text-[#1c1917] text-xs font-semibold border border-black/[0.12] transition-colors cursor-pointer shadow-2xs"
                 >
                     <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
                     <span>Refresh</span>
@@ -80,7 +80,7 @@ export default function StaffCustomersPage() {
 
                 <button
                     onClick={() => setModalOpen(true)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white text-zinc-950 hover:bg-zinc-200 text-xs font-bold transition-all shadow-xs cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#bfa81f] text-white hover:bg-[#a89216] text-xs font-bold transition-all shadow-xs cursor-pointer"
                 >
                     <Plus size={14} className="stroke-[2.5]" />
                     <span>Check-In Guest Customer</span>
@@ -97,12 +97,12 @@ export default function StaffCustomersPage() {
                 ].map(item => (
                     <Card key={item.label}>
                         <CardContent className="flex items-center gap-4 py-5">
-                            <div className="w-10 h-10 rounded-xl bg-zinc-800 flex items-center justify-center border border-zinc-700 flex-shrink-0">
-                                <item.icon size={18} className="text-zinc-200" />
+                            <div className="w-10 h-10 rounded-xl bg-[#fefce8] flex items-center justify-center border border-[#bfa81f]/30 flex-shrink-0">
+                                <item.icon size={18} className="text-[#8a7510]" />
                             </div>
                             <div>
-                                <p className="text-xs text-zinc-400 font-medium">{item.label}</p>
-                                <p className="text-2xl font-bold text-white tabular-nums">{item.value}</p>
+                                <p className="text-xs text-zinc-500 font-medium">{item.label}</p>
+                                <p className="text-2xl font-bold text-[#1c1917] tabular-nums">{item.value}</p>
                             </div>
                         </CardContent>
                     </Card>
@@ -120,13 +120,13 @@ export default function StaffCustomersPage() {
                     </div>
 
                     <div className="relative">
-                        <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
+                        <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" />
                         <input
                             type="text"
                             placeholder="Search by name, phone, bouquet, anniversary..."
                             value={search}
                             onChange={e => setSearch(e.target.value)}
-                            className="pl-9 pr-4 py-2 bg-zinc-900 border border-zinc-700 rounded-xl text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-zinc-500 w-64"
+                            className="pl-9 pr-4 py-2 bg-[#faf7f2] border border-zinc-200 rounded-xl text-xs text-[#1c1917] placeholder:text-zinc-400 focus:outline-none focus:border-[#bfa81f] w-64"
                         />
                     </div>
                 </CardHeader>
@@ -135,7 +135,7 @@ export default function StaffCustomersPage() {
                     <div className="overflow-x-auto">
                         <table className="w-full text-left border-collapse text-xs">
                             <thead>
-                                <tr className="border-b border-white/[0.06] bg-white/[0.01] text-zinc-400 uppercase text-[10px] tracking-wider font-semibold">
+                                <tr className="border-b border-zinc-200 bg-[#faf7f2] text-zinc-500 uppercase text-[10px] tracking-wider font-semibold">
                                     <th className="py-3 px-5">Customer</th>
                                     <th className="py-3 px-4">Contact</th>
                                     <th className="py-3 px-4">Special Occasion / DOB</th>
@@ -145,7 +145,7 @@ export default function StaffCustomersPage() {
                                     <th className="py-3 px-5 text-right">Check-In Date</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-white/[0.04]">
+                            <tbody className="divide-y divide-zinc-100">
                                 {loading ? (
                                     <tr>
                                         <td colSpan={7} className="py-12 text-center text-zinc-500">
@@ -160,15 +160,15 @@ export default function StaffCustomersPage() {
                                     </tr>
                                 ) : (
                                     filtered.map(c => (
-                                        <tr key={c.id} className="hover:bg-white/[0.02] transition-colors">
+                                        <tr key={c.id} className="hover:bg-[#faf7f2] transition-colors">
                                             <td className="py-3 px-5">
                                                 <div className="flex items-center gap-3">
-                                                    <div className="w-8 h-8 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center text-xs font-bold text-white flex-shrink-0">
+                                                    <div className="w-8 h-8 rounded-full bg-[#fefce8] border border-[#bfa81f]/35 flex items-center justify-center text-xs font-bold text-[#8a7510] flex-shrink-0">
                                                         {c.name.charAt(0).toUpperCase()}
                                                     </div>
                                                     <div>
-                                                        <p className="font-semibold text-zinc-100">{c.name}</p>
-                                                        <span className="text-[10px] text-zinc-400 capitalize">
+                                                        <p className="font-semibold text-[#1c1917]">{c.name}</p>
+                                                        <span className="text-[10px] text-zinc-500 capitalize">
                                                             {c.source === 'online' ? 'Online Shopper' : 'In-Store Walk-In'}
                                                         </span>
                                                     </div>
@@ -177,13 +177,13 @@ export default function StaffCustomersPage() {
 
                                             <td className="py-3 px-4">
                                                 <div className="space-y-0.5">
-                                                    <span className="flex items-center gap-1.5 text-zinc-200 font-mono">
-                                                        <Phone size={11} className="text-zinc-500" />
+                                                    <span className="flex items-center gap-1.5 text-[#1c1917] font-mono">
+                                                        <Phone size={11} className="text-zinc-400" />
                                                         {c.phone}
                                                     </span>
                                                     {c.email && (
-                                                        <span className="flex items-center gap-1.5 text-zinc-400">
-                                                            <Mail size={11} className="text-zinc-500" />
+                                                        <span className="flex items-center gap-1.5 text-zinc-500">
+                                                            <Mail size={11} className="text-zinc-400" />
                                                             {c.email}
                                                         </span>
                                                     )}
@@ -194,25 +194,25 @@ export default function StaffCustomersPage() {
                                                 {c.specialDay || c.dob ? (
                                                     <div className="space-y-1">
                                                         {c.specialDay && (
-                                                            <div className="flex items-center gap-1.5 text-zinc-200">
-                                                                <Gift size={11} className="text-zinc-400" />
+                                                            <div className="flex items-center gap-1.5 text-zinc-700">
+                                                                <Gift size={11} className="text-[#bfa81f]" />
                                                                 <span className="font-medium text-[11px]">
                                                                     {c.specialDayType || 'Occasion'}:{' '}
-                                                                    <span className="text-white font-semibold">
+                                                                    <span className="text-[#1c1917] font-semibold">
                                                                         {new Date(c.specialDay).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}
                                                                     </span>
                                                                 </span>
                                                             </div>
                                                         )}
                                                         {c.dob && (
-                                                            <div className="flex items-center gap-1.5 text-zinc-400 text-[11px]">
-                                                                <Calendar size={11} className="text-zinc-500" />
+                                                            <div className="flex items-center gap-1.5 text-zinc-500 text-[11px]">
+                                                                <Calendar size={11} className="text-zinc-400" />
                                                                 <span>DOB: {new Date(c.dob).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
                                                             </div>
                                                         )}
                                                     </div>
                                                 ) : (
-                                                    <span className="text-zinc-600">—</span>
+                                                    <span className="text-zinc-400">—</span>
                                                 )}
                                             </td>
 
@@ -222,7 +222,7 @@ export default function StaffCustomersPage() {
                                                         {c.purchasedItems.map(item => (
                                                             <span
                                                                 key={item}
-                                                                className="inline-block px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-300 text-[10px] border border-zinc-700/60 truncate max-w-[160px]"
+                                                                className="inline-block px-2 py-0.5 rounded-md bg-[#faf7f2] text-[#1c1917] text-[10px] border border-zinc-200 truncate max-w-[160px]"
                                                                 title={item}
                                                             >
                                                                 {item}
@@ -230,22 +230,22 @@ export default function StaffCustomersPage() {
                                                         ))}
                                                     </div>
                                                 ) : (
-                                                    <span className="text-zinc-500">—</span>
+                                                    <span className="text-zinc-400">—</span>
                                                 )}
                                             </td>
 
-                                            <td className="py-3 px-4 text-right font-bold text-white tabular-nums">
+                                            <td className="py-3 px-4 text-right font-bold text-[#1c1917] tabular-nums">
                                                 ₹{(c.amountSpent || 0).toLocaleString('en-IN')}
                                             </td>
 
                                             <td className="py-3 px-4 text-center">
-                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                                     <CheckCircle2 size={10} />
                                                     WELCOME15
                                                 </span>
                                             </td>
 
-                                            <td className="py-3 px-5 text-right text-zinc-400 text-[11px] tabular-nums">
+                                            <td className="py-3 px-5 text-right text-zinc-500 text-[11px] tabular-nums">
                                                 {new Date(c.createdAt).toLocaleDateString('en-IN', {
                                                     day: '2-digit',
                                                     month: 'short',

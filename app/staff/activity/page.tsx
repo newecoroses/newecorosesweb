@@ -79,7 +79,7 @@ export default function StaffActivityPage() {
                 <button
                     onClick={loadLogs}
                     disabled={loading}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold border border-zinc-700 transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-[#fefce8] text-[#1c1917] text-xs font-semibold border border-black/[0.12] transition-colors cursor-pointer shadow-2xs"
                 >
                     <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
                     <span>Refresh</span>
@@ -95,25 +95,25 @@ export default function StaffActivityPage() {
 
                     <div className="flex items-center gap-2 flex-wrap">
                         <div className="relative">
-                            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" />
+                            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" />
                             <input
                                 type="text"
                                 placeholder="Search activity..."
                                 value={search}
                                 onChange={e => setSearch(e.target.value)}
-                                className="pl-9 pr-4 py-2 bg-zinc-900 border border-zinc-700 rounded-xl text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-zinc-500 w-56"
+                                className="pl-9 pr-4 py-2 bg-[#faf7f2] border border-zinc-200 rounded-xl text-xs text-[#1c1917] placeholder:text-zinc-400 focus:outline-none focus:border-[#bfa81f] w-56"
                             />
                         </div>
 
-                        <div className="flex items-center gap-1 bg-zinc-900 border border-zinc-800 p-1 rounded-xl text-xs">
+                        <div className="flex items-center gap-1 bg-[#faf7f2] border border-black/[0.08] p-1 rounded-xl text-xs">
                             {['all', 'price', 'visibility', 'stock', 'auth'].map(f => (
                                 <button
                                     key={f}
                                     onClick={() => setActionFilter(f)}
                                     className={`px-2.5 py-1 rounded-lg font-semibold transition-colors cursor-pointer capitalize ${
                                         actionFilter === f
-                                            ? 'bg-white text-zinc-950'
-                                            : 'text-zinc-400 hover:text-white'
+                                            ? 'bg-[#bfa81f] text-white shadow-xs'
+                                            : 'text-zinc-600 hover:text-[#1c1917]'
                                     }`}
                                 >
                                     {f}
@@ -127,14 +127,14 @@ export default function StaffActivityPage() {
                     <div className="overflow-x-auto">
                         <table className="w-full text-left border-collapse text-xs">
                             <thead>
-                                <tr className="border-b border-white/[0.06] bg-white/[0.01] text-zinc-400 uppercase text-[10px] tracking-wider font-semibold">
+                                <tr className="border-b border-zinc-200 bg-[#faf7f2] text-zinc-500 uppercase text-[10px] tracking-wider font-semibold">
                                     <th className="py-3 px-5">Staff Member</th>
                                     <th className="py-3 px-4">Action</th>
                                     <th className="py-3 px-4">Item / Details</th>
                                     <th className="py-3 px-5 text-right">Timestamp</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-white/[0.04]">
+                            <tbody className="divide-y divide-zinc-100">
                                 {loading ? (
                                     <tr>
                                         <td colSpan={4} className="py-12 text-center text-zinc-500">
@@ -149,10 +149,10 @@ export default function StaffActivityPage() {
                                     </tr>
                                 ) : (
                                     filteredLogs.map(item => (
-                                        <tr key={item.id} className="hover:bg-white/[0.02] transition-colors">
-                                            <td className="py-3 px-5 font-semibold text-zinc-200">
+                                        <tr key={item.id} className="hover:bg-[#faf7f2] transition-colors">
+                                            <td className="py-3 px-5 font-semibold text-[#1c1917]">
                                                 <div className="flex items-center gap-2.5">
-                                                    <div className="w-7 h-7 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center text-[11px] font-bold text-white">
+                                                    <div className="w-7 h-7 rounded-full bg-[#fefce8] border border-[#bfa81f]/35 flex items-center justify-center text-[11px] font-bold text-[#8a7510]">
                                                         {item.staffName.charAt(0).toUpperCase()}
                                                     </div>
                                                     <span>{item.staffName}</span>
@@ -161,13 +161,13 @@ export default function StaffActivityPage() {
                                             <td className="py-3 px-4">
                                                 <Badge variant="secondary">{item.action}</Badge>
                                             </td>
-                                            <td className="py-3 px-4 text-zinc-300">
+                                            <td className="py-3 px-4 text-zinc-700">
                                                 {item.productName && (
-                                                    <span className="font-semibold text-white mr-1.5">
+                                                    <span className="font-semibold text-[#1c1917] mr-1.5">
                                                         [{item.productName}]
                                                     </span>
                                                 )}
-                                                <span className="text-zinc-400">{item.details}</span>
+                                                <span className="text-zinc-600">{item.details}</span>
                                             </td>
                                             <td className="py-3 px-5 text-right text-zinc-500 text-[11px] font-mono">
                                                 {new Date(item.timestamp).toLocaleString('en-IN', {

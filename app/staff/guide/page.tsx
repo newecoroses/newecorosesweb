@@ -127,23 +127,23 @@ export default function StaffGuidePage() {
         <div className="max-w-4xl mx-auto space-y-8 pb-16">
 
             {/* Hero Header */}
-            <div className="relative rounded-3xl overflow-hidden bg-zinc-950 dark:bg-[#0f1118] border border-white/[0.08] p-8 sm:p-10">
-                <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-white/30 to-transparent" />
-                <div className="absolute top-0 right-0 w-72 h-72 bg-white/[0.02] rounded-full blur-3xl -translate-y-1/2 translate-x-1/4 pointer-events-none" />
+            <div className="relative rounded-3xl overflow-hidden bg-white border border-[#bfa81f]/30 p-8 sm:p-10 shadow-sm">
+                <div className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#bfa81f] via-[#d4be38] to-[#bfa81f]" />
+                <div className="absolute top-0 right-0 w-72 h-72 bg-[#fefce8] rounded-full blur-3xl -translate-y-1/2 translate-x-1/4 pointer-events-none" />
 
                 <div className="relative z-10">
                     <div className="flex items-center gap-3 mb-4">
-                        <div className="w-11 h-11 rounded-2xl bg-white/[0.06] border border-white/10 flex items-center justify-center">
-                            <BookOpen size={22} className="text-white" />
+                        <div className="w-11 h-11 rounded-2xl bg-[#fefce8] border border-[#bfa81f]/30 flex items-center justify-center">
+                            <BookOpen size={22} className="text-[#8a7510]" />
                         </div>
                         <div>
-                            <p className="text-xs font-bold text-zinc-500 uppercase tracking-widest">Staff Portal</p>
-                            <h1 className="text-xl font-extrabold text-white leading-tight">User Guide</h1>
+                            <p className="text-xs font-bold text-[#8a7510] uppercase tracking-widest">Staff Portal</p>
+                            <h1 className="text-xl font-extrabold text-[#1c1917] leading-tight">User Guide</h1>
                         </div>
                     </div>
 
-                    <p className="text-zinc-300 text-sm leading-relaxed max-w-2xl">
-                        Welcome to the <span className="text-white font-semibold">New Eco Roses Staff Portal</span>. This guide walks you through every section of the portal so you can confidently manage orders, customers, products, and more. Read through each section and reach out to the developer if something is not working.
+                    <p className="text-zinc-600 text-sm leading-relaxed max-w-2xl">
+                        Welcome to the <span className="text-[#1c1917] font-semibold">New Eco Roses Staff Portal</span>. This guide walks you through every section of the portal so you can confidently manage orders, customers, products, and more. Read through each section and reach out to the developer if something is not working.
                     </p>
 
                     <div className="mt-6 flex flex-wrap gap-3">
@@ -154,9 +154,9 @@ export default function StaffGuidePage() {
                                     setExpanded(s.id);
                                     setTimeout(() => document.getElementById(`section-${s.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
                                 }}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.05] hover:bg-white/10 border border-white/[0.08] text-xs text-zinc-300 hover:text-white font-semibold transition-all cursor-pointer"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#faf7f2] hover:bg-[#fefce8] border border-zinc-200 hover:border-[#bfa81f]/40 text-xs text-zinc-700 hover:text-[#8a7510] font-semibold transition-all cursor-pointer"
                             >
-                                <s.icon size={12} />
+                                <s.icon size={12} className="text-[#8a7510]" />
                                 {s.title}
                             </button>
                         ))}
@@ -294,21 +294,21 @@ export default function StaffGuidePage() {
             </div>
 
             {/* Contact Developer Card */}
-            <div className="relative rounded-3xl overflow-hidden bg-zinc-950 dark:bg-[#080910] border border-white/[0.08] p-8">
-                <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/20 to-transparent" />
-                <div className="absolute bottom-0 right-0 w-64 h-64 bg-white/[0.015] rounded-full blur-3xl translate-y-1/2 translate-x-1/4 pointer-events-none" />
+            <div className="relative rounded-3xl overflow-hidden bg-white border border-[#bfa81f]/30 p-8 shadow-sm">
+                <div className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#bfa81f] via-[#d4be38] to-[#bfa81f]" />
+                <div className="absolute bottom-0 right-0 w-64 h-64 bg-[#fefce8] rounded-full blur-3xl translate-y-1/2 translate-x-1/4 pointer-events-none" />
 
                 <div className="relative z-10 flex flex-col sm:flex-row items-start sm:items-center gap-6">
                     {/* Avatar */}
-                    <div className="w-16 h-16 rounded-2xl bg-white/[0.05] border border-white/10 flex items-center justify-center flex-shrink-0">
-                        <span className="text-2xl font-black text-white font-serif">AC</span>
+                    <div className="w-16 h-16 rounded-2xl bg-[#fefce8] border border-[#bfa81f]/30 flex items-center justify-center flex-shrink-0">
+                        <span className="text-2xl font-black text-[#8a7510] font-serif">AC</span>
                     </div>
 
                     {/* Info */}
                     <div className="flex-1">
-                        <p className="text-xs font-bold text-zinc-500 uppercase tracking-widest mb-1">System Architect and Lead Developer</p>
-                        <h3 className="text-xl font-extrabold text-white mb-1">Aditya Choudhury</h3>
-                        <p className="text-xs text-zinc-400 leading-relaxed max-w-lg">
+                        <p className="text-xs font-bold text-[#8a7510] uppercase tracking-widest mb-1">System Architect and Lead Developer</p>
+                        <h3 className="text-xl font-extrabold text-[#1c1917] mb-1">Aditya Choudhury</h3>
+                        <p className="text-xs text-zinc-600 leading-relaxed max-w-lg">
                             Designed and built the entire New Eco Roses platform, from the customer-facing storefront to this staff portal. If you encounter a bug, something is broken, or you need a new feature, reach out directly.
                         </p>
 
@@ -317,13 +317,13 @@ export default function StaffGuidePage() {
                                 href="https://mail.google.com/mail/?view=cm&to=syncwithadi@gmail.com&su=Staff%20Portal%20Support%20Request&body=Hi%20Aditya%2C%0A%0AI%20am%20reaching%20out%20regarding%20an%20issue%20with%20the%20New%20Eco%20Roses%20Staff%20Portal.%0A%0ADetails%3A"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white text-zinc-900 text-xs font-bold hover:bg-zinc-100 transition-colors cursor-pointer"
+                                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#bfa81f] hover:bg-[#a89216] text-white text-xs font-bold transition-colors cursor-pointer shadow-sm"
                             >
                                 <Mail size={13} />
                                 Email the Developer
                             </a>
-                            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/[0.05] border border-white/10 text-zinc-300 text-xs font-semibold">
-                                <Shield size={13} />
+                            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#faf7f2] border border-zinc-200 text-zinc-700 text-xs font-semibold">
+                                <Shield size={13} className="text-[#8a7510]" />
                                 syncwithadi@gmail.com
                             </div>
                         </div>
@@ -331,8 +331,8 @@ export default function StaffGuidePage() {
                 </div>
 
                 {/* Footer note */}
-                <div className="relative z-10 mt-6 pt-5 border-t border-white/[0.06] text-[11px] text-zinc-600 leading-relaxed">
-                    When reporting an issue, please include: <span className="text-zinc-400">your name, the date and time, the page where the issue occurred, and a brief description of what happened.</span> This helps resolve issues faster.
+                <div className="relative z-10 mt-6 pt-5 border-t border-zinc-100 text-[11px] text-zinc-500 leading-relaxed">
+                    When reporting an issue, please include: <span className="text-zinc-700 font-medium">your name, the date and time, the page where the issue occurred, and a brief description of what happened.</span> This helps resolve issues faster.
                 </div>
             </div>
 
