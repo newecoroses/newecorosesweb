@@ -97,9 +97,11 @@ function ProductCardInner({ product, index = 0 }: { product: Product; index?: nu
 
     const primaryImage = allImages[0] || '/images/placeholder.webp';
     const [imgSrc, setImgSrc] = useState(primaryImage);
+    const [retried, setRetried] = useState(false);
 
     useEffect(() => {
         setImgSrc(primaryImage);
+        setRetried(false);
     }, [primaryImage]);
     const hoverImage = allImages[1] ?? null;
 
@@ -198,7 +200,15 @@ function ProductCardInner({ product, index = 0 }: { product: Product; index?: nu
                         loading={isPriority ? 'eager' : 'lazy'}
                         placeholder="blur"
                         blurDataURL={BLUR_PLACEHOLDER}
-                        onError={() => setImgSrc('/images/placeholder.webp')}
+                        onError={() => {
+                            if (!retried && primaryImage && !primaryImage.includes('/images/placeholder')) {
+                                setRetried(true);
+                                const sep = primaryImage.includes('?') ? '&' : '?';
+                                setImgSrc(`${primaryImage}${sep}r=1`);
+                            } else {
+                                setImgSrc('/images/placeholder.webp');
+                            }
+                        }}
                         className={`object-cover transition-transform duration-700 ease-out group-hover:scale-105 ${currentImageIdx === 0 ? 'opacity-100' : 'opacity-0'}`}
                         style={product.image_scale && product.image_scale !== 1 ? { transform: `scale(${product.image_scale})` } : undefined}
                         sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
