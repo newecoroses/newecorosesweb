@@ -3,9 +3,9 @@ import path from "path";
 
 const nextConfig: NextConfig = {
   images: {
-    // Phase 2: Image optimization enabled — Next.js will auto-convert to WebP/AVIF
-    // and serve correctly sized images per viewport. Raw multi-MB JPEGs reduced to ~40–80 KB.
-    // unoptimized: true  <-- REMOVED (was blocking all compression and responsive sizing)
+    // Serve local WebP/optimized assets directly so Vercel Image Optimization quota limits
+    // (402 OPTIMIZED_IMAGE_REQUEST_PAYMENT_REQUIRED) never break newly added banners or products.
+    unoptimized: true,
     remotePatterns: [
       {
         protocol: "https",
