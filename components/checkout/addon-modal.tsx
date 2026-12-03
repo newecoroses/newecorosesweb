@@ -5,12 +5,12 @@ import Image from 'next/image';
 import { X, Plus, Minus, Loader2, Check } from 'lucide-react';
 import {
     ADDON_CATEGORIES,
-    ADDON_ITEMS,
     AddonItem,
     addonHasImage,
     OCCASIONS,
     OCCASION_RECOMMENDATION_MAP
 } from '@/lib/addons';
+import { useLiveAddons } from '@/lib/use-live-addons';
 import { useCart } from '@/lib/cart-context';
 import { useRouter } from 'next/navigation';
 
@@ -23,6 +23,7 @@ interface AddonModalProps {
 export default function AddonModal({ isOpen, onClose, onContinue }: AddonModalProps) {
     const router = useRouter();
     const { items: cartItems, addItem, isBuyNowMode, addonModalTargetItem } = useCart();
+    const liveAddons = useLiveAddons(isOpen);
     const [activeTab, setActiveTab] = useState<string>('all');
     const [selectedOccasion, setSelectedOccasion] = useState<string>('');
     // Map of addon id -> selected quantity in modal
@@ -79,25 +80,25 @@ export default function AddonModal({ isOpen, onClose, onContinue }: AddonModalPr
         ADDON_CATEGORIES.forEach(cat => {
             if (cat.id === 'all') {
                 cats.push(cat);
-            } else if (ADDON_ITEMS.some(item => item.category === cat.id && addonHasImage(item))) {
+            } else if (liveAddons.some(item => item.isActive !== false && item.category === cat.id && addonHasImage(item))) {
                 cats.push(cat);
             }
         });
         return cats;
-    }, [selectedOccasion]);
+    }, [selectedOccasion, liveAddons]);
 
     const filteredItems = useMemo(() => {
         if (activeTab === 'occasion') {
             const recIds = OCCASION_RECOMMENDATION_MAP[selectedOccasion] || [];
             return recIds
-                .map(id => ADDON_ITEMS.find(a => a.id === id))
-                .filter((item): item is AddonItem => Boolean(item && addonHasImage(item)));
+                .map(id => liveAddons.find(a => a.id === id))
+                .filter((item): item is AddonItem => Boolean(item && item.isActive !== false && addonHasImage(item)));
         }
         if (activeTab === 'all') {
-            return ADDON_ITEMS.filter(addonHasImage);
+            return liveAddons.filter(item => item.isActive !== false && addonHasImage(item));
         }
-        return ADDON_ITEMS.filter(item => item.category === activeTab && addonHasImage(item));
-    }, [activeTab, selectedOccasion]);
+        return liveAddons.filter(item => item.isActive !== false && item.category === activeTab && addonHasImage(item));
+    }, [activeTab, selectedOccasion, liveAddons]);
 
     if (!isOpen) return null;
 
@@ -157,7 +158,7 @@ export default function AddonModal({ isOpen, onClose, onContinue }: AddonModalPr
             // Do NOT add to global cart.
             // Build the checkout list containing only the clicked product + any chosen addons
             const chosenAddons = Object.entries(selectedAddons).flatMap(([itemId, qty]) => {
-                const item = ADDON_ITEMS.find(a => a.id === itemId);
+                const item = liveAddons.find(a => a.id === itemId && a.isActive !== false);
                 if (item && qty > 0) {
                     return [{
                         id: item.id,
@@ -202,7 +203,7 @@ export default function AddonModal({ isOpen, onClose, onContinue }: AddonModalPr
 
         // Add all selected items into global cart
         Object.entries(selectedAddons).forEach(([itemId, qty]) => {
-            const item = ADDON_ITEMS.find(a => a.id === itemId);
+            const item = liveAddons.find(a => a.id === itemId && a.isActive !== false);
             if (item && qty > 0) {
                 for (let i = 0; i < qty; i++) {
                     addItem({

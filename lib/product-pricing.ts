@@ -10,6 +10,9 @@ export interface ProductPriceRecord {
 
 const SETTINGS_KEY = 'product_prices';
 
+// Serialize writes so rapid concurrent staff updates never clobber earlier keys
+let priceWriteQueue: Promise<any> = Promise.resolve();
+
 export async function getProductPriceOverrides(): Promise<Record<string, ProductPriceRecord>> {
     try {
         const { data, error }: any = await (supabaseAdmin as any)
@@ -30,50 +33,53 @@ export async function getProductPriceOverrides(): Promise<Record<string, Product
     }
 }
 
-export async function setProductPriceOverride(
-    productKey: string,
+export function setProductPriceOverride(
+    productKey: string | string[],
     price: number,
     original_price?: number,
     updated_by?: string
 ): Promise<boolean> {
-    try {
-        const current = await getProductPriceOverrides();
+    const run = async (): Promise<boolean> => {
+        try {
+            const current = await getProductPriceOverrides();
+            const keys = (Array.isArray(productKey) ? productKey : [productKey]).filter(Boolean);
+            const updated: Record<string, ProductPriceRecord> = { ...current };
 
-        let updated: Record<string, ProductPriceRecord>;
+            for (const key of keys) {
+                if (!price || price <= 0) {
+                    delete updated[key];
+                } else {
+                    updated[key] = {
+                        price,
+                        original_price: original_price || computeOriginalPrice(price, key).originalPrice,
+                        updated_at: new Date().toISOString(),
+                        updated_by,
+                    };
+                }
+            }
 
-        // If price is 0 or less, remove the price override
-        if (!price || price <= 0) {
-            delete current[productKey];
-            updated = { ...current };
-        } else {
-            updated = {
-                ...current,
-                [productKey]: {
-                    price,
-                    original_price: original_price || computeOriginalPrice(price, productKey).originalPrice,
+            const { error }: any = await (supabaseAdmin as any)
+                .from('site_settings')
+                .upsert({
+                    key: SETTINGS_KEY,
+                    value: JSON.stringify(updated),
+                    label: 'Product Prices Override',
+                    type: 'json',
                     updated_at: new Date().toISOString(),
-                    updated_by,
-                },
-            };
-        }
+                }, { onConflict: 'key' });
 
-        const { error }: any = await (supabaseAdmin as any)
-            .from('site_settings')
-            .upsert({
-                key: SETTINGS_KEY,
-                value: JSON.stringify(updated),
-                label: 'Product Prices Override',
-                type: 'json',
-                updated_at: new Date().toISOString(),
-            }, { onConflict: 'key' });
-
-        if (error) {
-            console.error('Error saving product price override:', error);
+            if (error) {
+                console.error('Error saving product price override:', error);
+                return false;
+            }
+            return true;
+        } catch (err) {
+            console.error('Exception saving product price override:', err);
             return false;
         }
-        return true;
-    } catch (err) {
-        console.error('Exception saving product price override:', err);
-        return false;
-    }
+    };
+
+    const next = priceWriteQueue.then(run, run);
+    priceWriteQueue = next.catch(() => false);
+    return next;
 }

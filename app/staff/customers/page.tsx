@@ -21,20 +21,25 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Badge } from '@/components/admin/ui/badge';
 import { AddCustomerModal } from '@/components/admin/add-customer-modal';
 import { CustomerRecord } from '@/lib/customer-store';
+import { getStaffCache, setStaffCache } from '@/lib/staff-cache';
 
 export default function StaffCustomersPage() {
-    const [customers, setCustomers] = useState<CustomerRecord[]>([]);
-    const [loading, setLoading] = useState(true);
+    const cachedCustomers = getStaffCache<CustomerRecord[]>('staff_customers');
+    const [customers, setCustomers] = useState<CustomerRecord[]>(() => cachedCustomers || []);
+    const [loading, setLoading] = useState(() => !cachedCustomers?.length);
     const [search, setSearch] = useState('');
     const [modalOpen, setModalOpen] = useState(false);
 
-    const fetchCustomers = async () => {
-        setLoading(true);
+    const fetchCustomers = async (silent = false) => {
+        if (!silent && !getStaffCache<CustomerRecord[]>('staff_customers')?.length) {
+            setLoading(true);
+        }
         try {
-            const res = await fetch('/api/customers');
+            const res = await fetch('/api/customers', { cache: 'no-store' });
             const data = await res.json();
             if (data.success && data.customers) {
                 setCustomers(data.customers);
+                setStaffCache('staff_customers', data.customers);
             }
         } catch (err) {
             console.error('Error fetching customers in staff portal:', err);
@@ -44,7 +49,7 @@ export default function StaffCustomersPage() {
     };
 
     useEffect(() => {
-        fetchCustomers();
+        fetchCustomers(Boolean(cachedCustomers?.length));
     }, []);
 
     const filtered = useMemo(() => {
@@ -70,7 +75,7 @@ export default function StaffCustomersPage() {
                 tag="Reception Desk"
             >
                 <button
-                    onClick={fetchCustomers}
+                    onClick={() => fetchCustomers(false)}
                     disabled={loading}
                     className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-[#fefce8] text-[#1c1917] text-xs font-semibold border border-black/[0.12] transition-colors cursor-pointer shadow-2xs"
                 >

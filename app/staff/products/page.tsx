@@ -35,6 +35,9 @@ import { PageHeader } from '@/components/admin/ui/page-header';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/admin/ui/card';
 import { Badge } from '@/components/admin/ui/badge';
 import { resolveProductPricing } from '@/lib/pricing-utils';
+import { ADDON_CATEGORIES, ADDON_ITEMS, addonHasImage, type AddonItem } from '@/lib/addons';
+import { getStaffCache, setStaffCache, enqueueStaffMutation } from '@/lib/staff-cache';
+import { writeCachedAddonOverride } from '@/lib/use-live-addons';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -728,7 +731,7 @@ function ProductEditModal({ product, collections, onSave, onClose, saving }: Edi
                         <button
                             onClick={handleSubmit}
                             disabled={saving || !name.trim()}
-                            className="inline-flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-bold bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 hover:bg-zinc-800 dark:hover:bg-zinc-200 transition-colors cursor-pointer disabled:opacity-50 shadow-sm"
+                            className="inline-flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-bold bg-[#bfa81f] hover:bg-[#a89216] text-white transition-colors cursor-pointer disabled:opacity-50 shadow-sm"
                         >
                             {saving ? (
                                 <RefreshCw size={13} className="animate-spin" />
@@ -746,13 +749,37 @@ function ProductEditModal({ product, collections, onSave, onClose, saving }: Edi
 
 // ─── Main Page Component ──────────────────────────────────────────────────────
 
+interface StaffProductsCache {
+    products: ProductItem[];
+    collections: { name: string; slug: string }[];
+    addons: AddonItem[];
+}
+
+const DEFAULT_IMAGE_ADDONS: AddonItem[] = ADDON_ITEMS.filter(addonHasImage).map(a => ({
+    ...a,
+    isActive: a.isActive !== false,
+}));
+
 export default function StaffProductsPage() {
-    const [products, setProducts] = useState<ProductItem[]>([]);
-    const [collections, setCollections] = useState<{ name: string; slug: string }[]>([]);
-    const [loading, setLoading] = useState(true);
+    const cached = getStaffCache<StaffProductsCache>('staff_products');
+
+    const [products, setProducts] = useState<ProductItem[]>(() => cached?.products || []);
+    const [collections, setCollections] = useState<{ name: string; slug: string }[]>(() => cached?.collections || []);
+    const [addons, setAddons] = useState<AddonItem[]>(() => cached?.addons || DEFAULT_IMAGE_ADDONS);
+    const [loading, setLoading] = useState(() => !cached?.products?.length);
+    const [syncingCount, setSyncingCount] = useState(0);
     const [search, setSearch] = useState('');
     const [filterCollection, setFilterCollection] = useState('All');
-    const [activeTab, setActiveTab] = useState<'all' | 'best-picks'>('all');
+    const [activeTab, setActiveTab] = useState<'all' | 'best-picks' | 'add-ons'>('all');
+
+    // Add-ons filters & inline editors
+    const [addonSearch, setAddonSearch] = useState('');
+    const [addonCategoryFilter, setAddonCategoryFilter] = useState('all');
+    const [addonStatusFilter, setAddonStatusFilter] = useState<'all' | 'active' | 'hidden'>('all');
+    const [editingAddonNameId, setEditingAddonNameId] = useState<string | null>(null);
+    const [newAddonName, setNewAddonName] = useState('');
+    const [editingAddonPriceId, setEditingAddonPriceId] = useState<string | null>(null);
+    const [newAddonPrice, setNewAddonPrice] = useState('');
 
     // Inline price editor
     const [editingPriceId, setEditingPriceId] = useState<string | null>(null);
@@ -769,25 +796,49 @@ export default function StaffProductsPage() {
 
     // Product Edit Modal
     const [editingProduct, setEditingProduct] = useState<ProductItem | null>(null);
-    const [editSaving, setEditSaving] = useState(false);
 
     const [notification, setNotification] = useState<string | null>(null);
 
     const showNotice = (msg: string) => {
         setNotification(msg);
-        setTimeout(() => setNotification(null), 3500);
+        setTimeout(() => setNotification(cur => (cur === msg ? null : cur)), 3500);
     };
 
-    const loadProducts = async () => {
-        setLoading(true);
+    const updateCachedState = (next: Partial<StaffProductsCache>) => {
+        const current = getStaffCache<StaffProductsCache>('staff_products') || {
+            products,
+            collections,
+            addons,
+        };
+        setStaffCache<StaffProductsCache>('staff_products', {
+            products: next.products ?? current.products,
+            collections: next.collections ?? current.collections,
+            addons: next.addons ?? current.addons,
+        });
+    };
+
+    const loadProducts = async (silent = false) => {
+        if (!silent && !getStaffCache<StaffProductsCache>('staff_products')?.products?.length) {
+            setLoading(true);
+        }
         try {
-            const res = await fetch('/api/staff/products');
+            const res = await fetch('/api/staff/products', { cache: 'no-store' });
             if (res.ok) {
                 const data = await res.json();
-                setProducts(data.products || []);
-                if (data.collections?.length) {
-                    setCollections(data.collections.map((c: any) => ({ name: c.name, slug: c.slug })));
-                }
+                const nextProducts: ProductItem[] = data.products || [];
+                const nextCols: { name: string; slug: string }[] = data.collections?.length
+                    ? data.collections.map((c: any) => ({ name: c.name, slug: c.slug }))
+                    : collections;
+                const nextAddons: AddonItem[] = data.addons?.length ? data.addons : DEFAULT_IMAGE_ADDONS;
+
+                setProducts(nextProducts);
+                if (data.collections?.length) setCollections(nextCols);
+                setAddons(nextAddons);
+                setStaffCache<StaffProductsCache>('staff_products', {
+                    products: nextProducts,
+                    collections: nextCols,
+                    addons: nextAddons,
+                });
             }
         } catch (err) {
             console.error('Error loading products for staff:', err);
@@ -797,7 +848,14 @@ export default function StaffProductsPage() {
     };
 
     useEffect(() => {
-        loadProducts();
+        if (typeof window !== 'undefined') {
+            const params = new URLSearchParams(window.location.search);
+            const tab = params.get('tab');
+            if (tab === 'add-ons' || tab === 'best-picks' || tab === 'all') {
+                setActiveTab(tab);
+            }
+        }
+        loadProducts(Boolean(cached?.products?.length));
     }, []);
 
     // Derive unique collections for filter
@@ -818,22 +876,42 @@ export default function StaffProductsPage() {
         return slots;
     }, [bestPicksProducts]);
 
-    // ── Handlers (all optimistic) ──
+    // ── Handlers (all 0ms optimistic + serialized background sync) ──
+
+    const runProductSync = (fn: () => Promise<void>) => {
+        setSyncingCount(c => c + 1);
+        enqueueStaffMutation('staff_products', fn).finally(() => {
+            setSyncingCount(c => Math.max(0, c - 1));
+        });
+    };
 
     const handleSavePrice = (p: ProductItem) => {
         const parsed = Number(newPrice);
         if (!newPrice || isNaN(parsed) || parsed <= 0) return;
         const prevPrice = p.price;
-        setProducts(prev => prev.map(prod => prod.id === p.id ? { ...prod, price: parsed } : prod));
+        setProducts(prev => {
+            const next = prev.map(prod => prod.id === p.id ? { ...prod, price: parsed } : prod);
+            updateCachedState({ products: next });
+            return next;
+        });
         setEditingPriceId(null);
         showNotice(`Price for "${p.name}" updated to ₹${parsed.toLocaleString('en-IN')}`);
-        fetch('/api/staff/products', {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ productId: p.id, slug: p.slug, name: p.name, price: parsed }),
-        }).catch(() => {
-            setProducts(prev => prev.map(prod => prod.id === p.id ? { ...prod, price: prevPrice } : prod));
-            showNotice(`Failed to save price for "${p.name}" — reverted.`);
+        runProductSync(async () => {
+            try {
+                const res = await fetch('/api/staff/products', {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ productId: p.id, slug: p.slug, name: p.name, price: parsed }),
+                });
+                if (!res.ok) throw new Error('Server error');
+            } catch {
+                setProducts(prev => {
+                    const reverted = prev.map(prod => prod.id === p.id ? { ...prod, price: prevPrice } : prod);
+                    updateCachedState({ products: reverted });
+                    return reverted;
+                });
+                showNotice(`Failed to save price for "${p.name}" — reverted.`);
+            }
         });
     };
 
@@ -841,109 +919,305 @@ export default function StaffProductsPage() {
         const parsed = Number(newStock);
         if (newStock === '' || isNaN(parsed) || parsed < 0) return;
         const prevStock = p.stock;
-        setProducts(prev => prev.map(prod => prod.id === p.id ? { ...prod, stock: parsed } : prod));
+        setProducts(prev => {
+            const next = prev.map(prod => prod.id === p.id ? { ...prod, stock: parsed } : prod);
+            updateCachedState({ products: next });
+            return next;
+        });
         setEditingStockId(null);
         showNotice(`Stock for "${p.name}" updated to ${parsed} units`);
-        fetch('/api/staff/products', {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ productId: p.id, slug: p.slug, name: p.name, stock: parsed }),
-        }).catch(() => {
-            setProducts(prev => prev.map(prod => prod.id === p.id ? { ...prod, stock: prevStock } : prod));
-            showNotice(`Failed to save stock for "${p.name}" — reverted.`);
+        runProductSync(async () => {
+            try {
+                const res = await fetch('/api/staff/products', {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ productId: p.id, slug: p.slug, name: p.name, stock: parsed }),
+                });
+                if (!res.ok) throw new Error('Server error');
+            } catch {
+                setProducts(prev => {
+                    const reverted = prev.map(prod => prod.id === p.id ? { ...prod, stock: prevStock } : prod);
+                    updateCachedState({ products: reverted });
+                    return reverted;
+                });
+                showNotice(`Failed to save stock for "${p.name}" — reverted.`);
+            }
         });
     };
 
     const handleToggleVisibility = (p: ProductItem) => {
         const nextState = !p.is_visible;
         const prevState = p.is_visible;
-        setProducts(prev => prev.map(prod => prod.id === p.id ? { ...prod, is_visible: nextState } : prod));
+        setProducts(prev => {
+            const next = prev.map(prod => prod.id === p.id ? { ...prod, is_visible: nextState } : prod);
+            updateCachedState({ products: next });
+            return next;
+        });
         showNotice(`"${p.name}" is now ${nextState ? 'visible online' : 'hidden from website'}`);
-        fetch('/api/staff/products', {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ productId: p.id, slug: p.slug, name: p.name, is_visible: nextState }),
-        }).then(async res => {
-            if (!res.ok) {
-                const errData = await res.json().catch(() => ({}));
-                throw new Error(errData.error || 'Server error');
+        runProductSync(async () => {
+            try {
+                const res = await fetch('/api/staff/products', {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ productId: p.id, slug: p.slug, name: p.name, is_visible: nextState }),
+                });
+                if (!res.ok) {
+                    const errData = await res.json().catch(() => ({}));
+                    throw new Error(errData.error || 'Server error');
+                }
+            } catch (err: any) {
+                setProducts(prev => {
+                    const reverted = prev.map(prod => prod.id === p.id ? { ...prod, is_visible: prevState } : prod);
+                    updateCachedState({ products: reverted });
+                    return reverted;
+                });
+                showNotice(`Failed to update visibility for "${p.name}" — reverted. ${err?.message || ''}`);
             }
-        }).catch((err) => {
-            setProducts(prev => prev.map(prod => prod.id === p.id ? { ...prod, is_visible: prevState } : prod));
-            showNotice(`Failed to update visibility for "${p.name}" — reverted. ${err?.message || ''}`);
         });
     };
 
     const handleFeature = (p: ProductItem, featureState: boolean) => {
-        const prevProducts = [...products];
-        setProducts(prev => prev.map(prod => prod.id === p.id ? { ...prod, is_featured: featureState, tag: featureState ? 'Featured' : 'Standard' } : prod));
+        const prevItem = { is_featured: p.is_featured, tag: p.tag };
+        setProducts(prev => {
+            const next = prev.map(prod => prod.id === p.id ? { ...prod, is_featured: featureState, tag: featureState ? 'Featured' : 'Standard' } : prod);
+            updateCachedState({ products: next });
+            return next;
+        });
         showNotice(`"${p.name}" ${featureState ? 'featured in Our Best Picks' : 'removed from Our Best Picks'}`);
         setPickingSlotIndex(null);
         setReplacingItem(null);
         setBestPicksSearch('');
-        fetch('/api/staff/products', {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ productId: p.id, slug: p.slug, name: p.name, is_featured: featureState, tag: featureState ? 'Featured' : 'Standard' }),
-        }).catch(() => {
-            setProducts(prevProducts);
-            showNotice(`Failed to update Best Picks for "${p.name}" — reverted.`);
+        runProductSync(async () => {
+            try {
+                const res = await fetch('/api/staff/products', {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ productId: p.id, slug: p.slug, name: p.name, is_featured: featureState, tag: featureState ? 'Featured' : 'Standard' }),
+                });
+                if (!res.ok) throw new Error('Server error');
+            } catch {
+                setProducts(prev => {
+                    const reverted = prev.map(prod => prod.id === p.id ? { ...prod, ...prevItem } : prod);
+                    updateCachedState({ products: reverted });
+                    return reverted;
+                });
+                showNotice(`Failed to update Best Picks for "${p.name}" — reverted.`);
+            }
         });
     };
 
     const handleChangeSlot = (newProduct: ProductItem) => {
-        const prevProducts = [...products];
         const currentReplacing = replacingItem;
-        setProducts(prev => prev.map(prod => {
-            if (currentReplacing && prod.id === currentReplacing.id) return { ...prod, is_featured: false, tag: 'Standard' };
-            if (prod.id === newProduct.id) return { ...prod, is_featured: true, tag: 'Featured' };
-            return prod;
-        }));
+        const prevReplacingState = currentReplacing ? { is_featured: currentReplacing.is_featured, tag: currentReplacing.tag } : null;
+        const prevNewState = { is_featured: newProduct.is_featured, tag: newProduct.tag };
+
+        setProducts(prev => {
+            const next = prev.map(prod => {
+                if (currentReplacing && prod.id === currentReplacing.id) return { ...prod, is_featured: false, tag: 'Standard' };
+                if (prod.id === newProduct.id) return { ...prod, is_featured: true, tag: 'Featured' };
+                return prod;
+            });
+            updateCachedState({ products: next });
+            return next;
+        });
         showNotice(currentReplacing ? `Slot changed: "${newProduct.name}" now replaces "${currentReplacing.name}"` : `"${newProduct.name}" featured in Our Best Picks`);
         setPickingSlotIndex(null);
         setReplacingItem(null);
         setBestPicksSearch('');
-        (async () => {
+
+        runProductSync(async () => {
             try {
                 if (currentReplacing) {
-                    await fetch('/api/staff/products', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ productId: currentReplacing.id, slug: currentReplacing.slug, name: currentReplacing.name, is_featured: false, tag: 'Standard' }) });
+                    const r1 = await fetch('/api/staff/products', {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ productId: currentReplacing.id, slug: currentReplacing.slug, name: currentReplacing.name, is_featured: false, tag: 'Standard' }),
+                    });
+                    if (!r1.ok) throw new Error('Server error');
                 }
-                await fetch('/api/staff/products', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ productId: newProduct.id, slug: newProduct.slug, name: newProduct.name, is_featured: true, tag: 'Featured' }) });
+                const r2 = await fetch('/api/staff/products', {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ productId: newProduct.id, slug: newProduct.slug, name: newProduct.name, is_featured: true, tag: 'Featured' }),
+                });
+                if (!r2.ok) throw new Error('Server error');
             } catch {
-                setProducts(prevProducts);
+                setProducts(prev => {
+                    const reverted = prev.map(prod => {
+                        if (currentReplacing && prod.id === currentReplacing.id && prevReplacingState) return { ...prod, ...prevReplacingState };
+                        if (prod.id === newProduct.id) return { ...prod, ...prevNewState };
+                        return prod;
+                    });
+                    updateCachedState({ products: reverted });
+                    return reverted;
+                });
                 showNotice('Failed to update slot on server — reverted.');
             }
-        })();
+        });
     };
 
-    // ── Full Edit Modal Save ──
-    const handleSaveEdit = async (updates: Partial<ProductItem>) => {
+    // ── Full Edit Modal Save (0ms instant close + background save) ──
+    const handleSaveEdit = (updates: Partial<ProductItem>) => {
         if (!editingProduct) return;
-        setEditSaving(true);
-        const prevProduct = { ...editingProduct };
-        // Optimistic update
-        setProducts(prev => prev.map(p => p.id === editingProduct.id ? { ...p, ...updates } : p));
-        try {
-            const res = await fetch('/api/staff/products', {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    productId: editingProduct.id,
-                    slug: editingProduct.slug,
-                    ...updates,
-                }),
-            });
-            if (!res.ok) throw new Error('Server error');
-            showNotice(`"${updates.name || editingProduct.name}" saved successfully`);
-            setEditingProduct(null);
-        } catch {
-            // Revert
-            setProducts(prev => prev.map(p => p.id === editingProduct.id ? prevProduct : p));
-            showNotice(`Failed to save changes for "${editingProduct.name}" — reverted.`);
-        } finally {
-            setEditSaving(false);
-        }
+        const target = editingProduct;
+        const prevProduct = { ...target };
+
+        // Update UI & cache and close modal instantly
+        setProducts(prev => {
+            const next = prev.map(p => p.id === target.id ? { ...p, ...updates } : p);
+            updateCachedState({ products: next });
+            return next;
+        });
+        setEditingProduct(null);
+        showNotice(`"${updates.name || target.name}" updated`);
+
+        runProductSync(async () => {
+            try {
+                const res = await fetch('/api/staff/products', {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        productId: target.id,
+                        slug: target.slug,
+                        ...updates,
+                    }),
+                });
+                if (!res.ok) throw new Error('Server error');
+            } catch {
+                setProducts(prev => {
+                    const reverted = prev.map(p => p.id === target.id ? prevProduct : p);
+                    updateCachedState({ products: reverted });
+                    return reverted;
+                });
+                showNotice(`Failed to save changes for "${target.name}" — reverted.`);
+            }
+        });
     };
+
+    // ── Add-On Handlers (0ms optimistic + queued server sync) ──
+
+    const handleSaveAddonName = (addon: AddonItem) => {
+        const trimmed = newAddonName.trim();
+        if (!trimmed) return;
+        const prevName = addon.name;
+        setAddons(prev => {
+            const next = prev.map(a => a.id === addon.id ? { ...a, name: trimmed } : a);
+            updateCachedState({ addons: next });
+            return next;
+        });
+        writeCachedAddonOverride(addon.id, { name: trimmed });
+        setEditingAddonNameId(null);
+        showNotice(`Add-on renamed to "${trimmed}"`);
+
+        runProductSync(async () => {
+            try {
+                const res = await fetch('/api/staff/addons', {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ addonId: addon.id, name: trimmed }),
+                });
+                if (!res.ok) throw new Error('Server error');
+            } catch {
+                setAddons(prev => {
+                    const reverted = prev.map(a => a.id === addon.id ? { ...a, name: prevName } : a);
+                    updateCachedState({ addons: reverted });
+                    return reverted;
+                });
+                writeCachedAddonOverride(addon.id, { name: prevName });
+                showNotice(`Failed to rename "${prevName}" — reverted.`);
+            }
+        });
+    };
+
+    const handleSaveAddonPrice = (addon: AddonItem) => {
+        const parsed = Number(newAddonPrice);
+        if (!newAddonPrice || isNaN(parsed) || parsed <= 0) return;
+        const prevPrice = addon.price;
+        setAddons(prev => {
+            const next = prev.map(a => a.id === addon.id ? { ...a, price: parsed } : a);
+            updateCachedState({ addons: next });
+            return next;
+        });
+        writeCachedAddonOverride(addon.id, { price: parsed });
+        setEditingAddonPriceId(null);
+        showNotice(`Add-on "${addon.name}" price updated to ₹${parsed.toLocaleString('en-IN')}`);
+
+        runProductSync(async () => {
+            try {
+                const res = await fetch('/api/staff/addons', {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ addonId: addon.id, price: parsed }),
+                });
+                if (!res.ok) throw new Error('Server error');
+            } catch {
+                setAddons(prev => {
+                    const reverted = prev.map(a => a.id === addon.id ? { ...a, price: prevPrice } : a);
+                    updateCachedState({ addons: reverted });
+                    return reverted;
+                });
+                writeCachedAddonOverride(addon.id, { price: prevPrice });
+                showNotice(`Failed to save price for "${addon.name}" — reverted.`);
+            }
+        });
+    };
+
+    const handleToggleAddonVisibility = (addon: AddonItem) => {
+        const prevActive = addon.isActive !== false;
+        const nextActive = !prevActive;
+        setAddons(prev => {
+            const next = prev.map(a => a.id === addon.id ? { ...a, isActive: nextActive } : a);
+            updateCachedState({ addons: next });
+            return next;
+        });
+        writeCachedAddonOverride(addon.id, { isActive: nextActive });
+        showNotice(`Add-on "${addon.name}" is now ${nextActive ? 'visible on website' : 'turned off / hidden'}`);
+
+        runProductSync(async () => {
+            try {
+                const res = await fetch('/api/staff/addons', {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ addonId: addon.id, isActive: nextActive }),
+                });
+                if (!res.ok) throw new Error('Server error');
+            } catch {
+                setAddons(prev => {
+                    const reverted = prev.map(a => a.id === addon.id ? { ...a, isActive: prevActive } : a);
+                    updateCachedState({ addons: reverted });
+                    return reverted;
+                });
+                writeCachedAddonOverride(addon.id, { isActive: prevActive });
+                showNotice(`Failed to update visibility for "${addon.name}" — reverted.`);
+            }
+        });
+    };
+
+    // Filtered Add-Ons
+    const activeAddonsCount = useMemo(() => addons.filter(a => a.isActive !== false).length, [addons]);
+    const filteredAddons = useMemo(() => {
+        const q = addonSearch.trim().toLowerCase();
+        return addons.filter(a => {
+            const matchesSearch =
+                !q ||
+                a.name.toLowerCase().includes(q) ||
+                a.category.toLowerCase().includes(q) ||
+                (a.description && a.description.toLowerCase().includes(q));
+            const matchesCat = addonCategoryFilter === 'all' || a.category === addonCategoryFilter;
+            const isLive = a.isActive !== false;
+            const matchesStatus =
+                addonStatusFilter === 'all' ||
+                (addonStatusFilter === 'active' && isLive) ||
+                (addonStatusFilter === 'hidden' && !isLive);
+            return matchesSearch && matchesCat && matchesStatus;
+        });
+    }, [addons, addonSearch, addonCategoryFilter, addonStatusFilter]);
+
+    const addonCategoryLabelMap = useMemo(() => {
+        const map: Record<string, string> = {};
+        ADDON_CATEGORIES.forEach(c => { map[c.id] = c.label; });
+        return map;
+    }, []);
 
     // Filtered Products
     const filtered = useMemo(() => {
@@ -969,15 +1243,30 @@ export default function StaffProductsPage() {
     return (
         <div className="space-y-6">
             <PageHeader
-                title={activeTab === 'all' ? 'Catalog Products' : 'Our Best Picks'}
-                description={activeTab === 'all'
-                    ? 'Manage bouquet pricing, toggle online visibility and curate the storefront'
-                    : 'Feature your top 12 bouquet arrangements in the curated Best Picks showcase'
+                title={
+                    activeTab === 'all'
+                        ? 'Catalog Products'
+                        : activeTab === 'best-picks'
+                            ? 'Our Best Picks'
+                            : 'Gift Add-Ons'
+                }
+                description={
+                    activeTab === 'all'
+                        ? 'Manage bouquet pricing, toggle online visibility and curate the storefront'
+                        : activeTab === 'best-picks'
+                            ? 'Feature your top 12 bouquet arrangements in the curated Best Picks showcase'
+                            : 'Edit add-on product names, pricing, or turn items off / hide them from the website'
                 }
                 tag="Catalog Operations"
             >
+                {syncingCount > 0 && (
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#fefce8] border border-[#bfa81f]/30 text-[11px] font-semibold text-[#8a7510]">
+                        <RefreshCw size={11} className="animate-spin" />
+                        <span>Syncing</span>
+                    </span>
+                )}
                 <button
-                    onClick={loadProducts}
+                    onClick={() => loadProducts(false)}
                     disabled={loading}
                     className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-[#fefce8] text-[#1c1917] text-xs font-semibold border border-zinc-200 hover:border-[#bfa81f]/50 transition-colors cursor-pointer shadow-xs"
                 >
@@ -994,7 +1283,7 @@ export default function StaffProductsPage() {
             )}
 
             {/* Navigation Tabs */}
-            <div className="flex items-center gap-3 border-b border-zinc-200 pb-4">
+            <div className="flex flex-wrap items-center gap-3 border-b border-zinc-200 pb-4">
                 <button
                     onClick={() => setActiveTab('all')}
                     className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
@@ -1022,6 +1311,20 @@ export default function StaffProductsPage() {
                     <span className={`text-[10px] px-1.5 py-0.5 rounded-md font-bold ${
                         activeTab === 'best-picks' ? 'bg-white/20 text-white' : 'bg-[#fefce8] text-[#8a7510]'
                     }`}>{bestPicksProducts.length}/12</span>
+                </button>
+                <button
+                    onClick={() => setActiveTab('add-ons')}
+                    className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
+                        activeTab === 'add-ons'
+                            ? 'bg-[#bfa81f] text-white shadow-sm shadow-[#bfa81f]/20'
+                            : 'bg-white border border-zinc-200 text-zinc-600 hover:text-[#1c1917] hover:border-[#bfa81f]/40'
+                    }`}
+                >
+                    <Gift size={14} />
+                    <span>Add-Ons</span>
+                    <span className={`text-[10px] px-1.5 py-0.5 rounded-md font-bold ${
+                        activeTab === 'add-ons' ? 'bg-white/20 text-white' : 'bg-[#fefce8] text-[#8a7510]'
+                    }`}>{activeAddonsCount}/{addons.length}</span>
                 </button>
             </div>
 
@@ -1334,6 +1637,227 @@ export default function StaffProductsPage() {
                 </div>
             )}
 
+            {/* ── TAB 3: ADD-ONS MANAGEMENT ── */}
+            {activeTab === 'add-ons' && (
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between flex-wrap gap-4 pb-4">
+                        <div>
+                            <CardTitle>Add-On Catalog &amp; Controls</CardTitle>
+                            <CardDescription>
+                                Click any add-on <strong>Name</strong> or <strong>Price</strong> to update instantly, or toggle <strong>Live / Hidden</strong> to turn it off from the website
+                            </CardDescription>
+                        </div>
+                        <div className="flex items-center gap-2.5 flex-wrap">
+                            <div className="relative">
+                                <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400" />
+                                <input
+                                    type="text"
+                                    placeholder="Search add-ons..."
+                                    value={addonSearch}
+                                    onChange={e => setAddonSearch(e.target.value)}
+                                    className="pl-9 pr-4 py-2 bg-[#faf7f2] border border-zinc-200 rounded-xl text-xs text-[#1c1917] placeholder:text-zinc-400 focus:outline-none focus:border-[#bfa81f] w-56"
+                                />
+                            </div>
+                            <select
+                                value={addonCategoryFilter}
+                                onChange={e => setAddonCategoryFilter(e.target.value)}
+                                className="px-3.5 py-2 bg-[#faf7f2] border border-zinc-200 rounded-xl text-xs text-[#1c1917] focus:outline-none focus:border-[#bfa81f]"
+                            >
+                                <option value="all">All Categories</option>
+                                {ADDON_CATEGORIES.filter(c => c.id !== 'all').map(cat => (
+                                    <option key={cat.id} value={cat.id}>{cat.label}</option>
+                                ))}
+                            </select>
+                            <select
+                                value={addonStatusFilter}
+                                onChange={e => setAddonStatusFilter(e.target.value as 'all' | 'active' | 'hidden')}
+                                className="px-3.5 py-2 bg-[#faf7f2] border border-zinc-200 rounded-xl text-xs text-[#1c1917] focus:outline-none focus:border-[#bfa81f]"
+                            >
+                                <option value="all">All ({addons.length})</option>
+                                <option value="active">Live ({activeAddonsCount})</option>
+                                <option value="hidden">Hidden ({addons.length - activeAddonsCount})</option>
+                            </select>
+                        </div>
+                    </CardHeader>
+
+                    <CardContent className="px-0 py-0">
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-left border-collapse text-xs">
+                                <thead>
+                                    <tr className="border-b border-zinc-200 bg-[#faf7f2] text-zinc-500 uppercase text-[10px] tracking-wider font-semibold">
+                                        <th className="py-4 px-5 text-center w-14">#</th>
+                                        <th className="py-4 px-6">Add-On Product &amp; Name</th>
+                                        <th className="py-4 px-5">Category</th>
+                                        <th className="py-4 px-5 text-right">Price</th>
+                                        <th className="py-4 px-5 text-center">Status (Website)</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-zinc-100">
+                                    {filteredAddons.length === 0 ? (
+                                        <tr>
+                                            <td colSpan={5} className="py-16 text-center text-zinc-500">
+                                                No add-on products match the current filter.
+                                            </td>
+                                        </tr>
+                                    ) : (
+                                        filteredAddons.map((addon, idx) => {
+                                            const isLive = addon.isActive !== false;
+                                            return (
+                                                <tr
+                                                    key={addon.id}
+                                                    className={`hover:bg-[#fefce8]/70 transition-colors ${!isLive ? 'opacity-70 bg-zinc-50/60' : ''}`}
+                                                >
+                                                    <td className="py-3.5 px-5 text-center font-mono font-bold text-zinc-400 text-xs">
+                                                        #{idx + 1}
+                                                    </td>
+
+                                                    {/* Add-On Picture + Editable Name */}
+                                                    <td className="py-3.5 px-6">
+                                                        <div className="flex items-center gap-3.5">
+                                                            <div className="relative w-12 h-12 rounded-2xl overflow-hidden bg-[#faf7f2] border border-zinc-200 flex-shrink-0">
+                                                                <img
+                                                                    src={addon.image_url || '/images/placeholder.webp'}
+                                                                    alt={addon.name}
+                                                                    className="w-full h-full object-cover"
+                                                                    onError={e => { (e.currentTarget as HTMLImageElement).src = '/images/placeholder.webp'; }}
+                                                                />
+                                                            </div>
+                                                            <div className="min-w-0 flex-1 max-w-sm">
+                                                                {editingAddonNameId === addon.id ? (
+                                                                    <div className="flex items-center gap-1.5">
+                                                                        <input
+                                                                            autoFocus
+                                                                            type="text"
+                                                                            value={newAddonName}
+                                                                            onChange={e => setNewAddonName(e.target.value)}
+                                                                            onKeyDown={e => {
+                                                                                if (e.key === 'Enter') handleSaveAddonName(addon);
+                                                                                if (e.key === 'Escape') setEditingAddonNameId(null);
+                                                                            }}
+                                                                            className="w-full px-2.5 py-1 bg-white border border-[#bfa81f] rounded-lg text-xs text-[#1c1917] font-semibold focus:outline-none"
+                                                                        />
+                                                                        <button
+                                                                            onClick={() => handleSaveAddonName(addon)}
+                                                                            className="p-1.5 rounded bg-[#bfa81f] text-white hover:bg-[#a89216] cursor-pointer flex-shrink-0"
+                                                                            title="Save Name"
+                                                                        >
+                                                                            <Check size={12} />
+                                                                        </button>
+                                                                        <button
+                                                                            onClick={() => setEditingAddonNameId(null)}
+                                                                            className="p-1 text-zinc-500 hover:text-[#1c1917] cursor-pointer flex-shrink-0"
+                                                                            title="Cancel"
+                                                                        >
+                                                                            <X size={12} />
+                                                                        </button>
+                                                                    </div>
+                                                                ) : (
+                                                                    <button
+                                                                        onClick={() => {
+                                                                            setEditingAddonNameId(addon.id);
+                                                                            setNewAddonName(addon.name);
+                                                                        }}
+                                                                        className="font-semibold text-[#1c1917] hover:text-[#8a7510] text-xs leading-snug text-left inline-flex items-center gap-1.5 group cursor-pointer"
+                                                                        title="Click to edit add-on name"
+                                                                    >
+                                                                        <span>{addon.name}</span>
+                                                                        <Edit3 size={11} className="opacity-40 group-hover:opacity-100 text-[#8a7510] flex-shrink-0 transition-opacity" />
+                                                                    </button>
+                                                                )}
+                                                                {addon.description && (
+                                                                    <p className="text-[11px] text-zinc-500 truncate mt-0.5">{addon.description}</p>
+                                                                )}
+                                                            </div>
+                                                        </div>
+                                                    </td>
+
+                                                    {/* Category */}
+                                                    <td className="py-3.5 px-5">
+                                                        <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#fefce8] text-[#8a7510] border border-[#bfa81f]/30">
+                                                            {addonCategoryLabelMap[addon.category] || addon.category}
+                                                        </span>
+                                                    </td>
+
+                                                    {/* Inline Price */}
+                                                    <td className="py-3.5 px-5 text-right">
+                                                        {editingAddonPriceId === addon.id ? (
+                                                            <div className="flex items-center justify-end gap-1.5">
+                                                                <div className="relative w-24">
+                                                                    <span className="absolute left-2 top-1/2 -translate-y-1/2 text-zinc-500 text-xs font-mono">₹</span>
+                                                                    <input
+                                                                        autoFocus
+                                                                        type="number"
+                                                                        min="1"
+                                                                        value={newAddonPrice}
+                                                                        onChange={e => setNewAddonPrice(e.target.value)}
+                                                                        onKeyDown={e => {
+                                                                            if (e.key === 'Enter') handleSaveAddonPrice(addon);
+                                                                            if (e.key === 'Escape') setEditingAddonPriceId(null);
+                                                                        }}
+                                                                        className="w-full pl-5 pr-2 py-1 bg-white border border-[#bfa81f] rounded-lg text-xs text-[#1c1917] tabular-nums focus:outline-none"
+                                                                    />
+                                                                </div>
+                                                                <button
+                                                                    onClick={() => handleSaveAddonPrice(addon)}
+                                                                    className="p-1.5 rounded bg-[#bfa81f] text-white font-bold hover:bg-[#a89216] cursor-pointer"
+                                                                    title="Save Price"
+                                                                >
+                                                                    <Check size={12} />
+                                                                </button>
+                                                                <button
+                                                                    onClick={() => setEditingAddonPriceId(null)}
+                                                                    className="p-1 text-zinc-500 hover:text-[#1c1917] cursor-pointer"
+                                                                    title="Cancel"
+                                                                >
+                                                                    <X size={12} />
+                                                                </button>
+                                                            </div>
+                                                        ) : (
+                                                            <div className="flex flex-col items-end">
+                                                                <button
+                                                                    onClick={() => {
+                                                                        setEditingAddonPriceId(addon.id);
+                                                                        setNewAddonPrice(String(addon.price));
+                                                                    }}
+                                                                    className="font-bold text-[#1c1917] tabular-nums hover:underline hover:text-[#8a7510] cursor-pointer inline-flex items-center gap-1 group"
+                                                                    title="Click to edit price"
+                                                                >
+                                                                    <span>₹{addon.price.toLocaleString('en-IN')}</span>
+                                                                    <Edit3 size={11} className="opacity-40 group-hover:opacity-100 text-[#8a7510] transition-opacity" />
+                                                                </button>
+                                                                {addon.originalPrice && addon.originalPrice > addon.price && (
+                                                                    <span className="text-[10px] text-zinc-400 line-through tabular-nums">
+                                                                        ₹{addon.originalPrice.toLocaleString('en-IN')}
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                        )}
+                                                    </td>
+
+                                                    {/* Turn Off / Hide Toggle */}
+                                                    <td className="py-3.5 px-5 text-center">
+                                                        <button
+                                                            onClick={() => handleToggleAddonVisibility(addon)}
+                                                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
+                                                                isLive
+                                                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200'
+                                                                    : 'bg-zinc-100 text-zinc-600 border-zinc-200 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200'
+                                                            }`}
+                                                        >
+                                                            {isLive ? <><Eye size={13} /><span>Live</span></> : <><EyeOff size={13} /><span>Hidden</span></>}
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })
+                                    )}
+                                </tbody>
+                            </table>
+                        </div>
+                    </CardContent>
+                </Card>
+            )}
+
             {/* ── Slot Picker Modal ── */}
             {pickingSlotIndex !== null && (
                 <div
@@ -1419,8 +1943,8 @@ export default function StaffProductsPage() {
                     product={editingProduct}
                     collections={collections.length ? collections : collectionNames.map(n => ({ name: n, slug: n.toLowerCase().replace(/\s+/g, '-') }))}
                     onSave={handleSaveEdit}
-                    onClose={() => !editSaving && setEditingProduct(null)}
-                    saving={editSaving}
+                    onClose={() => setEditingProduct(null)}
+                    saving={false}
                 />
             )}
         </div>

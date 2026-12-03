@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { StaffPermissions } from '@/lib/staff-auth';
 import { LuxuryStartButton } from '@/components/ui/luxury-start-button';
+import { getStaffCache, setStaffCache, clearStaffCache } from '@/lib/staff-cache';
 
 interface StaffInfo {
     id: string;
@@ -127,9 +128,10 @@ const STAFF_NAV_GROUPS: NavGroup[] = [
 export default function StaffLayout({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
     const router = useRouter();
+    const cachedStaff = pathname !== '/staff/login' ? getStaffCache<StaffInfo>('staff_auth') : null;
     const [sidebarOpen, setSidebarOpen] = useState(false);
-    const [loading, setLoading] = useState(true);
-    const [staff, setStaff] = useState<StaffInfo | null>(null);
+    const [loading, setLoading] = useState(() => pathname !== '/staff/login' && !cachedStaff);
+    const [staff, setStaff] = useState<StaffInfo | null>(() => cachedStaff);
 
     // Outlet switcher dropdown & modal
     const [switcherOpen, setSwitcherOpen] = useState(false);
@@ -140,20 +142,25 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
 
     const verifySession = async () => {
         try {
-            const res = await fetch('/api/staff/auth');
+            const res = await fetch('/api/staff/auth', { cache: 'no-store' });
             if (!res.ok) {
+                clearStaffCache();
                 router.push('/staff/login');
                 return;
             }
             const data = await res.json();
             if (data.authenticated && data.staff) {
                 setStaff(data.staff);
+                setStaffCache('staff_auth', data.staff);
                 setLoading(false);
             } else {
+                clearStaffCache();
                 router.push('/staff/login');
             }
         } catch {
-            router.push('/staff/login');
+            if (!getStaffCache<StaffInfo>('staff_auth')) {
+                router.push('/staff/login');
+            }
         }
     };
 
@@ -170,10 +177,13 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
             setLoading(false);
             return;
         }
-        verifySession();
+        if (!staff) {
+            verifySession();
+        }
     }, [pathname]);
 
     const handleLogout = async () => {
+        clearStaffCache();
         try {
             await fetch('/api/staff/auth', { method: 'DELETE' });
         } finally {
@@ -212,6 +222,7 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
                 return;
             }
             // Successfully switched persona
+            clearStaffCache();
             setSwitchTarget(null);
             setSwitchPin('');
             window.location.reload();

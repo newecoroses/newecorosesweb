@@ -8,6 +8,7 @@ import {
 import { PageHeader } from '@/components/admin/ui/page-header';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/admin/ui/card';
 import { Badge } from '@/components/admin/ui/badge';
+import { getStaffCache, setStaffCache } from '@/lib/staff-cache';
 
 interface ActivityItem {
     id: string;
@@ -21,18 +22,23 @@ interface ActivityItem {
 }
 
 export default function StaffActivityPage() {
-    const [logs, setLogs] = useState<ActivityItem[]>([]);
-    const [loading, setLoading] = useState(true);
+    const cachedLogs = getStaffCache<ActivityItem[]>('staff_activity');
+    const [logs, setLogs] = useState<ActivityItem[]>(() => cachedLogs || []);
+    const [loading, setLoading] = useState(() => !cachedLogs?.length);
     const [search, setSearch] = useState('');
     const [actionFilter, setActionFilter] = useState('all');
 
-    const loadLogs = useCallback(async () => {
-        setLoading(true);
+    const loadLogs = useCallback(async (silent = false) => {
+        if (!silent && !getStaffCache<ActivityItem[]>('staff_activity')?.length) {
+            setLoading(true);
+        }
         try {
-            const res = await fetch('/api/staff/activity?limit=300');
+            const res = await fetch('/api/staff/activity?limit=300', { cache: 'no-store' });
             if (res.ok) {
                 const data = await res.json();
-                setLogs(data.logs || []);
+                const next = data.logs || [];
+                setLogs(next);
+                setStaffCache('staff_activity', next);
             }
         } catch (err) {
             console.error('Failed to load activity logs:', err);
@@ -42,7 +48,7 @@ export default function StaffActivityPage() {
     }, []);
 
     useEffect(() => {
-        loadLogs();
+        loadLogs(Boolean(cachedLogs?.length));
     }, [loadLogs]);
 
     const filteredLogs = useMemo(() => {
@@ -77,7 +83,7 @@ export default function StaffActivityPage() {
                 tag="Workspace Log"
             >
                 <button
-                    onClick={loadLogs}
+                    onClick={() => loadLogs(false)}
                     disabled={loading}
                     className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-[#fefce8] text-[#1c1917] text-xs font-semibold border border-black/[0.12] transition-colors cursor-pointer shadow-2xs"
                 >

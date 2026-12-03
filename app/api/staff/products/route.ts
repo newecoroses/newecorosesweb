@@ -6,6 +6,8 @@ import { getProductPriceOverrides, setProductPriceOverride } from '@/lib/product
 import { getAllProductMetadata, setProductMetadata } from '@/lib/product-metadata';
 import { computeOriginalPrice } from '@/lib/pricing-utils';
 import { PRODUCTS, COLLECTIONS } from '@/lib/products';
+import { ADDON_ITEMS, ADDON_CATEGORIES, addonHasImage } from '@/lib/addons';
+import { applyAddonOverrides, getAddonOverrides } from '@/lib/addon-overrides';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,21 +31,29 @@ export async function GET() {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
         }
 
-        // 1. Fetch DB products
-        let dbProds: any[] = [];
-        try {
-            const { data }: any = await (supabaseAdmin as any)
+        // 1 & 2 & 4: Run independent Supabase queries in parallel
+        const [dbProdsResult, priceOverrides, extraMetaMap, dbColsResult, addonOverrides] = await Promise.all([
+            (supabaseAdmin as any)
                 .from('products')
                 .select('*')
-                .order('sort_order', { ascending: true });
-            dbProds = data || [];
-        } catch (e) {
-            console.error('Error fetching DB products:', e);
-        }
+                .order('sort_order', { ascending: true })
+                .then((res: any) => res?.data || [])
+                .catch((e: any) => {
+                    console.error('Error fetching DB products:', e);
+                    return [];
+                }),
+            getProductPriceOverrides(),
+            getAllProductMetadata(),
+            (supabaseAdmin as any)
+                .from('collections')
+                .select('*')
+                .order('sort_order', { ascending: true })
+                .then((res: any) => res?.data || [])
+                .catch(() => []),
+            getAddonOverrides(),
+        ]);
 
-        // 2. Fetch price overrides and extra metadata
-        const priceOverrides = await getProductPriceOverrides();
-        const extraMetaMap = await getAllProductMetadata();
+        const dbProds: any[] = dbProdsResult;
 
         // 3. Merge with static products if not in DB
         const dbSlugs = new Set(dbProds.map(p => p.slug));
@@ -82,16 +92,7 @@ export async function GET() {
             };
         });
 
-        // 4. Fetch collections
-        let collections: any[] = [];
-        try {
-            const { data: dbCols }: any = await (supabaseAdmin as any)
-                .from('collections')
-                .select('*')
-                .order('sort_order', { ascending: true });
-            collections = dbCols || [];
-        } catch (_) {}
-
+        let collections: any[] = dbColsResult || [];
         if (collections.length === 0) {
             collections = COLLECTIONS.map((c, i) => ({
                 id: `col-${i}`,
@@ -101,10 +102,14 @@ export async function GET() {
             }));
         }
 
+        const addons = applyAddonOverrides(ADDON_ITEMS.filter(addonHasImage), addonOverrides);
+
         return NextResponse.json({
             products: allProducts,
             collections,
             tags: AVAILABLE_TAGS,
+            addons,
+            addonCategories: ADDON_CATEGORIES,
         });
     } catch (err: any) {
         console.error('Products GET error:', err);
@@ -155,11 +160,9 @@ export async function PATCH(request: Request) {
                 ? Number(original_price)
                 : (numPrice > 0 ? computeOriginalPrice(numPrice, slug || productId || name).originalPrice : 0);
             
-            if (productId) {
-                await setProductPriceOverride(productId, numPrice, numOrig, session.name);
-            }
-            if (slug && slug !== productId) {
-                await setProductPriceOverride(slug, numPrice, numOrig, session.name);
+            const priceKeys = [productId, slug].filter((k): k is string => Boolean(k));
+            if (priceKeys.length > 0) {
+                await setProductPriceOverride(priceKeys, numPrice, numOrig, session.name);
             }
             changesList.push(numPrice > 0 ? `Price updated to ₹${numPrice}` : 'Price removed');
         }
@@ -253,14 +256,13 @@ export async function PATCH(request: Request) {
 
         // Persist extra metadata (pre_order, same_day_delivery, variants) to site_settings
         if (pre_order !== undefined || same_day_delivery !== undefined || variants !== undefined) {
-            const metaKey = productId || slug;
+            const metaKeys = [productId, slug].filter((k): k is string => Boolean(k));
             const metaUpdates: any = {};
             if (pre_order !== undefined) metaUpdates.pre_order = Boolean(pre_order);
             if (same_day_delivery !== undefined) metaUpdates.same_day_delivery = Boolean(same_day_delivery);
             if (variants !== undefined) metaUpdates.variants = variants;
-            await setProductMetadata(metaKey, metaUpdates, session.name);
-            if (slug && slug !== metaKey) {
-                await setProductMetadata(slug, metaUpdates, session.name);
+            if (metaKeys.length > 0) {
+                await setProductMetadata(metaKeys, metaUpdates, session.name);
             }
         }
 

@@ -33,7 +33,6 @@ import {
 } from 'lucide-react';
 import { useCart } from '@/lib/cart-context';
 import {
-    ADDON_ITEMS,
     ADDON_CATEGORIES,
     OCCASION_RECOMMENDATION_MAP,
     UNIVERSAL_ADDON_IDS,
@@ -41,6 +40,7 @@ import {
     AddonItem,
     addonHasImage,
 } from '@/lib/addons';
+import { useLiveAddons } from '@/lib/use-live-addons';
 import { AVAILABLE_COUPONS, calculateDiscount, Coupon } from '@/lib/coupons';
 import DeliveryLocationModal from '@/components/ui/delivery-location-modal';
 import AuthDrawer from '@/components/cart/auth-drawer';
@@ -193,6 +193,7 @@ const TONES: { id: MessageTone; label: string; icon: React.ReactNode }[] = [
 export default function CartPage() {
     const router = useRouter();
     const { items, removeItem, updateQuantity, addItem, itemCount } = useCart();
+    const liveAddons = useLiveAddons();
 
     // Verification state
     const [isVerified, setIsVerified] = useState(false);
@@ -412,26 +413,26 @@ export default function CartPage() {
         }
     };
 
-    // Dynamic occasion-based add-ons (only showing items with actual pictures)
+    // Dynamic occasion-based add-ons (only showing active items with actual pictures)
     const occasionAddons = useMemo(() => {
         if (!selectedOccasion) return [];
         const ids = OCCASION_RECOMMENDATION_MAP[selectedOccasion] || [];
         return ids
-            .map(id => ADDON_ITEMS.find(a => a.id === id))
-            .filter((item): item is AddonItem => Boolean(item && addonHasImage(item)));
-    }, [selectedOccasion]);
+            .map(id => liveAddons.find(a => a.id === id))
+            .filter((item): item is AddonItem => Boolean(item && item.isActive !== false && addonHasImage(item)));
+    }, [selectedOccasion, liveAddons]);
 
-    // Personalise your gift products (only showing items with actual pictures)
+    // Personalise your gift products (only showing active items with actual pictures)
     const personaliseAddons = useMemo(() => {
-        return ADDON_ITEMS
-            .filter(item => (item.personalisable || item.category === 'personalisation') && addonHasImage(item));
-    }, []);
+        return liveAddons
+            .filter(item => item.isActive !== false && (item.personalisable || item.category === 'personalisation') && addonHasImage(item));
+    }, [liveAddons]);
 
-    // Premium add-ons prioritised by selected occasion (only showing items with actual pictures)
+    // Premium add-ons prioritised by selected occasion (only showing active items with actual pictures)
     const premiumAddons = useMemo(() => {
         const pool = PREMIUM_ADDON_IDS
-            .map(id => ADDON_ITEMS.find(a => a.id === id))
-            .filter((item): item is AddonItem => Boolean(item && addonHasImage(item)));
+            .map(id => liveAddons.find(a => a.id === id))
+            .filter((item): item is AddonItem => Boolean(item && item.isActive !== false && addonHasImage(item)));
         if (!selectedOccasion) return pool;
         return [...pool].sort((a, b) => {
             const aMatch = a.occasions.includes(selectedOccasion) || a.occasions.includes('all');
@@ -440,25 +441,25 @@ export default function CartPage() {
             if (!aMatch && bMatch) return 1;
             return 0;
         });
-    }, [selectedOccasion]);
+    }, [selectedOccasion, liveAddons]);
 
-    // Filter universal/catalogue addons by category tab (only showing items with actual pictures)
+    // Filter universal/catalogue addons by category tab (only showing active items with actual pictures)
     const filteredAddons = useMemo(() => {
         if (selectedAddonCategory === 'all') {
             return UNIVERSAL_ADDON_IDS
-                .map(id => ADDON_ITEMS.find(a => a.id === id))
-                .filter((item): item is AddonItem => Boolean(item && addonHasImage(item)));
+                .map(id => liveAddons.find(a => a.id === id))
+                .filter((item): item is AddonItem => Boolean(item && item.isActive !== false && addonHasImage(item)));
         }
-        return ADDON_ITEMS.filter(a => a.category === selectedAddonCategory && addonHasImage(a));
-    }, [selectedAddonCategory]);
+        return liveAddons.filter(a => a.isActive !== false && a.category === selectedAddonCategory && addonHasImage(a));
+    }, [selectedAddonCategory, liveAddons]);
 
-    // Filter category tabs to only those with at least one image-ready product
+    // Filter category tabs to only those with at least one active image-ready product
     const availableCategories = useMemo(() => {
         return ADDON_CATEGORIES.filter(tab => {
             if (tab.id === 'all') return true;
-            return ADDON_ITEMS.some(a => a.category === tab.id && addonHasImage(a));
+            return liveAddons.some(a => a.isActive !== false && a.category === tab.id && addonHasImage(a));
         });
-    }, []);
+    }, [liveAddons]);
 
     const handleOpenPersonalisation = (addon: AddonItem) => {
         const existing = personalisationData[addon.id] || { message: '', recipientName: '', note: '' };

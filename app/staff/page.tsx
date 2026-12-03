@@ -43,6 +43,7 @@ import {
     generateGiftCard,
     parseSpecialNote,
 } from '@/lib/print-utils';
+import { getStaffCache, setStaffCache, enqueueStaffMutation } from '@/lib/staff-cache';
 
 interface StaffInfo {
     id: string;
@@ -58,41 +59,71 @@ const STORE_LABELS: Record<string, string> = {
     alipore: 'Alipore Store',
 };
 
+interface StaffDashboardCache {
+    orders: SavedOrder[];
+    productCount: number;
+    inStockCount: number;
+}
+
 export default function StaffDashboardPage() {
-    const [orders, setOrders] = useState<SavedOrder[]>([]);
-    const [staff, setStaff] = useState<StaffInfo | null>(null);
-    const [productCount, setProductCount] = useState<number>(0);
-    const [inStockCount, setInStockCount] = useState<number>(0);
-    const [loading, setLoading] = useState(true);
+    const cachedDash = getStaffCache<StaffDashboardCache>('staff_dashboard');
+    const cachedStaff = getStaffCache<StaffInfo>('staff_auth');
+
+    const [orders, setOrders] = useState<SavedOrder[]>(() => cachedDash?.orders || []);
+    const [staff, setStaff] = useState<StaffInfo | null>(() => cachedStaff);
+    const [productCount, setProductCount] = useState<number>(() => cachedDash?.productCount || 0);
+    const [inStockCount, setInStockCount] = useState<number>(() => cachedDash?.inStockCount || 0);
+    const [loading, setLoading] = useState(() => !cachedDash);
     const [modalOpen, setModalOpen] = useState(false);
     const [manifestStoreFilter, setManifestStoreFilter] = useState<'all' | 'tollygunge' | 'alipore'>('all');
 
-    const loadData = useCallback(async () => {
-        setLoading(true);
+    const loadData = useCallback(async (silent = false) => {
+        if (!silent && !getStaffCache<StaffDashboardCache>('staff_dashboard')) {
+            setLoading(true);
+        }
         try {
             const [ordersRes, prodsRes, staffRes] = await Promise.all([
-                fetch('/api/orders'),
-                fetch('/api/staff/products'),
-                fetch('/api/staff/auth'),
+                fetch('/api/orders', { cache: 'no-store' }),
+                fetch('/api/staff/products', { cache: 'no-store' }),
+                cachedStaff ? Promise.resolve(null) : fetch('/api/staff/auth'),
             ]);
 
-            if (staffRes.ok) {
+            if (staffRes && staffRes.ok) {
                 const sData = await staffRes.json();
-                if (sData.authenticated && sData.staff) setStaff(sData.staff);
+                if (sData.authenticated && sData.staff) {
+                    setStaff(sData.staff);
+                    setStaffCache('staff_auth', sData.staff);
+                }
             }
+
+            let nextOrders = orders;
+            let nextProdCount = productCount;
+            let nextInStock = inStockCount;
 
             if (ordersRes.ok) {
                 const oData = await ordersRes.json();
-                if (oData.success && oData.orders) setOrders(oData.orders);
+                if (oData.success && oData.orders) {
+                    nextOrders = oData.orders;
+                    setOrders(oData.orders);
+                    setStaffCache('staff_orders', oData.orders);
+                }
             }
 
             if (prodsRes.ok) {
                 const pData = await prodsRes.json();
                 if (pData.products) {
-                    setProductCount(pData.products.length);
-                    setInStockCount(pData.products.filter((p: any) => p.stock > 0).length);
+                    nextProdCount = pData.products.length;
+                    nextInStock = pData.products.filter((p: any) => p.stock > 0).length;
+                    setProductCount(nextProdCount);
+                    setInStockCount(nextInStock);
                 }
             }
+
+            setStaffCache<StaffDashboardCache>('staff_dashboard', {
+                orders: nextOrders,
+                productCount: nextProdCount,
+                inStockCount: nextInStock,
+            });
         } catch (err) {
             console.error('Error loading staff dashboard:', err);
         } finally {
@@ -101,7 +132,7 @@ export default function StaffDashboardPage() {
     }, []);
 
     useEffect(() => {
-        loadData();
+        loadData(Boolean(cachedDash));
     }, [loadData]);
 
     const isDirector = staff?.role === 'director' || staff?.role === 'supervisor' || staff?.storeId === 'director' || staff?.username === 'atanu';
@@ -141,16 +172,25 @@ export default function StaffDashboardPage() {
         return visibleOrders.filter(o => o.status === 'delivered');
     }, [visibleOrders]);
 
-    // Quick Store Assignment handler
-    const handleQuickAssign = async (orderId: string, store: 'tollygunge' | 'alipore' | null) => {
-        setOrders(prev => prev.map(o => o.id === orderId ? { ...o, assignedStore: store ?? undefined } : o));
-        try {
+    // Quick Store Assignment handler (0ms optimistic)
+    const handleQuickAssign = (orderId: string, store: 'tollygunge' | 'alipore' | null) => {
+        setOrders(prev => {
+            const next = prev.map(o => o.id === orderId ? { ...o, assignedStore: store ?? undefined } : o);
+            setStaffCache('staff_orders', next);
+            setStaffCache<StaffDashboardCache>('staff_dashboard', {
+                orders: next,
+                productCount,
+                inStockCount,
+            });
+            return next;
+        });
+        enqueueStaffMutation('staff_orders', async () => {
             await fetch('/api/orders', {
                 method: 'PATCH',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ orderId, assignedStore: store }),
-            });
-        } catch {}
+            }).catch(() => {});
+        });
     };
 
     const getStatusBadge = (status: SavedOrder['status']) => {
@@ -209,7 +249,7 @@ export default function StaffDashboardPage() {
                 tag={isDirector ? "Director View" : storeDisplayName}
             >
                 <button
-                    onClick={loadData}
+                    onClick={() => loadData(false)}
                     disabled={loading}
                     className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-[#fefce8] text-[#1c1917] text-xs font-semibold border border-black/[0.12] transition-colors cursor-pointer shadow-2xs"
                 >

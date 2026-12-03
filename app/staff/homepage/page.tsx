@@ -8,6 +8,7 @@ import {
     AlertCircle, Search, RefreshCw, Lock, ExternalLink, Flame, Star, Package, X
 } from 'lucide-react';
 import { StaffPermissions } from '@/lib/staff-auth';
+import { getStaffCache, setStaffCache, enqueueStaffMutation } from '@/lib/staff-cache';
 
 interface ProductSummary {
     id: string;
@@ -21,19 +22,29 @@ interface ProductSummary {
     sort_order: number;
 }
 
+interface StaffHomepageCache {
+    featured: ProductSummary[];
+    newArrivals: ProductSummary[];
+    bestSellers: ProductSummary[];
+    trending: ProductSummary[];
+    allProducts: ProductSummary[];
+}
+
 export default function StaffHomepagePage() {
-    const [permissions, setPermissions] = useState<StaffPermissions | null>(null);
-    const [featured, setFeatured] = useState<ProductSummary[]>([]);
-    const [newArrivals, setNewArrivals] = useState<ProductSummary[]>([]);
-    const [bestSellers, setBestSellers] = useState<ProductSummary[]>([]);
-    const [trending, setTrending] = useState<ProductSummary[]>([]);
-    const [allProducts, setAllProducts] = useState<ProductSummary[]>([]);
+    const cachedHome = getStaffCache<StaffHomepageCache>('staff_homepage');
+    const cachedStaff = getStaffCache<{ permissions?: StaffPermissions }>('staff_auth');
+
+    const [permissions, setPermissions] = useState<StaffPermissions | null>(() => cachedStaff?.permissions || null);
+    const [featured, setFeatured] = useState<ProductSummary[]>(() => cachedHome?.featured || []);
+    const [newArrivals, setNewArrivals] = useState<ProductSummary[]>(() => cachedHome?.newArrivals || []);
+    const [bestSellers, setBestSellers] = useState<ProductSummary[]>(() => cachedHome?.bestSellers || []);
+    const [trending, setTrending] = useState<ProductSummary[]>(() => cachedHome?.trending || []);
+    const [allProducts, setAllProducts] = useState<ProductSummary[]>(() => cachedHome?.allProducts || []);
 
     const [activeTab, setActiveTab] = useState<'featured' | 'new_arrivals' | 'best_sellers' | 'trending'>('featured');
-    const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState(() => !cachedHome);
     const [searchAdd, setSearchAdd] = useState('');
     const [isAddPickerOpen, setIsAddPickerOpen] = useState(false);
-    const [actionLoading, setActionLoading] = useState(false);
     const [toastMessage, setToastMessage] = useState<string | null>(null);
 
     const showToast = (msg: string) => {
@@ -41,25 +52,53 @@ export default function StaffHomepagePage() {
         setTimeout(() => setToastMessage(null), 3500);
     };
 
-    const loadData = useCallback(async () => {
-        setLoading(true);
+    const syncCache = (patch: Partial<StaffHomepageCache>) => {
+        const current = getStaffCache<StaffHomepageCache>('staff_homepage') || {
+            featured,
+            newArrivals,
+            bestSellers,
+            trending,
+            allProducts,
+        };
+        setStaffCache<StaffHomepageCache>('staff_homepage', {
+            featured: patch.featured ?? current.featured,
+            newArrivals: patch.newArrivals ?? current.newArrivals,
+            bestSellers: patch.bestSellers ?? current.bestSellers,
+            trending: patch.trending ?? current.trending,
+            allProducts: patch.allProducts ?? current.allProducts,
+        });
+    };
+
+    const loadData = useCallback(async (silent = false) => {
+        if (!silent && !getStaffCache<StaffHomepageCache>('staff_homepage')) {
+            setLoading(true);
+        }
         try {
-            // Check auth
-            const authRes = await fetch('/api/staff/auth');
-            if (authRes.ok) {
+            const [authRes, res] = await Promise.all([
+                cachedStaff?.permissions ? Promise.resolve(null) : fetch('/api/staff/auth'),
+                fetch('/api/staff/homepage', { cache: 'no-store' }),
+            ]);
+            if (authRes && authRes.ok) {
                 const authData = await authRes.json();
                 setPermissions(authData.staff?.permissions || null);
+                if (authData.staff) setStaffCache('staff_auth', authData.staff);
             }
 
-            // Get homepage data
-            const res = await fetch('/api/staff/homepage');
             if (res.ok) {
                 const data = await res.json();
-                setFeatured(data.featured || []);
-                setNewArrivals(data.newArrivals || []);
-                setBestSellers(data.bestSellers || []);
-                setTrending(data.trending || []);
-                setAllProducts(data.allProducts || []);
+                const nextCache: StaffHomepageCache = {
+                    featured: data.featured || [],
+                    newArrivals: data.newArrivals || [],
+                    bestSellers: data.bestSellers || [],
+                    trending: data.trending || [],
+                    allProducts: data.allProducts || [],
+                };
+                setFeatured(nextCache.featured);
+                setNewArrivals(nextCache.newArrivals);
+                setBestSellers(nextCache.bestSellers);
+                setTrending(nextCache.trending);
+                setAllProducts(nextCache.allProducts);
+                setStaffCache('staff_homepage', nextCache);
             }
         } catch (err) {
             console.error('Failed to load homepage data:', err);
@@ -69,117 +108,161 @@ export default function StaffHomepagePage() {
     }, []);
 
     useEffect(() => {
-        loadData();
+        loadData(Boolean(cachedHome));
     }, [loadData]);
 
-    // Reorder featured products
-    const handleMoveFeatured = async (index: number, direction: 'up' | 'down') => {
+    // Reorder featured products (0ms optimistic)
+    const handleMoveFeatured = (index: number, direction: 'up' | 'down') => {
         const targetIndex = direction === 'up' ? index - 1 : index + 1;
         if (targetIndex < 0 || targetIndex >= featured.length) return;
 
+        const prevSnapshot = [...featured];
         const updated = [...featured];
         const temp = updated[index];
         updated[index] = updated[targetIndex];
         updated[targetIndex] = temp;
 
-        // Assign new sort_orders
         const reordered = updated.map((item, idx) => ({
             ...item,
             sort_order: idx + 1,
         }));
 
         setFeatured(reordered);
+        syncCache({ featured: reordered });
+        showToast('Homepage display order updated!');
 
-        try {
-            await fetch('/api/staff/homepage', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    action: 'reorder',
-                    items: reordered.map(item => ({ id: item.id, sort_order: item.sort_order })),
-                }),
-            });
-            showToast('Homepage display order updated!');
-        } catch (err) {
-            console.error('Reorder error:', err);
-            loadData();
-        }
+        enqueueStaffMutation('staff_homepage', async () => {
+            try {
+                const res = await fetch('/api/staff/homepage', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: 'reorder',
+                        items: reordered.map(item => ({ id: item.id, sort_order: item.sort_order })),
+                    }),
+                });
+                if (!res.ok) throw new Error('Server error');
+            } catch (err) {
+                console.error('Reorder error:', err);
+                setFeatured(prevSnapshot);
+                syncCache({ featured: prevSnapshot });
+                showToast('Failed to save display order — reverted.');
+            }
+        });
     };
 
-    // Toggle featured on/off
-    const handleRemoveFromFeatured = async (product: ProductSummary) => {
-        setActionLoading(true);
-        try {
-            const res = await fetch('/api/staff/homepage', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    action: 'toggle_featured',
-                    productId: product.id,
-                    productName: product.name,
-                    is_featured: false,
-                }),
-            });
-            if (res.ok) {
-                showToast(`"${product.name}" removed from homepage featured.`);
-                loadData();
+    // Toggle featured on/off (0ms optimistic)
+    const handleRemoveFromFeatured = (product: ProductSummary) => {
+        const prevFeatured = [...featured];
+        const nextFeatured = featured.filter(p => p.id !== product.id);
+        setFeatured(nextFeatured);
+        syncCache({ featured: nextFeatured });
+        showToast(`"${product.name}" removed from homepage featured.`);
+
+        enqueueStaffMutation('staff_homepage', async () => {
+            try {
+                const res = await fetch('/api/staff/homepage', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: 'toggle_featured',
+                        productId: product.id,
+                        productName: product.name,
+                        is_featured: false,
+                    }),
+                });
+                if (!res.ok) throw new Error('Server error');
+            } catch {
+                setFeatured(prevFeatured);
+                syncCache({ featured: prevFeatured });
+                showToast(`Failed to remove "${product.name}" — reverted.`);
             }
-        } finally {
-            setActionLoading(false);
-        }
+        });
     };
 
-    const handleAddToFeatured = async (product: ProductSummary) => {
-        setActionLoading(true);
-        try {
-            const res = await fetch('/api/staff/homepage', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    action: 'toggle_featured',
-                    productId: product.id,
-                    productName: product.name,
-                    is_featured: true,
-                }),
-            });
-            if (res.ok) {
-                showToast(`"${product.name}" added to homepage featured!`);
-                setIsAddPickerOpen(false);
-                setSearchAdd('');
-                loadData();
+    const handleAddToFeatured = (product: ProductSummary) => {
+        const prevFeatured = [...featured];
+        const already = featured.some(p => p.id === product.id);
+        const nextFeatured = already
+            ? featured
+            : [...featured, { ...product, is_featured: true, sort_order: featured.length + 1 }];
+        setFeatured(nextFeatured);
+        syncCache({ featured: nextFeatured });
+        setIsAddPickerOpen(false);
+        setSearchAdd('');
+        showToast(`"${product.name}" added to homepage featured!`);
+
+        enqueueStaffMutation('staff_homepage', async () => {
+            try {
+                const res = await fetch('/api/staff/homepage', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: 'toggle_featured',
+                        productId: product.id,
+                        productName: product.name,
+                        is_featured: true,
+                    }),
+                });
+                if (!res.ok) throw new Error('Server error');
+            } catch {
+                setFeatured(prevFeatured);
+                syncCache({ featured: prevFeatured });
+                showToast(`Failed to add "${product.name}" — reverted.`);
             }
-        } finally {
-            setActionLoading(false);
-        }
+        });
     };
 
-    // Set Section Tag
-    const handleSetSectionTag = async (product: ProductSummary, newTag: string) => {
-        setActionLoading(true);
-        try {
-            const res = await fetch('/api/staff/homepage', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    action: 'set_tag',
-                    productId: product.id,
-                    productName: product.name,
-                    tag: newTag,
-                }),
-            });
-            if (res.ok) {
-                showToast(
-                    newTag === 'Standard'
-                        ? `"${product.name}" removed from section.`
-                        : `"${product.name}" added to ${newTag}!`
-                );
-                setIsAddPickerOpen(false);
-                setSearchAdd('');
-                loadData();
+    // Set Section Tag (0ms optimistic)
+    const handleSetSectionTag = (product: ProductSummary, newTag: string) => {
+        const prevNew = [...newArrivals];
+        const prevBest = [...bestSellers];
+        const prevTrend = [...trending];
+
+        const cleanProduct = { ...product, tag: newTag };
+        const nextNew = newTag === 'New Arrival'
+            ? (newArrivals.some(p => p.id === product.id) ? newArrivals : [cleanProduct, ...newArrivals])
+            : newArrivals.filter(p => p.id !== product.id);
+        const nextBest = newTag === 'Best Seller'
+            ? (bestSellers.some(p => p.id === product.id) ? bestSellers : [cleanProduct, ...bestSellers])
+            : bestSellers.filter(p => p.id !== product.id);
+        const nextTrend = newTag === 'Trending'
+            ? (trending.some(p => p.id === product.id) ? trending : [cleanProduct, ...trending])
+            : trending.filter(p => p.id !== product.id);
+
+        setNewArrivals(nextNew);
+        setBestSellers(nextBest);
+        setTrending(nextTrend);
+        syncCache({ newArrivals: nextNew, bestSellers: nextBest, trending: nextTrend });
+        setIsAddPickerOpen(false);
+        setSearchAdd('');
+        showToast(
+            newTag === 'Standard'
+                ? `"${product.name}" removed from section.`
+                : `"${product.name}" added to ${newTag}!`
+        );
+
+        enqueueStaffMutation('staff_homepage', async () => {
+            try {
+                const res = await fetch('/api/staff/homepage', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: 'set_tag',
+                        productId: product.id,
+                        productName: product.name,
+                        tag: newTag,
+                    }),
+                });
+                if (!res.ok) throw new Error('Server error');
+            } catch {
+                setNewArrivals(prevNew);
+                setBestSellers(prevBest);
+                setTrending(prevTrend);
+                syncCache({ newArrivals: prevNew, bestSellers: prevBest, trending: prevTrend });
+                showToast(`Failed to update "${product.name}" — reverted.`);
             }
-        } finally {
-            setActionLoading(false);
-        }
+        });
     };
 
     if (loading) {
@@ -647,7 +730,6 @@ export default function StaffHomepagePage() {
                                     </div>
 
                                     <button
-                                        disabled={actionLoading}
                                         onClick={() => {
                                             if (activeTab === 'featured') {
                                                 handleAddToFeatured(p);

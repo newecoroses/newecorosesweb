@@ -44,6 +44,7 @@ import {
     generateProductManifest,
     generateGiftCard,
 } from '@/lib/print-utils';
+import { getStaffCache, setStaffCache, enqueueStaffMutation } from '@/lib/staff-cache';
 
 interface StaffInfo {
     id: string; name: string; role: string;
@@ -126,21 +127,28 @@ function ManifestSvg({ className = "w-4 h-4 text-emerald-400" }: { className?: s
 }
 
 export default function StaffOrdersPage() {
-    const [orders, setOrders] = useState<SavedOrder[]>([]);
-    const [loading, setLoading] = useState(true);
+    const cachedOrders = getStaffCache<SavedOrder[]>('staff_orders');
+    const cachedStaff = getStaffCache<StaffInfo>('staff_auth');
+
+    const [orders, setOrders] = useState<SavedOrder[]>(() => cachedOrders || []);
+    const [loading, setLoading] = useState(() => !cachedOrders?.length);
     const [search, setSearch] = useState('');
     const [statusFilter, setStatusFilter] = useState<'all' | 'confirmed' | 'processing' | 'delivered' | 'cancelled' | 'paid' | 'payment_failed' | 'payment_pending'>('all');
     const [selectedOrder, setSelectedOrder] = useState<SavedOrder | null>(null);
     const [addOrderOpen, setAddOrderOpen] = useState(false);
-    const [staff, setStaff] = useState<StaffInfo | null>(null);
+    const [staff, setStaff] = useState<StaffInfo | null>(() => cachedStaff);
     const [checklist, setChecklist] = useState<Record<string, boolean>>({});
     const [alertOrder, setAlertOrder] = useState<SavedOrder | null>(null);
     const beepIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
     // ── Fetch staff session ───────────────────────────────────────
     useEffect(() => {
+        if (cachedStaff) return;
         fetch('/api/staff/auth').then(r => r.json()).then(d => {
-            if (d.authenticated && d.staff) setStaff(d.staff);
+            if (d.authenticated && d.staff) {
+                setStaff(d.staff);
+                setStaffCache('staff_auth', d.staff);
+            }
         }).catch(() => {});
     }, []);
 
@@ -149,17 +157,22 @@ export default function StaffOrdersPage() {
     const storeName = storeId ? STORE_NAMES[storeId] || 'Store Counter' : 'Boutique Director';
 
     // ── Fetch orders ──────────────────────────────────────────────
-    const fetchOrders = useCallback(async () => {
-        setLoading(true);
+    const fetchOrders = useCallback(async (silent = false) => {
+        if (!silent && !getStaffCache<SavedOrder[]>('staff_orders')?.length) {
+            setLoading(true);
+        }
         try {
-            const res = await fetch('/api/orders');
+            const res = await fetch('/api/orders', { cache: 'no-store' });
             const data = await res.json();
-            if (data.success && data.orders) setOrders(data.orders);
+            if (data.success && data.orders) {
+                setOrders(data.orders);
+                setStaffCache('staff_orders', data.orders);
+            }
         } catch {}
         finally { setLoading(false); }
     }, []);
 
-    useEffect(() => { fetchOrders(); }, [fetchOrders]);
+    useEffect(() => { fetchOrders(Boolean(cachedOrders?.length)); }, [fetchOrders]);
 
     // ── Live alert polling (store staff only) ─────────────────────
     useEffect(() => {
@@ -196,64 +209,100 @@ export default function StaffOrdersPage() {
         return () => { if (beepIntervalRef.current) clearInterval(beepIntervalRef.current); };
     }, [alertOrder]);
 
-    // ── Acknowledge order ─────────────────────────────────────────
-    const handleAcknowledge = async (order: SavedOrder) => {
+    // ── Acknowledge order (0ms optimistic + background sync) ──────
+    const handleAcknowledge = (order: SavedOrder) => {
         setAlertOrder(null);
-        setOrders(prev => prev.map(o => o.id === order.id ? { ...o, storeAcknowledged: true, status: 'processing' } : o));
-        await fetch('/api/orders', {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ orderId: order.id, storeAcknowledged: true }),
+        setOrders(prev => {
+            const next = prev.map(o => o.id === order.id ? { ...o, storeAcknowledged: true, status: 'processing' as const } : o);
+            setStaffCache('staff_orders', next);
+            return next;
         });
-        await fetch('/api/orders', {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ orderId: order.id, status: 'processing' }),
+        enqueueStaffMutation('staff_orders', async () => {
+            await Promise.all([
+                fetch('/api/orders', {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ orderId: order.id, storeAcknowledged: true }),
+                }),
+                fetch('/api/orders', {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ orderId: order.id, status: 'processing' }),
+                }),
+            ]).catch(() => {});
         });
     };
 
-    // ── Assign order to store (director only) ────────────────────
-    const handleAssign = async (orderId: string, store: 'tollygunge' | 'alipore' | null) => {
-        setOrders(prev => prev.map(o => o.id === orderId ? { ...o, assignedStore: store ?? undefined } : o));
+    // ── Assign order to store (director only, 0ms optimistic) ────
+    const handleAssign = (orderId: string, store: 'tollygunge' | 'alipore' | null) => {
+        setOrders(prev => {
+            const next = prev.map(o => o.id === orderId ? { ...o, assignedStore: store ?? undefined } : o);
+            setStaffCache('staff_orders', next);
+            return next;
+        });
         if (selectedOrder?.id === orderId) setSelectedOrder(prev => prev ? { ...prev, assignedStore: store ?? undefined } : null);
-        await fetch('/api/orders', {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ orderId, assignedStore: store }),
+        enqueueStaffMutation('staff_orders', async () => {
+            await fetch('/api/orders', {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ orderId, assignedStore: store }),
+            }).catch(() => {});
         });
     };
 
-    // ── Update Order Delivery Status ──────────────────────────────
+    // ── Update Order Delivery Status (0ms optimistic) ─────────────
     const handleUpdateStatus = (orderId: string, newStatus: SavedOrder['status']) => {
-        setOrders(prev => prev.map(o => o.id === orderId ? { ...o, status: newStatus } : o));
+        setOrders(prev => {
+            const next = prev.map(o => o.id === orderId ? { ...o, status: newStatus } : o);
+            setStaffCache('staff_orders', next);
+            return next;
+        });
         if (selectedOrder?.id === orderId) setSelectedOrder(prev => prev ? { ...prev, status: newStatus } : null);
-        fetch('/api/orders', {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ orderId, status: newStatus }),
-        }).then(r => r.json()).then(data => {
-            if (data.success && data.order) {
-                setOrders(prev => prev.map(o => o.id === orderId ? data.order : o));
-                if (selectedOrder?.id === orderId) setSelectedOrder(data.order);
-            }
-        }).catch(() => {});
+        enqueueStaffMutation('staff_orders', async () => {
+            try {
+                const res = await fetch('/api/orders', {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ orderId, status: newStatus }),
+                });
+                const data = await res.json();
+                if (data.success && data.order) {
+                    setOrders(prev => {
+                        const next = prev.map(o => o.id === orderId ? data.order : o);
+                        setStaffCache('staff_orders', next);
+                        return next;
+                    });
+                    if (selectedOrder?.id === orderId) setSelectedOrder(data.order);
+                }
+            } catch {}
+        });
     };
 
-    // ── Delete Order Handler ──────────────────────────────────────
-    const handleDeleteOrder = async (orderId: string, orderNumber: string) => {
+    // ── Delete Order Handler (0ms optimistic + rollback on fail) ──
+    const handleDeleteOrder = (orderId: string, orderNumber: string) => {
         if (!confirm(`Are you sure you want to permanently remove Order #${orderNumber} from database?`)) return;
-        try {
-            const res = await fetch(`/api/orders?orderNumber=${encodeURIComponent(orderNumber)}`, {
-                method: 'DELETE',
-            });
-            const data = await res.json();
-            if (data.success) {
-                setOrders(prev => prev.filter(o => o.id !== orderId && o.orderNumber !== orderNumber));
-                setSelectedOrder(null);
+        const prevSnapshot = orders;
+        setOrders(prev => {
+            const next = prev.filter(o => o.id !== orderId && o.orderNumber !== orderNumber);
+            setStaffCache('staff_orders', next);
+            return next;
+        });
+        setSelectedOrder(null);
+        enqueueStaffMutation('staff_orders', async () => {
+            try {
+                const res = await fetch(`/api/orders?orderNumber=${encodeURIComponent(orderNumber)}`, {
+                    method: 'DELETE',
+                });
+                const data = await res.json();
+                if (!res.ok || !data.success) {
+                    throw new Error('Delete failed');
+                }
+            } catch (err) {
+                console.error('Failed to delete order:', err);
+                setOrders(prevSnapshot);
+                setStaffCache('staff_orders', prevSnapshot);
             }
-        } catch (err) {
-            console.error('Failed to delete order:', err);
-        }
+        });
     };
 
     // ── Filtered orders ───────────────────────────────────────────
@@ -355,7 +404,7 @@ export default function StaffOrdersPage() {
                 tag={isDirector ? 'Director View' : storeName}
             >
                 <button
-                    onClick={fetchOrders}
+                    onClick={() => fetchOrders(false)}
                     disabled={loading}
                     className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-[#fefce8] text-[#1c1917] text-xs font-semibold border border-zinc-200 hover:border-[#bfa81f]/50 transition-colors cursor-pointer shadow-xs"
                 >

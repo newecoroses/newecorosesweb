@@ -14,18 +14,23 @@ import { StatCard } from '@/components/admin/ui/stat-card';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/admin/ui/card';
 import { RevenueAreaChart } from '@/components/admin/charts/revenue-area-chart';
 import { CategoryBarChart } from '@/components/admin/charts/category-bar-chart';
+import { getStaffCache, setStaffCache } from '@/lib/staff-cache';
 
 export default function StaffAnalyticsPage() {
-    const [overview, setOverview] = useState<any>(null);
-    const [loading, setLoading] = useState(true);
+    const cachedOverview = getStaffCache<any>('staff_analytics');
+    const [overview, setOverview] = useState<any>(() => cachedOverview);
+    const [loading, setLoading] = useState(() => !cachedOverview);
 
-    const loadAnalytics = async () => {
-        setLoading(true);
+    const loadAnalytics = async (silent = false) => {
+        if (!silent && !getStaffCache<any>('staff_analytics')) {
+            setLoading(true);
+        }
         try {
-            const res = await fetch('/api/admin/analytics/overview');
+            const res = await fetch('/api/admin/analytics/overview', { cache: 'no-store' });
             if (res.ok) {
                 const data = await res.json();
                 setOverview(data);
+                setStaffCache('staff_analytics', data);
             }
         } catch (err) {
             console.error('Error loading analytics for staff:', err);
@@ -35,7 +40,7 @@ export default function StaffAnalyticsPage() {
     };
 
     useEffect(() => {
-        loadAnalytics();
+        loadAnalytics(Boolean(cachedOverview));
     }, []);
 
     return (
@@ -46,7 +51,7 @@ export default function StaffAnalyticsPage() {
                 tag="Staff View"
             >
                 <button
-                    onClick={loadAnalytics}
+                    onClick={() => loadAnalytics(false)}
                     disabled={loading}
                     className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-[#fefce8] text-[#1c1917] text-xs font-semibold border border-black/[0.12] transition-colors cursor-pointer shadow-2xs"
                 >
