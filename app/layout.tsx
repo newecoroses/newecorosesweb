@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import { Inter, Playfair_Display, Poppins, Cormorant_Garamond, DM_Sans, Montserrat } from 'next/font/google';
+import { Inter, Playfair_Display, Poppins, Cormorant_Garamond, Montserrat } from 'next/font/google';
+import localFont from 'next/font/local';
 import './globals.css';
 import LayoutWrapper from '@/components/ui/layout-wrapper';
 import AnalyticsTracker from '@/components/analytics/analytics-tracker';
@@ -32,9 +33,9 @@ const cormorant = Cormorant_Garamond({
   display: 'swap',
 });
 
-const dmSans = DM_Sans({
-  subsets: ['latin'],
-  weight: ['300', '400', '500', '600', '700'],
+const dmSans = localFont({
+  src: './fonts/dm-sans-latin.woff2',
+  weight: '300 700',
   variable: '--font-dm-sans',
   display: 'swap',
 });
