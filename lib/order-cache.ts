@@ -143,6 +143,21 @@ export async function findOrder(orderIdentifier: string): Promise<SavedOrder | n
                 ordersStore.set(parsed.id, parsed);
                 return parsed;
             }
+
+            // Fallback: lookup by internal order ID (e.g. "ord_17...") stored inside JSON value
+            const { data: idMatch } = await db.from('site_settings')
+                .select('value')
+                .eq('type', 'order')
+                .ilike('value', `%${raw}%`)
+                .limit(1)
+                .maybeSingle();
+
+            if (idMatch?.value) {
+                const parsed: SavedOrder = JSON.parse(idMatch.value);
+                ordersStore.set(parsed.orderNumber, parsed);
+                ordersStore.set(parsed.id, parsed);
+                return parsed;
+            }
         }
     } catch (err) {
         console.error('Error fetching order from DB:', err);

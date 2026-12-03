@@ -16,6 +16,41 @@ interface BannerItem {
 
 const ALL_BANNERS: BannerItem[] = [
     {
+        id: 'anniversary-flowers-and-gifts',
+        src: '/images/banners/hero/new banners/Anniversary Flowers and Gifts.webp',
+        alt: 'Anniversary Flowers and Gifts',
+        link: '/shop?celebration=Anniversary',
+        evergreen: true,
+    },
+    {
+        id: 'birthday-flowers-and-lavender-gifts',
+        src: '/images/banners/hero/new banners/Birthday Flowers and Lavender Gifts.webp',
+        alt: 'Birthday Flowers and Lavender Gifts',
+        link: '/shop?celebration=Birthday',
+        evergreen: true,
+    },
+    {
+        id: 'elegant-wedding-gift-hampers',
+        src: '/images/banners/hero/new banners/Elegant Wedding Gift Hampers.webp',
+        alt: 'Elegant Wedding Gift Hampers',
+        link: '/shop?cat=hamper',
+        evergreen: true,
+    },
+    {
+        id: 'opulent-indian-wedding-varmalas',
+        src: '/images/banners/hero/new banners/Opulent Indian Wedding Varmalas.webp',
+        alt: 'Opulent Indian Wedding Varmalas',
+        link: '/shop?celebration=Wedding',
+        evergreen: true,
+    },
+    {
+        id: 'same-day-roses-in-sunlit-elegance',
+        src: '/images/banners/hero/new banners/Same-Day Roses in Sunlit Elegance.webp',
+        alt: 'Same-Day Roses in Sunlit Elegance',
+        link: '/shop?cat=fresh-flower',
+        evergreen: true,
+    },
+    {
         id: 'beauty-in-every-bloom',
         src: '/images/banners/hero/beauty-in-every-bloom.webp',
         alt: 'Beauty in Every Bloom',
@@ -89,7 +124,7 @@ export default function HeroSlider() {
                                     alt={banner.alt}
                                     fill
                                     className="object-cover"
-                                    priority
+                                    priority={idx === 0}
                                 />
                             </Link>
                         </div>

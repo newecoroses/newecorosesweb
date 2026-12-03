@@ -6,7 +6,7 @@ import { sendOrderConfirmationEmail } from '@/lib/email';
 export async function POST(request: NextRequest) {
     try {
         const body = await request.json();
-        const { orderId, razorpay_order_id, razorpay_payment_id, razorpay_signature } = body;
+        const { orderId, orderNumber, orderFallback, razorpay_order_id, razorpay_payment_id, razorpay_signature } = body;
 
         // If we have full Razorpay signature data, verify it properly
         if (razorpay_order_id && razorpay_payment_id && razorpay_signature) {
@@ -36,8 +36,18 @@ export async function POST(request: NextRequest) {
 
         // Update order status in persistent store
         let updatedOrder = null;
-        if (orderId) {
-            const order = await findOrder(orderId);
+        let emailSent = false;
+        let emailError: string | undefined;
+
+        const lookupKey = orderNumber || orderId;
+        if (lookupKey || orderFallback) {
+            let order = (orderNumber ? await findOrder(orderNumber) : null)
+                || (orderId ? await findOrder(orderId) : null);
+
+            if (!order && orderFallback && typeof orderFallback === 'object') {
+                order = orderFallback;
+            }
+
             if (order) {
                 order.status = 'paid';
                 order.paymentId = razorpay_payment_id;
@@ -47,26 +57,36 @@ export async function POST(request: NextRequest) {
                 await saveOrder(order);
                 updatedOrder = order;
 
-                // Send confirmation email with thermal receipt bill if email present
+                // Await email delivery BEFORE returning response so Vercel Serverless does not terminate early
                 if (order.customer?.email) {
-                    sendOrderConfirmationEmail({
-                        customerName: order.customer.name,
-                        customerEmail: order.customer.email,
-                        customerPhone: order.customer.phone,
-                        orderNumber: order.orderNumber,
-                        items: order.items,
-                        subtotal: order.subtotal,
-                        discountAmount: order.discountAmount,
-                        discountCode: order.discountCode,
-                        shippingCost: order.shippingCost,
-                        total: order.total,
-                        paymentId: order.paymentId,
-                        razorpayOrderId: order.razorpayOrderId,
-                        paymentMethod: order.paymentMethod,
-                        shippingAddress: order.shippingAddress,
-                        specialNote: order.specialNote,
-                        createdAt: order.createdAt,
-                    }).catch(err => console.error('Error sending confirmation email after payment:', err));
+                    try {
+                        const emailRes = await sendOrderConfirmationEmail({
+                            customerName: order.customer.name,
+                            customerEmail: order.customer.email,
+                            customerPhone: order.customer.phone,
+                            orderNumber: order.orderNumber,
+                            items: order.items || [],
+                            subtotal: order.subtotal,
+                            discountAmount: order.discountAmount,
+                            discountCode: order.discountCode,
+                            shippingCost: order.shippingCost,
+                            total: order.total,
+                            paymentId: order.paymentId,
+                            razorpayOrderId: order.razorpayOrderId,
+                            paymentMethod: order.paymentMethod,
+                            shippingAddress: order.shippingAddress,
+                            specialNote: order.specialNote,
+                            createdAt: order.createdAt,
+                        });
+                        if (emailRes && !(emailRes as any).error) {
+                            emailSent = true;
+                        } else {
+                            emailError = (emailRes as any)?.error?.message || 'Resend returned an empty response';
+                        }
+                    } catch (err: any) {
+                        emailError = err?.message || 'Failed to send confirmation email';
+                        console.error('Error sending confirmation email after payment:', err);
+                    }
                 }
             }
         }
@@ -75,6 +95,8 @@ export async function POST(request: NextRequest) {
             success: true,
             verified: true,
             order: updatedOrder,
+            emailSent,
+            ...(emailError ? { emailError } : {}),
             message: 'Payment verified and order updated successfully'
         });
     } catch (err: any) {

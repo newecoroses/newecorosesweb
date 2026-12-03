@@ -250,7 +250,7 @@ export function buildOrderConfirmationHtml(data: OrderEmailData, siteUrl = 'http
     ? [addr.line1, addr.line2, addr.city, addr.state, addr.postalCode].filter(Boolean).join(', ')
     : 'Kolkata, West Bengal';
 
-  const receiptItemsHtml = data.items.map((item) => {
+  const receiptItemsHtml = (data.items || []).map((item) => {
     const price = Number(item.price) || 0;
     const qty = Number(item.quantity) || 1;
     const lineTotal = price * qty;

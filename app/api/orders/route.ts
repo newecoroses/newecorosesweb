@@ -100,9 +100,9 @@ export async function POST(request: NextRequest) {
             });
         }
 
-        // Send order confirmation email via Resend ONLY if payment is confirmed/paid (never for pending online payments)
+        // Await order confirmation email BEFORE returning so Vercel Serverless does not terminate early
         if (newOrder.customer.email && (newOrder.status === 'confirmed' || newOrder.status === 'paid')) {
-            sendOrderConfirmationEmail({
+            await sendOrderConfirmationEmail({
                 customerName: newOrder.customer.name,
                 customerEmail: newOrder.customer.email,
                 customerPhone: newOrder.customer.phone,
@@ -207,10 +207,10 @@ export async function PATCH(request: NextRequest) {
             await saveOrder(order);
         }
 
-        // Send email update when status changes (skip for payment failures or pending payments)
+        // Await email update when status changes so Vercel Serverless completes delivery
         if (order.customer?.email && status !== 'confirmed' && status !== 'payment_pending' && status !== 'payment_failed') {
             const { sendStatusUpdateEmail } = await import('@/lib/email');
-            sendStatusUpdateEmail({
+            await sendStatusUpdateEmail({
                 customerName: order.customer.name,
                 customerEmail: order.customer.email,
                 orderNumber: order.orderNumber,
