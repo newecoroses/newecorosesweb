@@ -17,35 +17,35 @@ interface BannerItem {
 const ALL_BANNERS: BannerItem[] = [
     {
         id: 'anniversary-flowers-and-gifts',
-        src: '/images/banners/hero/new banners/Anniversary Flowers and Gifts.webp',
+        src: '/images/banners/hero/anniversary-flowers-and-gifts.webp',
         alt: 'Anniversary Flowers and Gifts',
         link: '/shop?celebration=Anniversary',
         evergreen: true,
     },
     {
         id: 'birthday-flowers-and-lavender-gifts',
-        src: '/images/banners/hero/new banners/Birthday Flowers and Lavender Gifts.webp',
+        src: '/images/banners/hero/birthday-flowers-and-lavender-gifts.webp',
         alt: 'Birthday Flowers and Lavender Gifts',
         link: '/shop?celebration=Birthday',
         evergreen: true,
     },
     {
         id: 'elegant-wedding-gift-hampers',
-        src: '/images/banners/hero/new banners/Elegant Wedding Gift Hampers.webp',
+        src: '/images/banners/hero/elegant-wedding-gift-hampers.webp',
         alt: 'Elegant Wedding Gift Hampers',
         link: '/shop?cat=hamper',
         evergreen: true,
     },
     {
         id: 'opulent-indian-wedding-varmalas',
-        src: '/images/banners/hero/new banners/Opulent Indian Wedding Varmalas.webp',
+        src: '/images/banners/hero/opulent-indian-wedding-varmalas.webp',
         alt: 'Opulent Indian Wedding Varmalas',
         link: '/shop?celebration=Wedding',
         evergreen: true,
     },
     {
         id: 'same-day-roses-in-sunlit-elegance',
-        src: '/images/banners/hero/new banners/Same-Day Roses in Sunlit Elegance.webp',
+        src: '/images/banners/hero/same-day-roses-in-sunlit-elegance.webp',
         alt: 'Same-Day Roses in Sunlit Elegance',
         link: '/shop?cat=fresh-flower',
         evergreen: true,
@@ -123,6 +123,7 @@ export default function HeroSlider() {
                                     src={banner.src}
                                     alt={banner.alt}
                                     fill
+                                    sizes="(max-width: 768px) 100vw, 95vw"
                                     className="object-cover"
                                     priority={idx === 0}
                                 />
