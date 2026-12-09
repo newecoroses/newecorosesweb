@@ -4018,6 +4018,1815 @@ export const PRODUCTS: Product[] = [
         ],
         "stock": 10,
         "itemCount": 1
+    },
+    {
+        "id": "dec9-1",
+        "name": "Blue and White Rose Bouquet",
+        "slug": "blue-and-white-rose-bouquet",
+        "description": "Handcrafted Blue and White Rose Bouquet arranged with farm-fresh premium blooms and signature luxury wrapping — designed to brighten birthdays, anniversaries, and heartfelt moments.",
+        "collection": "Fresh Flower",
+        "collectionSlug": "fresh-flower",
+        "relationships": [
+            "Her",
+            "Him",
+            "Friends",
+            "Family",
+            "Couple"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/blue-and-white-rose-bouquet.webp",
+        "images": [
+            "/images/products/dec9/blue-and-white-rose-bouquet.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-2",
+        "name": "Cadbury Chocolate and Rose Heart Bouquet",
+        "slug": "cadbury-chocolate-and-rose-heart-bouquet",
+        "description": "Handcrafted Cadbury Chocolate and Rose Heart Bouquet pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "collection": "Chocolate Bouquet",
+        "collectionSlug": "chocolate-bouquet",
+        "relationships": [
+            "Her",
+            "Him",
+            "Girlfriend",
+            "Boyfriend",
+            "Wife",
+            "Husband"
+        ],
+        "celebrations": [
+            "Anniversary",
+            "Birthday",
+            "Valentine's Day",
+            "Wedding"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/cadbury-chocolate-and-rose-heart-bouquet.webp",
+        "images": [
+            "/images/products/dec9/cadbury-chocolate-and-rose-heart-bouquet.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-3",
+        "name": "Cadbury Chocolate Gift Bouquet",
+        "slug": "cadbury-chocolate-gift-bouquet",
+        "description": "Handcrafted Cadbury Chocolate Gift Bouquet pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "collection": "Chocolate Bouquet",
+        "collectionSlug": "chocolate-bouquet",
+        "relationships": [
+            "Her",
+            "Him",
+            "Friends",
+            "Family",
+            "Kids"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/cadbury-chocolate-gift-bouquet.webp",
+        "images": [
+            "/images/products/dec9/cadbury-chocolate-gift-bouquet.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-4",
+        "name": "Coral Gerbera Bouquet with Pink Ribbon",
+        "slug": "coral-gerbera-bouquet-with-pink-ribbon",
+        "description": "Handcrafted Coral Gerbera Bouquet with Pink Ribbon arranged with farm-fresh premium blooms and signature luxury wrapping — designed to brighten birthdays, anniversaries, and heartfelt moments.",
+        "collection": "Fresh Flower",
+        "collectionSlug": "fresh-flower",
+        "relationships": [
+            "Her",
+            "Him",
+            "Friends",
+            "Family",
+            "Couple"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/coral-gerbera-bouquet-with-pink-ribbon.webp",
+        "images": [
+            "/images/products/dec9/coral-gerbera-bouquet-with-pink-ribbon.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-5",
+        "name": "Diagonal Ferrero Rocher Chocolate Bouquet",
+        "slug": "diagonal-ferrero-rocher-chocolate-bouquet",
+        "description": "Handcrafted Diagonal Ferrero Rocher Chocolate Bouquet pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "collection": "Chocolate Bouquet",
+        "collectionSlug": "chocolate-bouquet",
+        "relationships": [
+            "Her",
+            "Him",
+            "Friends",
+            "Family",
+            "Kids"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/diagonal-ferrero-rocher-chocolate-bouquet.webp",
+        "images": [
+            "/images/products/dec9/diagonal-ferrero-rocher-chocolate-bouquet.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-6",
+        "name": "Elegant Pastel Rose and Lily Bouquet",
+        "slug": "elegant-pastel-rose-and-lily-bouquet",
+        "description": "Handcrafted Elegant Pastel Rose and Lily Bouquet arranged with farm-fresh premium blooms and signature luxury wrapping — designed to brighten birthdays, anniversaries, and heartfelt moments.",
+        "collection": "Fresh Flower",
+        "collectionSlug": "fresh-flower",
+        "relationships": [
+            "Her",
+            "Him",
+            "Friends",
+            "Family",
+            "Couple"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/elegant-pastel-rose-and-lily-bouquet.webp",
+        "images": [
+            "/images/products/dec9/elegant-pastel-rose-and-lily-bouquet.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-7",
+        "name": "Elegant Pastel-Wrapped Rose Bouquet",
+        "slug": "elegant-pastel-wrapped-rose-bouquet",
+        "description": "Handcrafted Elegant Pastel-Wrapped Rose Bouquet arranged with farm-fresh premium blooms and signature luxury wrapping — designed to brighten birthdays, anniversaries, and heartfelt moments.",
+        "collection": "Fresh Flower",
+        "collectionSlug": "fresh-flower",
+        "relationships": [
+            "Her",
+            "Him",
+            "Friends",
+            "Family",
+            "Couple"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/elegant-pastel-wrapped-rose-bouquet.webp",
+        "images": [
+            "/images/products/dec9/elegant-pastel-wrapped-rose-bouquet.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-8",
+        "name": "Elegant Pink Lily and Rose Bouquet",
+        "slug": "elegant-pink-lily-and-rose-bouquet",
+        "description": "Handcrafted Elegant Pink Lily and Rose Bouquet arranged with farm-fresh premium blooms and signature luxury wrapping — designed to brighten birthdays, anniversaries, and heartfelt moments.",
+        "collection": "Fresh Flower",
+        "collectionSlug": "fresh-flower",
+        "relationships": [
+            "Her",
+            "Him",
+            "Friends",
+            "Family",
+            "Couple"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/elegant-pink-lily-and-rose-bouquet.webp",
+        "images": [
+            "/images/products/dec9/elegant-pink-lily-and-rose-bouquet.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-9",
+        "name": "Elegant Pink Orchid and Rose Bouquet",
+        "slug": "elegant-pink-orchid-and-rose-bouquet",
+        "description": "Handcrafted Elegant Pink Orchid and Rose Bouquet arranged with farm-fresh premium blooms and signature luxury wrapping — designed to brighten birthdays, anniversaries, and heartfelt moments.",
+        "collection": "Fresh Flower",
+        "collectionSlug": "fresh-flower",
+        "relationships": [
+            "Her",
+            "Him",
+            "Friends",
+            "Family",
+            "Couple"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/elegant-pink-orchid-and-rose-bouquet.webp",
+        "images": [
+            "/images/products/dec9/elegant-pink-orchid-and-rose-bouquet.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-10",
+        "name": "Elegant Pink Rose Bouquet on Marble",
+        "slug": "elegant-pink-rose-bouquet-on-marble",
+        "description": "Handcrafted Elegant Pink Rose Bouquet on Marble arranged with farm-fresh premium blooms and signature luxury wrapping — designed to brighten birthdays, anniversaries, and heartfelt moments.",
+        "collection": "Fresh Flower",
+        "collectionSlug": "fresh-flower",
+        "relationships": [
+            "Her",
+            "Him",
+            "Friends",
+            "Family",
+            "Couple"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/elegant-pink-rose-bouquet-on-marble.webp",
+        "images": [
+            "/images/products/dec9/elegant-pink-rose-bouquet-on-marble.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-11",
+        "name": "Elegant Red Rose Bouquet in Soft Wrap",
+        "slug": "elegant-red-rose-bouquet-in-soft-wrap",
+        "description": "Handcrafted Elegant Red Rose Bouquet in Soft Wrap arranged with farm-fresh premium blooms and signature luxury wrapping — designed to brighten birthdays, anniversaries, and heartfelt moments.",
+        "collection": "Fresh Flower",
+        "collectionSlug": "fresh-flower",
+        "relationships": [
+            "Her",
+            "Him",
+            "Girlfriend",
+            "Boyfriend",
+            "Wife",
+            "Husband"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/elegant-red-rose-bouquet-in-soft-wrap.webp",
+        "images": [
+            "/images/products/dec9/elegant-red-rose-bouquet-in-soft-wrap.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-12",
+        "name": "Elegant Red Rose Bouquet with Ivory Wrapping",
+        "slug": "elegant-red-rose-bouquet-with-ivory-wrapping",
+        "description": "Handcrafted Elegant Red Rose Bouquet with Ivory Wrapping arranged with farm-fresh premium blooms and signature luxury wrapping — designed to brighten birthdays, anniversaries, and heartfelt moments.",
+        "collection": "Fresh Flower",
+        "collectionSlug": "fresh-flower",
+        "relationships": [
+            "Her",
+            "Him",
+            "Girlfriend",
+            "Boyfriend",
+            "Wife",
+            "Husband"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/elegant-red-rose-bouquet-with-ivory-wrapping.webp",
+        "images": [
+            "/images/products/dec9/elegant-red-rose-bouquet-with-ivory-wrapping.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-13",
+        "name": "Elegant Red Rose Bouquet with Pink Ribbon",
+        "slug": "elegant-red-rose-bouquet-with-pink-ribbon",
+        "description": "Handcrafted Elegant Red Rose Bouquet with Pink Ribbon arranged with farm-fresh premium blooms and signature luxury wrapping — designed to brighten birthdays, anniversaries, and heartfelt moments.",
+        "collection": "Fresh Flower",
+        "collectionSlug": "fresh-flower",
+        "relationships": [
+            "Her",
+            "Him",
+            "Girlfriend",
+            "Boyfriend",
+            "Wife",
+            "Husband"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/elegant-red-rose-bouquet-with-pink-ribbon.webp",
+        "images": [
+            "/images/products/dec9/elegant-red-rose-bouquet-with-pink-ribbon.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-14",
+        "name": "Elegant Red Rose Bouquet with Satin Bow",
+        "slug": "elegant-red-rose-bouquet-with-satin-bow",
+        "description": "Handcrafted Elegant Red Rose Bouquet with Satin Bow arranged with farm-fresh premium blooms and signature luxury wrapping — designed to brighten birthdays, anniversaries, and heartfelt moments.",
+        "collection": "Fresh Flower",
+        "collectionSlug": "fresh-flower",
+        "relationships": [
+            "Her",
+            "Him",
+            "Girlfriend",
+            "Boyfriend",
+            "Wife",
+            "Husband"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/elegant-red-rose-bouquet-with-satin-bow.webp",
+        "images": [
+            "/images/products/dec9/elegant-red-rose-bouquet-with-satin-bow.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-15",
+        "name": "Elegant Roses and Chocolate Cake",
+        "slug": "elegant-roses-and-chocolate-cake",
+        "description": "A celebratory Elegant Roses and Chocolate Cake combining farm-fresh blooms with a rich gourmet cake — freshly prepared for birthdays, anniversaries, and special surprises.",
+        "collection": "Cake",
+        "collectionSlug": "cake",
+        "relationships": [
+            "Her",
+            "Him",
+            "Friends",
+            "Family",
+            "Kids"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Festival",
+            "Congratulations"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/elegant-roses-and-chocolate-cake.webp",
+        "images": [
+            "/images/products/dec9/elegant-roses-and-chocolate-cake.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-16",
+        "name": "Golden Chocolate Bouquet with Baby's Breath",
+        "slug": "golden-chocolate-bouquet-with-babys-breath",
+        "description": "Handcrafted Golden Chocolate Bouquet with Baby's Breath pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "collection": "Chocolate Bouquet",
+        "collectionSlug": "chocolate-bouquet",
+        "relationships": [
+            "Her",
+            "Him",
+            "Friends",
+            "Family",
+            "Kids"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/golden-chocolate-bouquet-with-babys-breath.webp",
+        "images": [
+            "/images/products/dec9/golden-chocolate-bouquet-with-babys-breath.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-17",
+        "name": "Golden Chocolate Bouquet with Pink Ruffles",
+        "slug": "golden-chocolate-bouquet-with-pink-ruffles",
+        "description": "Handcrafted Golden Chocolate Bouquet with Pink Ruffles pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "collection": "Chocolate Bouquet",
+        "collectionSlug": "chocolate-bouquet",
+        "relationships": [
+            "Her",
+            "Him",
+            "Friends",
+            "Family",
+            "Kids"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/golden-chocolate-bouquet-with-pink-ruffles.webp",
+        "images": [
+            "/images/products/dec9/golden-chocolate-bouquet-with-pink-ruffles.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-18",
+        "name": "Golden Chocolate Bouquet with Red Wrapping",
+        "slug": "golden-chocolate-bouquet-with-red-wrapping",
+        "description": "Handcrafted Golden Chocolate Bouquet with Red Wrapping pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "collection": "Chocolate Bouquet",
+        "collectionSlug": "chocolate-bouquet",
+        "relationships": [
+            "Her",
+            "Him",
+            "Friends",
+            "Family",
+            "Kids"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/golden-chocolate-bouquet-with-red-wrapping.webp",
+        "images": [
+            "/images/products/dec9/golden-chocolate-bouquet-with-red-wrapping.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-19",
+        "name": "Golden Chocolate Rose Bouquet",
+        "slug": "golden-chocolate-rose-bouquet",
+        "description": "Handcrafted Golden Chocolate Rose Bouquet pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "collection": "Chocolate Bouquet",
+        "collectionSlug": "chocolate-bouquet",
+        "relationships": [
+            "Her",
+            "Him",
+            "Friends",
+            "Family",
+            "Kids"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/golden-chocolate-rose-bouquet.webp",
+        "images": [
+            "/images/products/dec9/golden-chocolate-rose-bouquet.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-20",
+        "name": "Golden Roses in Aqua Wrapping",
+        "slug": "golden-roses-in-aqua-wrapping",
+        "description": "Handcrafted Golden Roses in Aqua Wrapping arranged with farm-fresh premium blooms and signature luxury wrapping — designed to brighten birthdays, anniversaries, and heartfelt moments.",
+        "collection": "Fresh Flower",
+        "collectionSlug": "fresh-flower",
+        "relationships": [
+            "Her",
+            "Him",
+            "Friends",
+            "Family",
+            "Couple"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/golden-roses-in-aqua-wrapping.webp",
+        "images": [
+            "/images/products/dec9/golden-roses-in-aqua-wrapping.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-21",
+        "name": "Happy Birthday Sweet Bouquet",
+        "slug": "happy-birthday-sweet-bouquet",
+        "description": "Handcrafted Happy Birthday Sweet Bouquet pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "collection": "Chocolate Bouquet",
+        "collectionSlug": "chocolate-bouquet",
+        "relationships": [
+            "Her",
+            "Him",
+            "Friends",
+            "Family",
+            "Kids"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Congratulations"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/happy-birthday-sweet-bouquet.webp",
+        "images": [
+            "/images/products/dec9/happy-birthday-sweet-bouquet.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-22",
+        "name": "Heart-Shaped Chocolate and Rose Gift Box",
+        "slug": "heart-shaped-chocolate-and-rose-gift-box",
+        "description": "Handcrafted Heart-Shaped Chocolate and Rose Gift Box pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "collection": "Chocolate Bouquet",
+        "collectionSlug": "chocolate-bouquet",
+        "relationships": [
+            "Her",
+            "Him",
+            "Girlfriend",
+            "Boyfriend",
+            "Wife",
+            "Husband"
+        ],
+        "celebrations": [
+            "Anniversary",
+            "Birthday",
+            "Valentine's Day",
+            "Wedding"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/heart-shaped-chocolate-and-rose-gift-box.webp",
+        "images": [
+            "/images/products/dec9/heart-shaped-chocolate-and-rose-gift-box.webp",
+            "/images/products/dec9/heart-shaped-chocolate-and-rose-gift-box-2.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-23",
+        "name": "KitKat Chocolate Gift Cake with Red Bows",
+        "slug": "kitkat-chocolate-gift-cake-with-red-bows",
+        "description": "Handcrafted KitKat Chocolate Gift Cake with Red Bows pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "collection": "Chocolate Bouquet",
+        "collectionSlug": "chocolate-bouquet",
+        "relationships": [
+            "Her",
+            "Him",
+            "Friends",
+            "Family",
+            "Kids"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Festival",
+            "Congratulations"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/kitkat-chocolate-gift-cake-with-red-bows.webp",
+        "images": [
+            "/images/products/dec9/kitkat-chocolate-gift-cake-with-red-bows.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-24",
+        "name": "Lavender Wrapped Yellow Flower Bouquet",
+        "slug": "lavender-wrapped-yellow-flower-bouquet",
+        "description": "Handcrafted Lavender Wrapped Yellow Flower Bouquet arranged with farm-fresh premium blooms and signature luxury wrapping — designed to brighten birthdays, anniversaries, and heartfelt moments.",
+        "collection": "Fresh Flower",
+        "collectionSlug": "fresh-flower",
+        "relationships": [
+            "Friends",
+            "Family",
+            "Her",
+            "Him",
+            "Corporate"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/lavender-wrapped-yellow-flower-bouquet.webp",
+        "images": [
+            "/images/products/dec9/lavender-wrapped-yellow-flower-bouquet.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-25",
+        "name": "Lush Pink Rose Bouquet with Satin Bow",
+        "slug": "lush-pink-rose-bouquet-with-satin-bow",
+        "description": "Handcrafted Lush Pink Rose Bouquet with Satin Bow arranged with farm-fresh premium blooms and signature luxury wrapping — designed to brighten birthdays, anniversaries, and heartfelt moments.",
+        "collection": "Fresh Flower",
+        "collectionSlug": "fresh-flower",
+        "relationships": [
+            "Her",
+            "Him",
+            "Friends",
+            "Family",
+            "Couple"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/lush-pink-rose-bouquet-with-satin-bow.webp",
+        "images": [
+            "/images/products/dec9/lush-pink-rose-bouquet-with-satin-bow.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-26",
+        "name": "Lush Red Rose Bouquet with Black and Gold Wrap",
+        "slug": "lush-red-rose-bouquet-with-black-and-gold-wrap",
+        "description": "Handcrafted Lush Red Rose Bouquet with Black and Gold Wrap arranged with farm-fresh premium blooms and signature luxury wrapping — designed to brighten birthdays, anniversaries, and heartfelt moments.",
+        "collection": "Fresh Flower",
+        "collectionSlug": "fresh-flower",
+        "relationships": [
+            "Her",
+            "Him",
+            "Girlfriend",
+            "Boyfriend",
+            "Wife",
+            "Husband"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/lush-red-rose-bouquet-with-black-and-gold-wrap.webp",
+        "images": [
+            "/images/products/dec9/lush-red-rose-bouquet-with-black-and-gold-wrap.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-27",
+        "name": "Luxurious Gold Chocolate Bouquet",
+        "slug": "luxurious-gold-chocolate-bouquet",
+        "description": "Handcrafted Luxurious Gold Chocolate Bouquet pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "collection": "Chocolate Bouquet",
+        "collectionSlug": "chocolate-bouquet",
+        "relationships": [
+            "Her",
+            "Him",
+            "Friends",
+            "Family",
+            "Kids"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/luxurious-gold-chocolate-bouquet.webp",
+        "images": [
+            "/images/products/dec9/luxurious-gold-chocolate-bouquet.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-28",
+        "name": "Pastel Blue Wrapped Flower Bouquet",
+        "slug": "pastel-blue-wrapped-flower-bouquet",
+        "description": "Handcrafted Pastel Blue Wrapped Flower Bouquet arranged with farm-fresh premium blooms and signature luxury wrapping — designed to brighten birthdays, anniversaries, and heartfelt moments.",
+        "collection": "Fresh Flower",
+        "collectionSlug": "fresh-flower",
+        "relationships": [
+            "Her",
+            "Him",
+            "Friends",
+            "Family",
+            "Couple"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/pastel-blue-wrapped-flower-bouquet.webp",
+        "images": [
+            "/images/products/dec9/pastel-blue-wrapped-flower-bouquet.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-29",
+        "name": "Pastel Lavender Flower Bouquet",
+        "slug": "pastel-lavender-flower-bouquet",
+        "description": "Handcrafted Pastel Lavender Flower Bouquet arranged with farm-fresh premium blooms and signature luxury wrapping — designed to brighten birthdays, anniversaries, and heartfelt moments.",
+        "collection": "Fresh Flower",
+        "collectionSlug": "fresh-flower",
+        "relationships": [
+            "Her",
+            "Him",
+            "Friends",
+            "Family",
+            "Couple"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/pastel-lavender-flower-bouquet.webp",
+        "images": [
+            "/images/products/dec9/pastel-lavender-flower-bouquet.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-30",
+        "name": "Pastel Pink Rose Bouquet with Satin Bow",
+        "slug": "pastel-pink-rose-bouquet-with-satin-bow",
+        "description": "Handcrafted Pastel Pink Rose Bouquet with Satin Bow arranged with farm-fresh premium blooms and signature luxury wrapping — designed to brighten birthdays, anniversaries, and heartfelt moments.",
+        "collection": "Fresh Flower",
+        "collectionSlug": "fresh-flower",
+        "relationships": [
+            "Her",
+            "Him",
+            "Friends",
+            "Family",
+            "Couple"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/pastel-pink-rose-bouquet-with-satin-bow.webp",
+        "images": [
+            "/images/products/dec9/pastel-pink-rose-bouquet-with-satin-bow.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-31",
+        "name": "Pastel Wrapped Floral Bouquet",
+        "slug": "pastel-wrapped-floral-bouquet",
+        "description": "Handcrafted Pastel Wrapped Floral Bouquet arranged with farm-fresh premium blooms and signature luxury wrapping — designed to brighten birthdays, anniversaries, and heartfelt moments.",
+        "collection": "Fresh Flower",
+        "collectionSlug": "fresh-flower",
+        "relationships": [
+            "Her",
+            "Him",
+            "Friends",
+            "Family",
+            "Couple"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/pastel-wrapped-floral-bouquet.webp",
+        "images": [
+            "/images/products/dec9/pastel-wrapped-floral-bouquet.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-32",
+        "name": "Polka-Dot Lily Bouquet",
+        "slug": "polka-dot-lily-bouquet",
+        "description": "Handcrafted Polka-Dot Lily Bouquet arranged with farm-fresh premium blooms and signature luxury wrapping — designed to brighten birthdays, anniversaries, and heartfelt moments.",
+        "collection": "Fresh Flower",
+        "collectionSlug": "fresh-flower",
+        "relationships": [
+            "Her",
+            "Him",
+            "Friends",
+            "Family",
+            "Couple"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/polka-dot-lily-bouquet.webp",
+        "images": [
+            "/images/products/dec9/polka-dot-lily-bouquet.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-33",
+        "name": "Red and Pink Rose Bouquet on Cadbury Box",
+        "slug": "red-and-pink-rose-bouquet-on-cadbury-box",
+        "description": "Thoughtfully curated Red and Pink Rose Bouquet on Cadbury Box featuring handpicked fresh roses and a classic Cadbury Celebrations assortment in signature New Eco Roses packaging.",
+        "collection": "Hamper",
+        "collectionSlug": "hamper",
+        "relationships": [
+            "Her",
+            "Him",
+            "Friends",
+            "Family",
+            "Kids"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/red-and-pink-rose-bouquet-on-cadbury-box.webp",
+        "images": [
+            "/images/products/dec9/red-and-pink-rose-bouquet-on-cadbury-box.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-34",
+        "name": "Red Carnation Bouquet with White Bow",
+        "slug": "red-carnation-bouquet-with-white-bow",
+        "description": "Handcrafted Red Carnation Bouquet with White Bow arranged with farm-fresh premium blooms and signature luxury wrapping — designed to brighten birthdays, anniversaries, and heartfelt moments.",
+        "collection": "Fresh Flower",
+        "collectionSlug": "fresh-flower",
+        "relationships": [
+            "Her",
+            "Him",
+            "Friends",
+            "Family",
+            "Couple"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/red-carnation-bouquet-with-white-bow.webp",
+        "images": [
+            "/images/products/dec9/red-carnation-bouquet-with-white-bow.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-35",
+        "name": "Red Gerbera Bouquet with Pink Ribbon",
+        "slug": "red-gerbera-bouquet-with-pink-ribbon",
+        "description": "Handcrafted Red Gerbera Bouquet with Pink Ribbon arranged with farm-fresh premium blooms and signature luxury wrapping — designed to brighten birthdays, anniversaries, and heartfelt moments.",
+        "collection": "Fresh Flower",
+        "collectionSlug": "fresh-flower",
+        "relationships": [
+            "Her",
+            "Him",
+            "Friends",
+            "Family",
+            "Couple"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/red-gerbera-bouquet-with-pink-ribbon.webp",
+        "images": [
+            "/images/products/dec9/red-gerbera-bouquet-with-pink-ribbon.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-36",
+        "name": "Red Rose and Chocolate Bouquet",
+        "slug": "red-rose-and-chocolate-bouquet",
+        "description": "Handcrafted Red Rose and Chocolate Bouquet pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "collection": "Chocolate Bouquet",
+        "collectionSlug": "chocolate-bouquet",
+        "relationships": [
+            "Her",
+            "Him",
+            "Girlfriend",
+            "Boyfriend",
+            "Wife",
+            "Husband"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/red-rose-and-chocolate-bouquet.webp",
+        "images": [
+            "/images/products/dec9/red-rose-and-chocolate-bouquet.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-37",
+        "name": "Red Rose and Dairy Milk Bouquet",
+        "slug": "red-rose-and-dairy-milk-bouquet",
+        "description": "Handcrafted Red Rose and Dairy Milk Bouquet pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "collection": "Chocolate Bouquet",
+        "collectionSlug": "chocolate-bouquet",
+        "relationships": [
+            "Her",
+            "Him",
+            "Girlfriend",
+            "Boyfriend",
+            "Wife",
+            "Husband"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/red-rose-and-dairy-milk-bouquet.webp",
+        "images": [
+            "/images/products/dec9/red-rose-and-dairy-milk-bouquet.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-38",
+        "name": "Red Rose and Gold Chocolate Heart",
+        "slug": "red-rose-and-gold-chocolate-heart",
+        "description": "Handcrafted Red Rose and Gold Chocolate Heart pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "collection": "Chocolate Bouquet",
+        "collectionSlug": "chocolate-bouquet",
+        "relationships": [
+            "Her",
+            "Him",
+            "Girlfriend",
+            "Boyfriend",
+            "Wife",
+            "Husband"
+        ],
+        "celebrations": [
+            "Anniversary",
+            "Birthday",
+            "Valentine's Day",
+            "Wedding"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/red-rose-and-gold-chocolate-heart.webp",
+        "images": [
+            "/images/products/dec9/red-rose-and-gold-chocolate-heart.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-39",
+        "name": "Red Rose Bouquet in Black Wrap",
+        "slug": "red-rose-bouquet-in-black-wrap",
+        "description": "Handcrafted Red Rose Bouquet in Black Wrap arranged with farm-fresh premium blooms and signature luxury wrapping — designed to brighten birthdays, anniversaries, and heartfelt moments.",
+        "collection": "Fresh Flower",
+        "collectionSlug": "fresh-flower",
+        "relationships": [
+            "Her",
+            "Him",
+            "Girlfriend",
+            "Boyfriend",
+            "Wife",
+            "Husband"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/red-rose-bouquet-in-black-wrap.webp",
+        "images": [
+            "/images/products/dec9/red-rose-bouquet-in-black-wrap.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-40",
+        "name": "Red Rose Bouquet with Cadbury Chocolates",
+        "slug": "red-rose-bouquet-with-cadbury-chocolates",
+        "description": "Handcrafted Red Rose Bouquet with Cadbury Chocolates pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "collection": "Chocolate Bouquet",
+        "collectionSlug": "chocolate-bouquet",
+        "relationships": [
+            "Her",
+            "Him",
+            "Girlfriend",
+            "Boyfriend",
+            "Wife",
+            "Husband"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/red-rose-bouquet-with-cadbury-chocolates.webp",
+        "images": [
+            "/images/products/dec9/red-rose-bouquet-with-cadbury-chocolates.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-41",
+        "name": "Red Rose Dome with Black and Gold Wrap",
+        "slug": "red-rose-dome-with-black-and-gold-wrap",
+        "description": "Handcrafted Red Rose Dome with Black and Gold Wrap arranged with farm-fresh premium blooms and signature luxury wrapping — designed to brighten birthdays, anniversaries, and heartfelt moments.",
+        "collection": "Fresh Flower",
+        "collectionSlug": "fresh-flower",
+        "relationships": [
+            "Her",
+            "Him",
+            "Girlfriend",
+            "Boyfriend",
+            "Wife",
+            "Husband"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/red-rose-dome-with-black-and-gold-wrap.webp",
+        "images": [
+            "/images/products/dec9/red-rose-dome-with-black-and-gold-wrap.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-42",
+        "name": "Red Roses and Cadbury Celebrations Gift Set",
+        "slug": "red-roses-and-cadbury-celebrations-gift-set",
+        "description": "Thoughtfully curated Red Roses and Cadbury Celebrations Gift Set featuring handpicked fresh roses and a classic Cadbury Celebrations assortment in signature New Eco Roses packaging.",
+        "collection": "Hamper",
+        "collectionSlug": "hamper",
+        "relationships": [
+            "Her",
+            "Him",
+            "Girlfriend",
+            "Boyfriend",
+            "Wife",
+            "Husband"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Festival",
+            "Congratulations"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/red-roses-and-cadbury-celebrations-gift-set.webp",
+        "images": [
+            "/images/products/dec9/red-roses-and-cadbury-celebrations-gift-set.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-43",
+        "name": "Red Roses and Dark Chocolate Gift Bouquet",
+        "slug": "red-roses-and-dark-chocolate-gift-bouquet",
+        "description": "Handcrafted Red Roses and Dark Chocolate Gift Bouquet pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "collection": "Chocolate Bouquet",
+        "collectionSlug": "chocolate-bouquet",
+        "relationships": [
+            "Her",
+            "Him",
+            "Girlfriend",
+            "Boyfriend",
+            "Wife",
+            "Husband"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/red-roses-and-dark-chocolate-gift-bouquet.webp",
+        "images": [
+            "/images/products/dec9/red-roses-and-dark-chocolate-gift-bouquet.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-44",
+        "name": "Romantic Pink Rose and Lily Bouquet",
+        "slug": "romantic-pink-rose-and-lily-bouquet",
+        "description": "Handcrafted Romantic Pink Rose and Lily Bouquet arranged with farm-fresh premium blooms and signature luxury wrapping — designed to brighten birthdays, anniversaries, and heartfelt moments.",
+        "collection": "Fresh Flower",
+        "collectionSlug": "fresh-flower",
+        "relationships": [
+            "Her",
+            "Him",
+            "Girlfriend",
+            "Boyfriend",
+            "Wife",
+            "Husband"
+        ],
+        "celebrations": [
+            "Anniversary",
+            "Birthday",
+            "Valentine's Day",
+            "Wedding"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/romantic-pink-rose-and-lily-bouquet.webp",
+        "images": [
+            "/images/products/dec9/romantic-pink-rose-and-lily-bouquet.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-45",
+        "name": "Romantic Red Rose Bouquet with Parisian Accents",
+        "slug": "romantic-red-rose-bouquet-with-parisian-accents",
+        "description": "Handcrafted Romantic Red Rose Bouquet with Parisian Accents arranged with farm-fresh premium blooms and signature luxury wrapping — designed to brighten birthdays, anniversaries, and heartfelt moments.",
+        "collection": "Fresh Flower",
+        "collectionSlug": "fresh-flower",
+        "relationships": [
+            "Her",
+            "Him",
+            "Girlfriend",
+            "Boyfriend",
+            "Wife",
+            "Husband"
+        ],
+        "celebrations": [
+            "Anniversary",
+            "Birthday",
+            "Valentine's Day",
+            "Wedding"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/romantic-red-rose-bouquet-with-parisian-accents.webp",
+        "images": [
+            "/images/products/dec9/romantic-red-rose-bouquet-with-parisian-accents.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-46",
+        "name": "Rose and Chocolate Bouquet with Gold Bow",
+        "slug": "rose-and-chocolate-bouquet-with-gold-bow",
+        "description": "Handcrafted Rose and Chocolate Bouquet with Gold Bow pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "collection": "Chocolate Bouquet",
+        "collectionSlug": "chocolate-bouquet",
+        "relationships": [
+            "Her",
+            "Him",
+            "Friends",
+            "Family",
+            "Kids"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/rose-and-chocolate-bouquet-with-gold-bow.webp",
+        "images": [
+            "/images/products/dec9/rose-and-chocolate-bouquet-with-gold-bow.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-47",
+        "name": "Roses and Cadbury Celebrations Gift Set",
+        "slug": "roses-and-cadbury-celebrations-gift-set",
+        "description": "Thoughtfully curated Roses and Cadbury Celebrations Gift Set featuring handpicked fresh roses and a classic Cadbury Celebrations assortment in signature New Eco Roses packaging.",
+        "collection": "Hamper",
+        "collectionSlug": "hamper",
+        "relationships": [
+            "Her",
+            "Him",
+            "Friends",
+            "Family",
+            "Kids"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Festival",
+            "Congratulations"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/roses-and-cadbury-celebrations-gift-set.webp",
+        "images": [
+            "/images/products/dec9/roses-and-cadbury-celebrations-gift-set.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-48",
+        "name": "Roses, Chocolates, and Cherry Cake Gift Set",
+        "slug": "roses-chocolates-and-cherry-cake-gift-set",
+        "description": "A celebratory Roses, Chocolates, and Cherry Cake Gift Set combining farm-fresh blooms with a rich gourmet cake — freshly prepared for birthdays, anniversaries, and special surprises.",
+        "collection": "Cake",
+        "collectionSlug": "cake",
+        "relationships": [
+            "Her",
+            "Him",
+            "Friends",
+            "Family",
+            "Kids"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Festival",
+            "Congratulations"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/roses-chocolates-and-cherry-cake-gift-set.webp",
+        "images": [
+            "/images/products/dec9/roses-chocolates-and-cherry-cake-gift-set.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-49",
+        "name": "Sunflower Bouquet in Glossy Black Wrap",
+        "slug": "sunflower-bouquet-in-glossy-black-wrap",
+        "description": "Handcrafted Sunflower Bouquet in Glossy Black Wrap arranged with farm-fresh premium blooms and signature luxury wrapping — designed to brighten birthdays, anniversaries, and heartfelt moments.",
+        "collection": "Fresh Flower",
+        "collectionSlug": "fresh-flower",
+        "relationships": [
+            "Friends",
+            "Family",
+            "Her",
+            "Him",
+            "Corporate"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/sunflower-bouquet-in-glossy-black-wrap.webp",
+        "images": [
+            "/images/products/dec9/sunflower-bouquet-in-glossy-black-wrap.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-50",
+        "name": "Sunflower Bouquet with Beige Ribbon",
+        "slug": "sunflower-bouquet-with-beige-ribbon",
+        "description": "Handcrafted Sunflower Bouquet with Beige Ribbon arranged with farm-fresh premium blooms and signature luxury wrapping — designed to brighten birthdays, anniversaries, and heartfelt moments.",
+        "collection": "Fresh Flower",
+        "collectionSlug": "fresh-flower",
+        "relationships": [
+            "Friends",
+            "Family",
+            "Her",
+            "Him",
+            "Corporate"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/sunflower-bouquet-with-beige-ribbon.webp",
+        "images": [
+            "/images/products/dec9/sunflower-bouquet-with-beige-ribbon.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-51",
+        "name": "Sunflower Bouquet with Golden Ribbon",
+        "slug": "sunflower-bouquet-with-golden-ribbon",
+        "description": "Handcrafted Sunflower Bouquet with Golden Ribbon arranged with farm-fresh premium blooms and signature luxury wrapping — designed to brighten birthdays, anniversaries, and heartfelt moments.",
+        "collection": "Fresh Flower",
+        "collectionSlug": "fresh-flower",
+        "relationships": [
+            "Friends",
+            "Family",
+            "Her",
+            "Him",
+            "Corporate"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/sunflower-bouquet-with-golden-ribbon.webp",
+        "images": [
+            "/images/products/dec9/sunflower-bouquet-with-golden-ribbon.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-52",
+        "name": "Sunflower Bouquet with Lace Bow",
+        "slug": "sunflower-bouquet-with-lace-bow",
+        "description": "Handcrafted Sunflower Bouquet with Lace Bow arranged with farm-fresh premium blooms and signature luxury wrapping — designed to brighten birthdays, anniversaries, and heartfelt moments.",
+        "collection": "Fresh Flower",
+        "collectionSlug": "fresh-flower",
+        "relationships": [
+            "Friends",
+            "Family",
+            "Her",
+            "Him",
+            "Corporate"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/sunflower-bouquet-with-lace-bow.webp",
+        "images": [
+            "/images/products/dec9/sunflower-bouquet-with-lace-bow.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-53",
+        "name": "Sunflower Bouquet with Olive Ribbon",
+        "slug": "sunflower-bouquet-with-olive-ribbon",
+        "description": "Handcrafted Sunflower Bouquet with Olive Ribbon arranged with farm-fresh premium blooms and signature luxury wrapping — designed to brighten birthdays, anniversaries, and heartfelt moments.",
+        "collection": "Fresh Flower",
+        "collectionSlug": "fresh-flower",
+        "relationships": [
+            "Friends",
+            "Family",
+            "Her",
+            "Him",
+            "Corporate"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/sunflower-bouquet-with-olive-ribbon.webp",
+        "images": [
+            "/images/products/dec9/sunflower-bouquet-with-olive-ribbon.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-54",
+        "name": "Teal Wrapped Lily and Rose Bouquet",
+        "slug": "teal-wrapped-lily-and-rose-bouquet",
+        "description": "Handcrafted Teal Wrapped Lily and Rose Bouquet arranged with farm-fresh premium blooms and signature luxury wrapping — designed to brighten birthdays, anniversaries, and heartfelt moments.",
+        "collection": "Fresh Flower",
+        "collectionSlug": "fresh-flower",
+        "relationships": [
+            "Her",
+            "Him",
+            "Friends",
+            "Family",
+            "Couple"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/teal-wrapped-lily-and-rose-bouquet.webp",
+        "images": [
+            "/images/products/dec9/teal-wrapped-lily-and-rose-bouquet.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-55",
+        "name": "Vibrant Mixed Rose Bouquet with Pink Ribbon",
+        "slug": "vibrant-mixed-rose-bouquet-with-pink-ribbon",
+        "description": "Handcrafted Vibrant Mixed Rose Bouquet with Pink Ribbon arranged with farm-fresh premium blooms and signature luxury wrapping — designed to brighten birthdays, anniversaries, and heartfelt moments.",
+        "collection": "Fresh Flower",
+        "collectionSlug": "fresh-flower",
+        "relationships": [
+            "Her",
+            "Him",
+            "Friends",
+            "Family",
+            "Couple"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/vibrant-mixed-rose-bouquet-with-pink-ribbon.webp",
+        "images": [
+            "/images/products/dec9/vibrant-mixed-rose-bouquet-with-pink-ribbon.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-56",
+        "name": "Vibrant Orchid Bouquet in Blue Wrap",
+        "slug": "vibrant-orchid-bouquet-in-blue-wrap",
+        "description": "Handcrafted Vibrant Orchid Bouquet in Blue Wrap arranged with farm-fresh premium blooms and signature luxury wrapping — designed to brighten birthdays, anniversaries, and heartfelt moments.",
+        "collection": "Fresh Flower",
+        "collectionSlug": "fresh-flower",
+        "relationships": [
+            "Her",
+            "Him",
+            "Friends",
+            "Family",
+            "Couple"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/vibrant-orchid-bouquet-in-blue-wrap.webp",
+        "images": [
+            "/images/products/dec9/vibrant-orchid-bouquet-in-blue-wrap.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-57",
+        "name": "Vibrant Pink Lily Bouquet",
+        "slug": "vibrant-pink-lily-bouquet",
+        "description": "Handcrafted Vibrant Pink Lily Bouquet arranged with farm-fresh premium blooms and signature luxury wrapping — designed to brighten birthdays, anniversaries, and heartfelt moments.",
+        "collection": "Fresh Flower",
+        "collectionSlug": "fresh-flower",
+        "relationships": [
+            "Her",
+            "Him",
+            "Friends",
+            "Family",
+            "Couple"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/vibrant-pink-lily-bouquet.webp",
+        "images": [
+            "/images/products/dec9/vibrant-pink-lily-bouquet.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-58",
+        "name": "Vibrant Pink Orchid Bouquet with Lace Bow",
+        "slug": "vibrant-pink-orchid-bouquet-with-lace-bow",
+        "description": "Handcrafted Vibrant Pink Orchid Bouquet with Lace Bow arranged with farm-fresh premium blooms and signature luxury wrapping — designed to brighten birthdays, anniversaries, and heartfelt moments.",
+        "collection": "Fresh Flower",
+        "collectionSlug": "fresh-flower",
+        "relationships": [
+            "Her",
+            "Him",
+            "Friends",
+            "Family",
+            "Couple"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/vibrant-pink-orchid-bouquet-with-lace-bow.webp",
+        "images": [
+            "/images/products/dec9/vibrant-pink-orchid-bouquet-with-lace-bow.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-59",
+        "name": "Vivid Red Rose Bouquet with Satin Bow",
+        "slug": "vivid-red-rose-bouquet-with-satin-bow",
+        "description": "Handcrafted Vivid Red Rose Bouquet with Satin Bow arranged with farm-fresh premium blooms and signature luxury wrapping — designed to brighten birthdays, anniversaries, and heartfelt moments.",
+        "collection": "Fresh Flower",
+        "collectionSlug": "fresh-flower",
+        "relationships": [
+            "Her",
+            "Him",
+            "Girlfriend",
+            "Boyfriend",
+            "Wife",
+            "Husband"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/vivid-red-rose-bouquet-with-satin-bow.webp",
+        "images": [
+            "/images/products/dec9/vivid-red-rose-bouquet-with-satin-bow.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-60",
+        "name": "Vivid Yellow Rose Bouquet in Blue Wrapping",
+        "slug": "vivid-yellow-rose-bouquet-in-blue-wrapping",
+        "description": "Handcrafted Vivid Yellow Rose Bouquet in Blue Wrapping arranged with farm-fresh premium blooms and signature luxury wrapping — designed to brighten birthdays, anniversaries, and heartfelt moments.",
+        "collection": "Fresh Flower",
+        "collectionSlug": "fresh-flower",
+        "relationships": [
+            "Friends",
+            "Family",
+            "Her",
+            "Him",
+            "Corporate"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/vivid-yellow-rose-bouquet-in-blue-wrapping.webp",
+        "images": [
+            "/images/products/dec9/vivid-yellow-rose-bouquet-in-blue-wrapping.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-61",
+        "name": "White Lily Bouquet in Pink Wrap",
+        "slug": "white-lily-bouquet-in-pink-wrap",
+        "description": "Handcrafted White Lily Bouquet in Pink Wrap arranged with farm-fresh premium blooms and signature luxury wrapping — designed to brighten birthdays, anniversaries, and heartfelt moments.",
+        "collection": "Fresh Flower",
+        "collectionSlug": "fresh-flower",
+        "relationships": [
+            "Her",
+            "Him",
+            "Friends",
+            "Family",
+            "Couple"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/white-lily-bouquet-in-pink-wrap.webp",
+        "images": [
+            "/images/products/dec9/white-lily-bouquet-in-pink-wrap.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-62",
+        "name": "Yellow Rose Bouquet with Bournville Chocolates",
+        "slug": "yellow-rose-bouquet-with-bournville-chocolates",
+        "description": "Handcrafted Yellow Rose Bouquet with Bournville Chocolates pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "collection": "Chocolate Bouquet",
+        "collectionSlug": "chocolate-bouquet",
+        "relationships": [
+            "Friends",
+            "Family",
+            "Her",
+            "Him",
+            "Corporate"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/yellow-rose-bouquet-with-bournville-chocolates.webp",
+        "images": [
+            "/images/products/dec9/yellow-rose-bouquet-with-bournville-chocolates.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-63",
+        "name": "Yellow Rose Bouquet with Chocolate Bars",
+        "slug": "yellow-rose-bouquet-with-chocolate-bars",
+        "description": "Handcrafted Yellow Rose Bouquet with Chocolate Bars pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "collection": "Chocolate Bouquet",
+        "collectionSlug": "chocolate-bouquet",
+        "relationships": [
+            "Friends",
+            "Family",
+            "Her",
+            "Him",
+            "Corporate"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/yellow-rose-bouquet-with-chocolate-bars.webp",
+        "images": [
+            "/images/products/dec9/yellow-rose-bouquet-with-chocolate-bars.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
+    },
+    {
+        "id": "dec9-64",
+        "name": "Yellow Roses with Red Envelope and Cadbury Gift Box",
+        "slug": "yellow-roses-with-red-envelope-and-cadbury-gift-box",
+        "description": "Thoughtfully curated Yellow Roses with Red Envelope and Cadbury Gift Box featuring handpicked fresh roses and a classic Cadbury Celebrations assortment in signature New Eco Roses packaging.",
+        "collection": "Hamper",
+        "collectionSlug": "hamper",
+        "relationships": [
+            "Friends",
+            "Family",
+            "Her",
+            "Him",
+            "Corporate"
+        ],
+        "celebrations": [
+            "Birthday",
+            "Anniversary",
+            "Congratulations",
+            "Thank You"
+        ],
+        "tag": "New Arrival",
+        "image_url": "/images/products/dec9/yellow-roses-with-red-envelope-and-cadbury-gift-box.webp",
+        "images": [
+            "/images/products/dec9/yellow-roses-with-red-envelope-and-cadbury-gift-box.webp"
+        ],
+        "stock": 15,
+        "itemCount": 1
     }
 ];
 

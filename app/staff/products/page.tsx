@@ -770,6 +770,7 @@ export default function StaffProductsPage() {
     const [syncingCount, setSyncingCount] = useState(0);
     const [search, setSearch] = useState('');
     const [filterCollection, setFilterCollection] = useState('All');
+    const [filterPrice, setFilterPrice] = useState<'all' | 'unpriced' | 'priced'>('all');
     const [activeTab, setActiveTab] = useState<'all' | 'best-picks' | 'add-ons'>('all');
 
     // Add-ons filters & inline editors
@@ -1219,6 +1220,11 @@ export default function StaffProductsPage() {
         return map;
     }, []);
 
+    const unpricedCount = useMemo(
+        () => products.filter(p => !p.price || p.price <= 0).length,
+        [products]
+    );
+
     // Filtered Products
     const filtered = useMemo(() => {
         return products.filter(p => {
@@ -1227,9 +1233,14 @@ export default function StaffProductsPage() {
                 (p.collection_name && p.collection_name.toLowerCase().includes(search.toLowerCase())) ||
                 (p.tag && p.tag.toLowerCase().includes(search.toLowerCase()));
             const matchesCollection = filterCollection === 'All' || p.collection_name === filterCollection;
-            return matchesSearch && matchesCollection;
+            const hasPrice = Boolean(p.price && p.price > 0);
+            const matchesPrice =
+                filterPrice === 'all' ||
+                (filterPrice === 'unpriced' && !hasPrice) ||
+                (filterPrice === 'priced' && hasPrice);
+            return matchesSearch && matchesCollection && matchesPrice;
         });
-    }, [products, search, filterCollection]);
+    }, [products, search, filterCollection, filterPrice]);
 
     // Available for slot picker
     const availableForSlot = useMemo(() => {
@@ -1359,6 +1370,15 @@ export default function StaffProductsPage() {
                                     <option key={col} value={col}>{col}</option>
                                 ))}
                             </select>
+                            <select
+                                value={filterPrice}
+                                onChange={e => setFilterPrice(e.target.value as 'all' | 'unpriced' | 'priced')}
+                                className="px-3.5 py-2 bg-[#faf7f2] border border-zinc-200 rounded-xl text-xs text-[#1c1917] focus:outline-none focus:border-[#bfa81f]"
+                            >
+                                <option value="all">All Prices</option>
+                                <option value="unpriced">Needs Price ({unpricedCount})</option>
+                                <option value="priced">Priced</option>
+                            </select>
                         </div>
                     </CardHeader>
 
@@ -1464,11 +1484,20 @@ export default function StaffProductsPage() {
                                                         ) : (
                                                             <div className="flex flex-col items-end">
                                                                 <button
-                                                                    onClick={() => { setEditingPriceId(p.id); setNewPrice(String(p.price || '')); }}
+                                                                    onClick={() => { setEditingPriceId(p.id); setNewPrice(p.price && p.price > 0 ? String(p.price) : ''); }}
                                                                     className="font-bold text-[#1c1917] tabular-nums hover:underline hover:text-[#8a7510] cursor-pointer inline-flex items-center gap-1 group"
                                                                 >
-                                                                    <span>₹{(p.price || 0).toLocaleString('en-IN')}</span>
-                                                                    <Edit3 size={11} className="opacity-0 group-hover:opacity-100 text-[#8a7510]" />
+                                                                    {p.price && p.price > 0 ? (
+                                                                        <>
+                                                                            <span>₹{p.price.toLocaleString('en-IN')}</span>
+                                                                            <Edit3 size={11} className="opacity-0 group-hover:opacity-100 text-[#8a7510]" />
+                                                                        </>
+                                                                    ) : (
+                                                                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 text-[11px] font-bold">
+                                                                            <Edit3 size={10} />
+                                                                            <span>Set Price</span>
+                                                                        </span>
+                                                                    )}
                                                                 </button>
                                                                 {p.price && p.price > 0 ? (() => {
                                                                     const pr = resolveProductPricing(p.price, p.original_price, p.slug || p.id || p.name);

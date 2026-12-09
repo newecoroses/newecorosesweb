@@ -147,6 +147,13 @@ function ShopContent() {
             cName.includes(q) ||
             cSlug.includes(q);
         return matchesCollection && matchesTag && matchesSearch;
+    }).sort((a, b) => {
+        if (activeTag === 'New Arrival') {
+            const aNew = (a.image_url || '').includes('/images/products/dec9/') || String(a.id || '').startsWith('dec9-') ? 0 : 1;
+            const bNew = (b.image_url || '').includes('/images/products/dec9/') || String(b.id || '').startsWith('dec9-') ? 0 : 1;
+            return aNew - bNew;
+        }
+        return 0;
     });
 
     const FilterSidebar = ({ mobile = false }: { mobile?: boolean }) => (

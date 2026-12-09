@@ -292,7 +292,17 @@ export function fetchProducts(): Promise<DBProduct[]> {
 /** Fetch visible products by tag — reuses deduplicated products query with zero extra network overhead */
 export async function fetchProductsByTag(tag: string): Promise<DBProduct[]> {
     const all = await fetchProducts();
-    return all.filter(p => p.tag === tag);
+    const filtered = all.filter(p => p.tag === tag);
+    if (tag === 'New Arrival') {
+        const isLatestDrop = (p: DBProduct) =>
+            (p.image_url || '').includes('/images/products/dec9/') ||
+            String(p.id || '').startsWith('dec9-');
+        return [
+            ...filtered.filter(isLatestDrop),
+            ...filtered.filter(p => !isLatestDrop(p)),
+        ];
+    }
+    return filtered;
 }
 
 /** Fetch visible products by collection slug with targeted Supabase filtering */

@@ -23,7 +23,12 @@ export async function GET() {
 
         const products: any[] = allProducts || [];
         const featured = products.filter(p => p.is_featured);
-        const newArrivals = products.filter(p => p.tag === 'New Arrival');
+        const isLatestDrop = (p: any) => (p.image_url || '').includes('/images/products/dec9/');
+        const rawNewArrivals = products.filter(p => p.tag === 'New Arrival');
+        const newArrivals = [
+            ...rawNewArrivals.filter(isLatestDrop),
+            ...rawNewArrivals.filter(p => !isLatestDrop(p)),
+        ];
         const bestSellers = products.filter(p => p.tag === 'Best Seller');
         const trending = products.filter(p => p.tag === 'Trending');
 
