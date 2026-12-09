@@ -84,7 +84,6 @@ export default function Home() {
   const [testimonials, setTestimonials] = useState<DBTestimonial[]>([]);
   const [settings, setSettings] = useState<Record<string, string>>({});
   const [loaded, setLoaded] = useState(false);
-  const [showEarlierArrivals, setShowEarlierArrivals] = useState(false);
 
   useEffect(() => {
     Promise.all([
@@ -441,127 +440,28 @@ export default function Home() {
       )}
 
       {/* ═══ NEW ARRIVALS ═══ */}
-      {showNewArrivals && newArrivals.length > 0 && (() => {
-        const isLatestDrop = (p: DBProduct) =>
-          (p.image_url || '').includes('/images/products/dec9/') ||
-          String(p.id || '').startsWith('dec9-');
-        const latestArrivals = newArrivals.filter(isLatestDrop);
-        const earlierArrivals = newArrivals.filter(p => !isLatestDrop(p));
-
-        return (
-          <section id="new-arrivals" className="py-8 md:py-14 bg-[#faf7f2] border-y border-[#ede4d6]">
-            <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-8">
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6 }}
-                viewport={{ once: true }}
-                className="mb-5 md:mb-8 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3"
-              >
-                <div>
-                  <div className="flex items-center gap-2 mb-1.5">
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#fefce8] border border-[#bfa81f]/40 text-[10px] uppercase tracking-[0.16em] font-bold text-[#8a7510]">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#bfa81f] animate-pulse" />
-                      Just In
-                    </span>
-                    {latestArrivals.length > 0 && (
-                      <span className="text-[10px] uppercase tracking-[0.14em] font-bold text-[#1d4ed8] bg-blue-50 border border-blue-200/80 px-2.5 py-0.5 rounded-full">
-                        {latestArrivals.length} New Designs
-                      </span>
-                    )}
-                  </div>
-                  <h2 className="font-sans text-base sm:text-lg md:text-xl font-extrabold text-[#1c1917] tracking-tight">New Arrivals</h2>
-                  <p className="text-gray-500 text-xs font-normal mt-0.5 max-w-lg">Discover our latest collection of handcrafted bouquets, chocolate gifts, and floral surprises.</p>
-                </div>
-                <Link
-                  href="/shop?tag=New%20Arrival"
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[#8a7510] hover:text-[#1c1917] transition-colors self-start sm:self-auto"
-                >
-                  <span>Explore All New Arrivals</span>
-                  <ArrowRight size={13} />
-                </Link>
-              </motion.div>
-
-              {latestArrivals.length > 0 ? (
-                <>
-                  {/* Highlighted Latest Drop Showcase */}
-                  <div className="rounded-3xl bg-white/90 border border-[#bfa81f]/35 shadow-[0_10px_35px_rgba(191,168,31,0.08)] p-3 sm:p-5 md:p-6">
-                    <div className="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-[#ede4d6]">
-                      <div className="flex items-center gap-2">
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-[#bfa81f] text-white text-[10px] font-bold uppercase tracking-wider">
-                          Latest Drop
-                        </span>
-                        <span className="text-xs sm:text-sm font-semibold text-[#1c1917]">
-                          Freshly Added Arrangements
-                        </span>
-                      </div>
-                      <span className="text-[11px] font-medium text-[#8a7510] hidden sm:inline">
-                        {latestArrivals.length} Highlighted Creations
-                      </span>
-                    </div>
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 md:gap-5">
-                      {latestArrivals.map((product, idx) => (
-                        <ProductCard
-                          key={product.id}
-                          product={product as unknown as { id: string; name: string; image_url: string; slug: string; stock: number; image_scale?: number; tag?: string }}
-                          index={idx}
-                        />
-                      ))}
-                    </div>
-                  </div>
-
-                  {earlierArrivals.length > 0 && (
-                    <div className="mt-6">
-                      {!showEarlierArrivals ? (
-                        <div className="flex justify-center">
-                          <button
-                            type="button"
-                            onClick={() => setShowEarlierArrivals(true)}
-                            className="inline-flex items-center gap-2 bg-white hover:bg-[#fefce8] text-[#1c1917] border border-[#e8dcc8] hover:border-[#bfa81f]/50 px-6 py-2.5 rounded-full text-xs font-bold tracking-wide transition-all cursor-pointer shadow-xs"
-                          >
-                            <span>View Earlier New Arrivals ({earlierArrivals.length})</span>
-                            <ChevronRight size={14} className="text-[#8a7510]" />
-                          </button>
-                        </div>
-                      ) : (
-                        <div className="mt-6 pt-6 border-t border-[#ede4d6]">
-                          <div className="flex items-center justify-between mb-4">
-                            <span className="text-xs font-bold uppercase tracking-wider text-gray-500">
-                              Earlier New Arrivals ({earlierArrivals.length})
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => setShowEarlierArrivals(false)}
-                              className="text-xs font-semibold text-[#8a7510] hover:text-[#1c1917] cursor-pointer"
-                            >
-                              Show Less
-                            </button>
-                          </div>
-                          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 md:gap-5">
-                            {earlierArrivals.map((product, idx) => (
-                              <ProductCard
-                                key={product.id}
-                                product={product as unknown as { id: string; name: string; image_url: string; slug: string; stock: number; image_scale?: number; tag?: string }}
-                                index={idx}
-                              />
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </>
-              ) : (
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 md:gap-5">
-                  {newArrivals.map((product, idx) => (
-                    <ProductCard key={product.id} product={product as unknown as { id: string; name: string; image_url: string; slug: string; stock: number; image_scale?: number; tag?: string }} index={idx} />
-                  ))}
-                </div>
-              )}
+      {showNewArrivals && newArrivals.length > 0 && (
+        <section className="py-8 md:py-14 bg-[#faf7f2] border-y border-[#ede4d6]">
+          <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-8">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6 }}
+              viewport={{ once: true }}
+              className="mb-5 md:mb-8"
+            >
+              <span className="block text-[10px] uppercase tracking-[0.16em] font-bold text-gray-400 mb-1">Just In</span>
+              <h2 className="font-sans text-base sm:text-lg md:text-xl font-extrabold text-[#1c1917] tracking-tight">New Arrivals</h2>
+              <p className="text-gray-500 text-xs font-normal mt-0.5 max-w-lg">Discover our latest collection of premium gifts and floral arrangements.</p>
+            </motion.div>
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 md:gap-5">
+              {newArrivals.map((product, idx) => (
+                <ProductCard key={product.id} product={product as unknown as { id: string; name: string; image_url: string; slug: string; stock: number; image_scale?: number; tag?: string }} index={idx} />
+              ))}
             </div>
-          </section>
-        );
-      })()}
+          </div>
+        </section>
+      )}
 
       {/* ═══ BEST SELLERS ═══ */}
       {showBestSellers && bestSellers.length > 0 && (
