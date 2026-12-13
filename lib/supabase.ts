@@ -222,8 +222,8 @@ export function fetchProducts(): Promise<DBProduct[]> {
             // Fetch products from Supabase to track visibility state
             const { data } = await supabase
                 .from('products')
-                .select('id, name, slug, description, collection_name, collection_slug, tag, image_url, images, image_scale, stock, is_visible, is_featured, sort_order, item_count')
-                .order('sort_order');
+                .select('id, name, slug, description, collection_name, collection_slug, tag, image_url, images, image_scale, stock, is_visible, is_featured, sort_order, item_count, created_at')
+                .order('created_at', { ascending: false });
 
             if (data && Array.isArray(data)) {
                 for (const p of data) {
@@ -268,7 +268,15 @@ export function fetchProducts(): Promise<DBProduct[]> {
 
         const all = [...oct16Items, ...oct1Items, ...sep28Items, ...ganeshItems, ...dbProds, ...otherExtra];
 
-        // Filter out any hidden products
+        const rankRecency = (p: DBProduct): number => {
+            const img = p.image_url || '';
+            const id = String(p.id || '');
+            if (img.includes('/images/products/dec13/') || id.startsWith('dec13-')) return 0;
+            if (img.includes('/images/products/dec9/') || id.startsWith('dec9-')) return 1;
+            return 2;
+        };
+
+        // Filter out any hidden products, then order newly added to oldest added
         return all
             .filter(p => p.is_visible !== false && !hiddenSlugs.has((p.slug || '').toLowerCase().trim()) && !hiddenIds.has(String(p.id || '').trim()))
             .map(p => {
@@ -285,6 +293,14 @@ export function fetchProducts(): Promise<DBProduct[]> {
                     };
                 }
                 return p;
+            })
+            .sort((a, b) => {
+                const rankDiff = rankRecency(a) - rankRecency(b);
+                if (rankDiff !== 0) return rankDiff;
+                const timeA = a.created_at ? new Date(a.created_at).getTime() : 0;
+                const timeB = b.created_at ? new Date(b.created_at).getTime() : 0;
+                if (timeA !== timeB) return timeB - timeA;
+                return (b.sort_order ?? 0) - (a.sort_order ?? 0);
             });
     }, 0);
 }
@@ -326,7 +342,7 @@ export async function fetchProductsByCollection(
         try {
             let query = supabase
                 .from('products')
-                .select('id, name, slug, description, collection_name, collection_slug, tag, image_url, images, image_scale, stock, is_visible, is_featured, sort_order, item_count');
+                .select('id, name, slug, description, collection_name, collection_slug, tag, image_url, images, image_scale, stock, is_visible, is_featured, sort_order, item_count, created_at');
 
             // Database-side collection filtering matching existing collection logic
             if (cSlug === 'balloon-bouquet') {
@@ -337,7 +353,7 @@ export async function fetchProductsByCollection(
                 query = query.or(`collection_slug.eq.${cSlug},collection_slug.ilike.%${cSlug}%,collection_name.ilike.${cSlug}`);
             }
 
-            query = query.order('sort_order');
+            query = query.order('created_at', { ascending: false });
             if (limit && limit > 0) {
                 query = query.limit(limit * 2);
             }
@@ -408,6 +424,15 @@ export async function fetchProductsByCollection(
                     };
                 }
                 return p;
+            })
+            .sort((a, b) => {
+                const rankA = (a.image_url || '').includes('/images/products/dec13/') ? 0 : (a.image_url || '').includes('/images/products/dec9/') ? 1 : 2;
+                const rankB = (b.image_url || '').includes('/images/products/dec13/') ? 0 : (b.image_url || '').includes('/images/products/dec9/') ? 1 : 2;
+                if (rankA !== rankB) return rankA - rankB;
+                const timeA = a.created_at ? new Date(a.created_at).getTime() : 0;
+                const timeB = b.created_at ? new Date(b.created_at).getTime() : 0;
+                if (timeA !== timeB) return timeB - timeA;
+                return (b.sort_order ?? 0) - (a.sort_order ?? 0);
             });
 
         return limit && limit > 0 ? filtered.slice(0, limit) : filtered;

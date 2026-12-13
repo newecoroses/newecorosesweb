@@ -22,7 +22,7 @@ const ROW_1 = [
 
 const ROW_2 = [
     { name: 'Flowers', slug: 'flowers', image: '/images/categories/flowers.webp', link: '/shop?cat=fresh-flower' },
-    { name: 'Luxe', slug: 'luxe', image: '/images/categories/luxe.webp', link: '/shop?tag=best+seller' },
+    { name: 'Luxe', slug: 'luxe', image: '/images/categories/luxe.webp', link: '/shop?luxe=true' },
     { name: 'Cake', slug: 'cake', image: '/images/categories/cake.webp', link: '/shop?cat=cake' },
     { name: 'Wedding Gifts', slug: 'wedding-gifts', image: '/images/categories/wedding-gifts.webp', link: '/shop?celebration=wedding' },
     { name: 'Plants', slug: 'plants', image: '/images/categories/plants.webp', link: '/shop?cat=plants' },

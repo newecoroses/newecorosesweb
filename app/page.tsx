@@ -121,10 +121,16 @@ export default function Home() {
   }, []);
 
   const displayProducts = useMemo(() => {
-    const bestPicks = products.filter(
-      p => p.is_featured || p.tag === 'Best Seller' || p.tag === 'Featured'
+    const featured = products
+      .filter(p => p.is_featured)
+      .sort((a, b) => (a.sort_order ?? 9999) - (b.sort_order ?? 9999));
+    if (featured.length >= 12) return featured.slice(0, 12);
+    const featuredIds = new Set(featured.map(p => p.id));
+    const bestSellersFallback = products.filter(
+      p => !featuredIds.has(p.id) && p.tag === 'Best Seller'
     );
-    return (bestPicks.length > 0 ? bestPicks : products).slice(0, 12);
+    const combined = [...featured, ...bestSellersFallback];
+    return (combined.length > 0 ? combined : products).slice(0, 12);
   }, [products]);
 
   // Use collections from Supabase; fallback to static

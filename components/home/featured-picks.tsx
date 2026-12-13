@@ -16,7 +16,7 @@ const FAV_FLOWERS = [
     { name: 'Orchids', image: '/images/picks/flowers/orchids.webp', link: '/shop?search=orchid', bg: '#e8eae0', scale: 1.1 },
     { name: 'Sunflowers', image: '/images/picks/flowers/sunflowers.webp', link: '/shop?search=sunflower', bg: '#f5f0e0' },
     { name: 'Gerberas', image: '/images/picks/flowers/gerberas.webp', link: '/shop?search=gerbera', bg: '#f0e8e0' },
-    { name: 'Luxe', image: '/images/picks/flowers/luxe.webp', link: '/shop?tag=best+seller', bg: '#e8e4f0' },
+    { name: 'Luxe', image: '/images/picks/flowers/luxe.webp', link: '/shop?luxe=true', bg: '#e8e4f0' },
 ];
 
 const BIRTHDAY_GIFTS = [

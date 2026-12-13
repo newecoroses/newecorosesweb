@@ -11,8 +11,9 @@ import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { fetchProducts, fetchCollections, DBProduct, DBCollection } from '@/lib/supabase';
 import { PRODUCTS, COLLECTIONS } from '@/lib/products';
+import { isLuxeProduct } from '@/lib/luxe';
 
-const TAG_FILTERS = ['All', 'Best Seller', 'New Arrival', 'Seasonal', 'Standard'];
+const TAG_FILTERS = ['All', 'Luxe', 'Best Seller', 'New Arrival', 'Seasonal', 'Standard'];
 
 function isLakshmiPujaItem(p: DBProduct): boolean {
     const text = `${p.name} ${p.collection_name ?? ''} ${(p.celebrations ?? []).join(' ')} ${p.description ?? ''}`.toLowerCase();
@@ -80,13 +81,16 @@ function ShopContent() {
         const relation = searchParams.get('relation');
         const celebration = searchParams.get('celebration');
         const tag = searchParams.get('tag');
+        const luxe = searchParams.get('luxe');
         const search = searchParams.get('search');
 
         if (cat) {
             const found = collections.find((c) => c.slug === cat || c.name.toLowerCase() === cat.toLowerCase());
             if (found) setActiveCollection(found.name);
         }
-        if (tag) {
+        if (luxe === 'true') {
+            setActiveTag('Luxe');
+        } else if (tag) {
             const found = TAG_FILTERS.find((t) => t.toLowerCase() === tag.toLowerCase());
             if (found) setActiveTag(found);
         }
@@ -115,7 +119,9 @@ function ShopContent() {
             (aColl === 'balloon bouquet' && (cName.includes('balloon') || cSlug.includes('balloon') || product.name.toLowerCase().includes('balloon'))) ||
             ((aColl === 'decorations' || aColl === 'decor') && (cName.includes('decor') || cSlug.includes('decor') || (product.name.toLowerCase().includes('decor') && !product.name.toLowerCase().includes('balloon'))));
 
-        const matchesTag = activeTag === 'All' || product.tag === activeTag;
+        const matchesTag =
+            activeTag === 'All' ||
+            (activeTag === 'Luxe' ? isLuxeProduct(product) : product.tag === activeTag);
 
         if (isLakshmiPuja) {
             const cele = (product.celebrations ?? []).map(c => c.toLowerCase());
@@ -231,14 +237,18 @@ function ShopContent() {
                     <h1 className="font-serif text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
                         {isLakshmiPuja 
                             ? 'Lakkhi Puja Specials' 
-                            : activeCollection !== 'All' 
-                                ? `${activeCollection} Collection` 
-                                : 'Our Collection'}
+                            : activeTag === 'Luxe'
+                                ? 'Luxe Collection'
+                                : activeCollection !== 'All' 
+                                    ? `${activeCollection} Collection` 
+                                    : 'Our Collection'}
                     </h1>
                     <p className="text-xs sm:text-sm text-muted mt-0.5 font-light">
                         {isLakshmiPuja 
                             ? 'Auspicious fresh blooms, traditional garlands & sacred floral decor for Maa Lakshmi’s blessings' 
-                            : 'Thoughtfully curated luxury gifts & flowers'}
+                            : activeTag === 'Luxe'
+                                ? 'Curated luxury blooms, grand bouquets & opulent floral hampers above ₹1,250'
+                                : 'Thoughtfully curated luxury gifts & flowers'}
                     </p>
                 </div>
 

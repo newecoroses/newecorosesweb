@@ -45,10 +45,8 @@ function generateTags(products: DBProduct[]): { label: string; link: string }[] 
     if (products.some(p => p.tag === 'Seasonal')) {
         tags.push({ label: 'Seasonal Picks', link: '/shop?tag=seasonal' });
     }
-    // Featured
-    if (products.some(p => p.is_featured)) {
-        tags.push({ label: 'Featured', link: '/shop?featured=true' });
-    }
+    // Luxe
+    tags.push({ label: 'Luxe', link: '/shop?luxe=true' });
 
     // Dynamic celebrations-based tags  
     const allCelebrations = new Set<string>();

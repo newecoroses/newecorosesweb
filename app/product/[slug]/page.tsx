@@ -427,7 +427,7 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
         if (lower.includes('best') || lower.includes('bestseller')) return { label: 'Bestseller', bg: 'bg-[#581c87] text-white' };
         if (lower.includes('new')) return { label: 'New Arrival', bg: 'bg-[#1d4ed8] text-white' };
         if (lower.includes('trend')) return { label: 'Trending', bg: 'bg-amber-600 text-white' };
-        if (lower.includes('feature')) return { label: 'Featured', bg: 'bg-purple-700 text-white' };
+        if (lower.includes('feature')) return null;
         if (lower.includes('sale')) return { label: 'Sale', bg: 'bg-rose-600 text-white' };
         if (lower.includes('limit')) return { label: 'Limited Edition', bg: 'bg-emerald-700 text-white' };
         if (lower.includes('luxe') || lower.includes('luxury')) return { label: 'LUXE', bg: 'bg-[#18181b] text-white' };

@@ -62,6 +62,7 @@ interface ProductItem {
     is_featured: boolean;
     sort_order: number;
     updated_at: string;
+    created_at?: string;
     item_count?: number | null;
     pre_order?: boolean;
     same_day_delivery?: boolean;
@@ -70,12 +71,29 @@ interface ProductItem {
     celebrations?: string[];
 }
 
+function getProductRecencyRank(p: { image_url?: string }): number {
+    const img = p.image_url || '';
+    if (img.includes('/images/products/dec13/')) return 0;
+    if (img.includes('/images/products/dec9/')) return 1;
+    return 2;
+}
+
+function sortNewestFirst<T extends { image_url?: string; created_at?: string; sort_order?: number }>(items: T[]): T[] {
+    return [...items].sort((a, b) => {
+        const rankDiff = getProductRecencyRank(a) - getProductRecencyRank(b);
+        if (rankDiff !== 0) return rankDiff;
+        const timeA = a.created_at ? new Date(a.created_at).getTime() : 0;
+        const timeB = b.created_at ? new Date(b.created_at).getTime() : 0;
+        if (timeA !== timeB) return timeB - timeA;
+        return (b.sort_order ?? 0) - (a.sort_order ?? 0);
+    });
+}
+
 const AVAILABLE_TAGS = [
     'Standard',
     'New Arrival',
     'Best Seller',
     'Trending',
-    'Featured',
     'Sale',
     'Limited Edition',
 ];
@@ -807,6 +825,7 @@ export default function StaffProductsPage() {
     // Best picks slot picker modal
     const [pickingSlotIndex, setPickingSlotIndex] = useState<number | null>(null);
     const [replacingItem, setReplacingItem] = useState<ProductItem | null>(null);
+    const [selectedSlotProduct, setSelectedSlotProduct] = useState<ProductItem | null>(null);
     const [bestPicksSearch, setBestPicksSearch] = useState('');
 
     // Product Edit Modal
@@ -880,9 +899,17 @@ export default function StaffProductsPage() {
         return Array.from(set);
     }, [products]);
 
-    // Best picks
+    // Best picks: featured items ordered by sort_order first, then Best Seller fallbacks
     const bestPicksProducts = useMemo(() => {
-        return products.filter(p => p.is_featured || p.tag === 'Best Seller' || p.tag === 'Featured').slice(0, 12);
+        const featured = products
+            .filter(p => p.is_featured)
+            .sort((a, b) => (a.sort_order ?? 9999) - (b.sort_order ?? 9999));
+        if (featured.length >= 12) return featured.slice(0, 12);
+        const featuredIds = new Set(featured.map(p => p.id));
+        const fallback = sortNewestFirst(
+            products.filter(p => !featuredIds.has(p.id) && p.tag === 'Best Seller')
+        );
+        return [...featured, ...fallback].slice(0, 12);
     }, [products]);
 
     const bestPicksSlots = useMemo(() => {
@@ -992,24 +1019,24 @@ export default function StaffProductsPage() {
     };
 
     const handleFeature = (p: ProductItem, featureState: boolean) => {
-        const prevItem = { is_featured: p.is_featured, tag: p.tag, sort_order: p.sort_order };
-        const targetSortOrder = featureState
-            ? (pickingSlotIndex ? Math.max(0, pickingSlotIndex - 1) : 0)
-            : p.sort_order;
+        const prevItem = { is_featured: p.is_featured, sort_order: p.sort_order };
+        const slotIdx = pickingSlotIndex ? Math.max(0, pickingSlotIndex - 1) : bestPicksProducts.length;
+        const targetSortOrder = featureState ? slotIdx : p.sort_order;
         setProducts(prev => {
             const next = prev
                 .map(prod =>
                     prod.id === p.id
-                        ? { ...prod, is_featured: featureState, tag: featureState ? 'Featured' : 'Standard', sort_order: targetSortOrder }
+                        ? { ...prod, is_featured: featureState, sort_order: targetSortOrder }
                         : prod
                 )
                 .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
             updateCachedState({ products: next });
             return next;
         });
-        showNotice(`"${p.name}" ${featureState ? 'featured in Our Best Picks' : 'removed from Our Best Picks'}`);
+        showNotice(`"${p.name}" ${featureState ? 'added to Our Best Picks' : 'removed from Our Best Picks'}`);
         setPickingSlotIndex(null);
         setReplacingItem(null);
+        setSelectedSlotProduct(null);
         setBestPicksSearch('');
         runProductSync(async () => {
             try {
@@ -1018,7 +1045,6 @@ export default function StaffProductsPage() {
                     slug: p.slug,
                     name: p.name,
                     is_featured: featureState,
-                    tag: featureState ? 'Featured' : 'Standard',
                 };
                 if (featureState) payload.sort_order = targetSortOrder;
                 const res = await fetch('/api/staff/products', {
@@ -1042,22 +1068,36 @@ export default function StaffProductsPage() {
 
     const handleChangeSlot = (newProduct: ProductItem) => {
         const currentReplacing = replacingItem;
-        const prevReplacingState = currentReplacing
-            ? { is_featured: currentReplacing.is_featured, tag: currentReplacing.tag, sort_order: currentReplacing.sort_order }
-            : null;
-        const prevNewState = { is_featured: newProduct.is_featured, tag: newProduct.tag, sort_order: newProduct.sort_order };
-        const targetSortOrder = currentReplacing
-            ? Math.min(currentReplacing.sort_order ?? 0, pickingSlotIndex ? Math.max(0, pickingSlotIndex - 1) : 0)
-            : (pickingSlotIndex ? Math.max(0, pickingSlotIndex - 1) : 0);
+        const slotIdx = pickingSlotIndex ? Math.max(0, pickingSlotIndex - 1) : 0;
+        // Snapshot the current 12 slots and build exact 0..N sort_order mapping for every featured slot
+        const updatedSlots = bestPicksProducts.map((slotProd, idx) =>
+            idx === slotIdx ? newProduct : slotProd
+        );
+        if (!updatedSlots.some(s => s.id === newProduct.id)) {
+            updatedSlots[slotIdx] = newProduct;
+        }
+
+        const prevStates = new Map<string, { is_featured: boolean; sort_order: number }>();
+        products.forEach(prod => {
+            prevStates.set(prod.id, { is_featured: prod.is_featured, sort_order: prod.sort_order });
+        });
+
+        const slotSortMap = new Map<string, number>();
+        updatedSlots.forEach((slotProd, idx) => {
+            // Keep existing featured items + newly assigned slot (and preceding slots up to slotIdx) pinned
+            if (slotProd.id === newProduct.id || slotProd.is_featured || idx < slotIdx) {
+                slotSortMap.set(slotProd.id, idx);
+            }
+        });
 
         setProducts(prev => {
             const next = prev
                 .map(prod => {
-                    if (currentReplacing && prod.id === currentReplacing.id) {
-                        return { ...prod, is_featured: false, tag: 'Standard' };
+                    if (currentReplacing && prod.id === currentReplacing.id && prod.id !== newProduct.id) {
+                        return { ...prod, is_featured: false };
                     }
-                    if (prod.id === newProduct.id) {
-                        return { ...prod, is_featured: true, tag: 'Featured', sort_order: targetSortOrder };
+                    if (slotSortMap.has(prod.id)) {
+                        return { ...prod, is_featured: true, sort_order: slotSortMap.get(prod.id)! };
                     }
                     return prod;
                 })
@@ -1065,34 +1105,40 @@ export default function StaffProductsPage() {
             updateCachedState({ products: next });
             return next;
         });
-        showNotice(currentReplacing ? `Slot changed: "${newProduct.name}" now replaces "${currentReplacing.name}"` : `"${newProduct.name}" featured in Our Best Picks`);
+        showNotice(currentReplacing ? `Slot #${slotIdx + 1} updated to "${newProduct.name}"` : `"${newProduct.name}" added to Our Best Picks`);
         setPickingSlotIndex(null);
         setReplacingItem(null);
+        setSelectedSlotProduct(null);
         setBestPicksSearch('');
 
         runProductSync(async () => {
             try {
-                if (currentReplacing) {
+                if (currentReplacing && currentReplacing.id !== newProduct.id && currentReplacing.is_featured) {
                     const r1 = await fetch('/api/staff/products', {
                         method: 'PATCH',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ productId: currentReplacing.id, slug: currentReplacing.slug, name: currentReplacing.name, is_featured: false, tag: 'Standard' }),
+                        body: JSON.stringify({ productId: currentReplacing.id, slug: currentReplacing.slug, name: currentReplacing.name, is_featured: false }),
                     });
                     if (!r1.ok) throw new Error('Server error');
                 }
-                const r2 = await fetch('/api/staff/products', {
-                    method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ productId: newProduct.id, slug: newProduct.slug, name: newProduct.name, is_featured: true, tag: 'Featured', sort_order: targetSortOrder }),
-                });
-                if (!r2.ok) throw new Error('Server error');
+                for (const [prodId, order] of slotSortMap.entries()) {
+                    const target = products.find(p => p.id === prodId) || newProduct;
+                    const prevState = prevStates.get(prodId);
+                    if (prodId === newProduct.id || !prevState?.is_featured || prevState.sort_order !== order) {
+                        const r = await fetch('/api/staff/products', {
+                            method: 'PATCH',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ productId: target.id, slug: target.slug, name: target.name, is_featured: true, sort_order: order }),
+                        });
+                        if (!r.ok) throw new Error('Server error');
+                    }
+                }
             } catch {
                 setProducts(prev => {
                     const reverted = prev
                         .map(prod => {
-                            if (currentReplacing && prod.id === currentReplacing.id && prevReplacingState) return { ...prod, ...prevReplacingState };
-                            if (prod.id === newProduct.id) return { ...prod, ...prevNewState };
-                            return prod;
+                            const prevState = prevStates.get(prod.id);
+                            return prevState ? { ...prod, ...prevState } : prod;
                         })
                         .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
                     updateCachedState({ products: reverted });
@@ -1278,9 +1324,9 @@ export default function StaffProductsPage() {
         [products]
     );
 
-    // Filtered Products
+    // Filtered Products (ordered newly added to oldest added)
     const filtered = useMemo(() => {
-        return products.filter(p => {
+        return sortNewestFirst(products.filter(p => {
             const matchesSearch =
                 p.name.toLowerCase().includes(search.toLowerCase()) ||
                 (p.collection_name && p.collection_name.toLowerCase().includes(search.toLowerCase())) ||
@@ -1292,16 +1338,22 @@ export default function StaffProductsPage() {
                 (filterPrice === 'unpriced' && !hasPrice) ||
                 (filterPrice === 'priced' && hasPrice);
             return matchesSearch && matchesCollection && matchesPrice;
-        });
+        }));
     }, [products, search, filterCollection, filterPrice]);
 
-    // Available for slot picker
+    // Available for slot picker (ordered newly added to oldest added)
     const availableForSlot = useMemo(() => {
-        return products.filter(p => {
+        const query = bestPicksSearch.trim().toLowerCase();
+        return sortNewestFirst(products.filter(p => {
             if (replacingItem && p.id === replacingItem.id) return false;
             if (!replacingItem && p.is_featured) return false;
-            return p.name.toLowerCase().includes(bestPicksSearch.toLowerCase());
-        });
+            if (!query) return true;
+            return (
+                p.name.toLowerCase().includes(query) ||
+                (p.collection_name && p.collection_name.toLowerCase().includes(query)) ||
+                (p.tag && p.tag.toLowerCase().includes(query))
+            );
+        }));
     }, [products, bestPicksSearch, replacingItem]);
 
     return (
@@ -1940,80 +1992,165 @@ export default function StaffProductsPage() {
                 </Card>
             )}
 
-            {/* ── Slot Picker Modal ── */}
+            {/* ── Slot Picker Modal (Big 1:1 Grid + Instant Apply) ── */}
             {pickingSlotIndex !== null && (
                 <div
-                    className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
-                    onClick={() => { setPickingSlotIndex(null); setReplacingItem(null); setBestPicksSearch(''); }}
+                    className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-sm"
+                    onClick={() => { setPickingSlotIndex(null); setReplacingItem(null); setSelectedSlotProduct(null); setBestPicksSearch(''); }}
                 >
                     <div
-                        className="relative w-full max-w-lg bg-white dark:bg-[#12141c] text-zinc-900 dark:text-zinc-100 border border-zinc-200 dark:border-white/[0.12] rounded-3xl shadow-2xl flex flex-col max-h-[85vh] overflow-hidden"
+                        className="relative w-full max-w-6xl bg-white dark:bg-[#12141c] text-zinc-900 dark:text-zinc-100 border border-zinc-200 dark:border-white/[0.12] rounded-3xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden"
                         onClick={e => e.stopPropagation()}
                     >
-                        <div className="flex items-center justify-between p-6 pb-4 border-b border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-zinc-900/50">
+                        <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-zinc-900/50">
                             <div className="flex items-center gap-3">
-                                <div className="w-9 h-9 rounded-xl bg-zinc-200 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 flex items-center justify-center text-zinc-950 dark:text-white">
-                                    <BestPicksIcon size={16} />
+                                <div className="w-10 h-10 rounded-xl bg-zinc-200 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 flex items-center justify-center text-zinc-950 dark:text-white">
+                                    <BestPicksIcon size={18} />
                                 </div>
                                 <div>
-                                    <h3 className="text-sm font-bold text-zinc-950 dark:text-white">
+                                    <h3 className="text-base font-bold text-zinc-950 dark:text-white">
                                         {replacingItem ? `Change Slot #${pickingSlotIndex}` : `Fill Slot #${pickingSlotIndex}`}
                                     </h3>
                                     <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-                                        {replacingItem ? `Replacing "${replacingItem.name}"` : 'Choose a bouquet to feature'}
+                                        {replacingItem ? `Replacing "${replacingItem.name}" · Ordered newest to oldest` : 'Choose a bouquet to add to Best Picks · Ordered newest to oldest'}
                                     </p>
                                 </div>
                             </div>
                             <button
-                                onClick={() => { setPickingSlotIndex(null); setReplacingItem(null); setBestPicksSearch(''); }}
-                                className="text-zinc-400 hover:text-zinc-900 dark:hover:text-white p-1.5 rounded-lg hover:bg-zinc-100 dark:hover:bg-white/10 transition-colors cursor-pointer"
+                                onClick={() => { setPickingSlotIndex(null); setReplacingItem(null); setSelectedSlotProduct(null); setBestPicksSearch(''); }}
+                                className="text-zinc-400 hover:text-zinc-900 dark:hover:text-white p-2 rounded-xl hover:bg-zinc-100 dark:hover:bg-white/10 transition-colors cursor-pointer"
                             >
-                                <X size={18} />
+                                <X size={20} />
                             </button>
                         </div>
-                        <div className="px-6 py-4">
-                            <div className="relative">
-                                <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 dark:text-zinc-500" />
+
+                        <div className="px-6 py-3.5 border-b border-zinc-100 dark:border-white/[0.06] flex flex-col sm:flex-row sm:items-center gap-3">
+                            <div className="relative flex-1">
+                                <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 dark:text-zinc-500" />
                                 <input
-                                    autoFocus type="text" placeholder="Type to search bouquets..."
+                                    autoFocus type="text" placeholder="Search bouquets by name, category, or tag..."
                                     value={bestPicksSearch} onChange={e => setBestPicksSearch(e.target.value)}
-                                    className="w-full pl-9 pr-4 py-2.5 bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl text-xs text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-500 transition-colors"
+                                    className="w-full pl-10 pr-4 py-2.5 bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl text-sm text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-500 transition-colors"
                                 />
                             </div>
+                            <span className="text-xs text-zinc-500 dark:text-zinc-400 font-medium whitespace-nowrap">
+                                {availableForSlot.length} {availableForSlot.length === 1 ? 'product' : 'products'} (newest first)
+                            </span>
                         </div>
-                        <div className="flex-1 overflow-y-auto px-6 pb-6 space-y-2">
+
+                        <div className="flex-1 overflow-y-auto p-6">
                             {availableForSlot.length === 0 ? (
-                                <div className="py-10 text-center text-zinc-400 dark:text-zinc-500 text-xs">
+                                <div className="py-16 text-center text-zinc-400 dark:text-zinc-500 text-sm">
                                     {bestPicksSearch ? `No bouquets matching "${bestPicksSearch}"` : 'No bouquets available'}
                                 </div>
-                            ) : availableForSlot.map(p => (
-                                <div
-                                    key={p.id}
-                                    onClick={() => replacingItem ? handleChangeSlot(p) : handleFeature(p, true)}
-                                    className="flex items-center justify-between p-3 rounded-2xl bg-zinc-50 dark:bg-zinc-900/60 hover:bg-zinc-100 dark:hover:bg-zinc-800 border border-zinc-200 dark:border-zinc-800/80 hover:border-zinc-950 dark:hover:border-white transition-all cursor-pointer group"
-                                >
-                                    <div className="flex items-center gap-3 min-w-0">
-                                        <div className="relative w-10 h-10 rounded-xl overflow-hidden bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 flex-shrink-0">
-                                            {p.image_url ? (
-                                                <img src={p.image_url} alt={p.name} className="w-full h-full object-cover"
-                                                    onError={e => { (e.currentTarget as HTMLImageElement).src = '/images/placeholder.webp'; }} />
-                                            ) : (
-                                                <div className="w-full h-full flex items-center justify-center text-zinc-400 dark:text-zinc-600"><Package size={14} /></div>
-                                            )}
-                                        </div>
-                                        <div className="min-w-0">
-                                            <p className="font-semibold text-zinc-950 dark:text-white text-xs truncate">{p.name}</p>
-                                            <p className="text-[10px] text-zinc-500 dark:text-zinc-400">{p.collection_name || 'Bouquet'}</p>
-                                        </div>
-                                    </div>
-                                    <div className="text-right flex-shrink-0 ml-3">
-                                        <p className="font-bold text-zinc-950 dark:text-white text-xs tabular-nums">₹{(p.price || 0).toLocaleString('en-IN')}</p>
-                                        <span className="text-[10px] text-zinc-950 dark:text-white font-bold group-hover:underline">
-                                            {replacingItem ? '→ Place Here' : '+ Feature'}
-                                        </span>
-                                    </div>
+                            ) : (
+                                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                                    {availableForSlot.map(p => {
+                                        const isSelected = selectedSlotProduct?.id === p.id;
+                                        return (
+                                            <div
+                                                key={p.id}
+                                                onClick={() => setSelectedSlotProduct(p)}
+                                                className={`group flex flex-col rounded-2xl overflow-hidden border transition-all cursor-pointer bg-zinc-50 dark:bg-zinc-900/60 ${
+                                                    isSelected
+                                                        ? 'border-zinc-950 dark:border-white ring-2 ring-zinc-950 dark:ring-white shadow-lg'
+                                                        : 'border-zinc-200 dark:border-zinc-800/80 hover:border-zinc-400 dark:hover:border-zinc-600'
+                                                }`}
+                                            >
+                                                <div className="relative aspect-square w-full overflow-hidden bg-zinc-100 dark:bg-zinc-800">
+                                                    {p.image_url ? (
+                                                        <img
+                                                            src={p.image_url}
+                                                            alt={p.name}
+                                                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                                            onError={e => { (e.currentTarget as HTMLImageElement).src = '/images/placeholder.webp'; }}
+                                                        />
+                                                    ) : (
+                                                        <div className="w-full h-full flex items-center justify-center text-zinc-400 dark:text-zinc-600"><Package size={24} /></div>
+                                                    )}
+                                                    {p.tag && p.tag !== 'Standard' && p.tag !== 'Featured' && (
+                                                        <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-black/75 text-white backdrop-blur-xs">
+                                                            {p.tag}
+                                                        </span>
+                                                    )}
+                                                    {isSelected && (
+                                                        <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500 text-white shadow">
+                                                            Selected
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <div className="p-3 flex flex-col flex-1 justify-between gap-2">
+                                                    <div>
+                                                        <p className="font-semibold text-zinc-950 dark:text-white text-xs line-clamp-2 leading-snug">{p.name}</p>
+                                                        <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5 truncate">{p.collection_name || 'Bouquet'}</p>
+                                                    </div>
+                                                    <div className="flex items-center justify-between gap-2 pt-1">
+                                                        <p className="font-bold text-zinc-950 dark:text-white text-xs tabular-nums">
+                                                            {p.price && p.price > 0 ? `₹${p.price.toLocaleString('en-IN')}` : 'No Price'}
+                                                        </p>
+                                                        <button
+                                                            type="button"
+                                                            onClick={e => {
+                                                                e.stopPropagation();
+                                                                if (replacingItem) handleChangeSlot(p);
+                                                                else handleFeature(p, true);
+                                                            }}
+                                                            className="px-2.5 py-1 rounded-lg bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 text-[11px] font-bold hover:opacity-90 transition-opacity cursor-pointer"
+                                                        >
+                                                            Apply
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
                                 </div>
-                            ))}
+                            )}
+                        </div>
+
+                        <div className="flex items-center justify-between gap-4 px-6 py-3.5 border-t border-zinc-200 dark:border-white/[0.08] bg-zinc-50 dark:bg-zinc-900/60">
+                            <div className="flex items-center gap-3 min-w-0">
+                                {selectedSlotProduct ? (
+                                    <>
+                                        <img
+                                            src={selectedSlotProduct.image_url || '/images/placeholder.webp'}
+                                            alt={selectedSlotProduct.name}
+                                            className="w-10 h-10 rounded-lg object-cover border border-zinc-200 dark:border-zinc-700 flex-shrink-0"
+                                        />
+                                        <div className="min-w-0">
+                                            <p className="text-xs font-bold text-zinc-950 dark:text-white truncate">{selectedSlotProduct.name}</p>
+                                            <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                                                {selectedSlotProduct.price && selectedSlotProduct.price > 0 ? `₹${selectedSlotProduct.price.toLocaleString('en-IN')}` : 'Unpriced'} · Ready for Slot #{pickingSlotIndex}
+                                            </p>
+                                        </div>
+                                    </>
+                                ) : (
+                                    <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                                        Click any product card to select, or press Apply on a card directly.
+                                    </p>
+                                )}
+                            </div>
+                            <div className="flex items-center gap-2 flex-shrink-0">
+                                <button
+                                    type="button"
+                                    onClick={() => { setPickingSlotIndex(null); setReplacingItem(null); setSelectedSlotProduct(null); setBestPicksSearch(''); }}
+                                    className="px-4 py-2 rounded-xl text-xs font-semibold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200/70 dark:hover:bg-white/10 transition-colors cursor-pointer"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={!selectedSlotProduct}
+                                    onClick={() => {
+                                        if (!selectedSlotProduct) return;
+                                        if (replacingItem) handleChangeSlot(selectedSlotProduct);
+                                        else handleFeature(selectedSlotProduct, true);
+                                    }}
+                                    className="px-5 py-2 rounded-xl text-xs font-bold bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 disabled:opacity-40 disabled:cursor-not-allowed hover:opacity-90 transition-opacity cursor-pointer"
+                                >
+                                    {replacingItem ? `Apply to Slot #${pickingSlotIndex}` : `Add to Slot #${pickingSlotIndex}`}
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>

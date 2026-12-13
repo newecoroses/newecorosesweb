@@ -124,7 +124,7 @@ function ProductCardInner({ product, index = 0 }: { product: Product; index?: nu
             return { label: 'Trending', bg: 'bg-amber-600 text-white' };
         }
         if (lower.includes('feature')) {
-            return { label: 'Featured', bg: 'bg-purple-700 text-white' };
+            return null;
         }
         if (lower.includes('sale')) {
             return { label: 'Sale', bg: 'bg-rose-600 text-white' };

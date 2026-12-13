@@ -16,7 +16,6 @@ const AVAILABLE_TAGS = [
     'New Arrival',
     'Best Seller',
     'Trending',
-    'Featured',
     'Sale',
     'Limited Edition',
 ];
