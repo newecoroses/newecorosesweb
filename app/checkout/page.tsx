@@ -22,6 +22,7 @@ import { evaluatePincode, PincodeCheckResult } from '@/lib/kolkata-pincodes';
 import AnimatedDeliveryScooter from '@/components/ui/animated-delivery-scooter';
 import { trackInitiateCheckout, trackPurchase } from '@/lib/meta-pixel';
 import CheckoutHeader from '@/components/checkout/checkout-header';
+import PreorderCalendarButton from '@/components/ui/preorder-calendar-button';
 import { useWishlist } from '@/lib/wishlist-context';
 
 declare global {
@@ -644,7 +645,7 @@ function CheckoutContent() {
                     background: var(--st-bg);
                     -webkit-font-smoothing: antialiased;
                 }
-                .ner-checkout *, .ner-checkout *::before, .ner-checkout *::after { box-sizing: border-box; color: inherit; }
+                .ner-checkout *:not([data-slot="calendar"]):not([data-slot="calendar"] *), .ner-checkout *::before, .ner-checkout *::after { box-sizing: border-box; color: inherit; }
                 .ner-cx-grid {
                     display: grid;
                     grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
@@ -975,17 +976,13 @@ function CheckoutContent() {
                                         >
                                             Tomorrow
                                         </button>
-                                        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '7px 12px', borderRadius: 10, border: '1px solid rgba(0,0,0,0.15)', background: '#f7f7f7', fontSize: 12.5, fontWeight: 600, color: '#000000', cursor: 'pointer' }}>
-                                            <span>Pre-Order Date:</span>
-                                            <input
-                                                type="date"
-                                                value={selectedDateISO}
-                                                min={deliveryBounds.minDateISO}
-                                                max={deliveryBounds.maxDateISO}
-                                                onChange={(e) => handleSelectDeliveryDate(e.target.value)}
-                                                style={{ background: 'transparent', border: 'none', outline: 'none', fontSize: 12.5, fontWeight: 700, color: '#000000', cursor: 'pointer' }}
-                                            />
-                                        </label>
+                                        <PreorderCalendarButton
+                                            selectedDateISO={selectedDateISO}
+                                            minDateISO={deliveryBounds.minDateISO}
+                                            maxDateISO={deliveryBounds.maxDateISO}
+                                            onSelectDateISO={handleSelectDeliveryDate}
+                                            buttonLabel="Pre-Order Date"
+                                        />
                                     </div>
                                 </div>
 

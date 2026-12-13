@@ -26,6 +26,7 @@ import ProductCard, { getProductPriceInfo } from '@/components/product/product-c
 import WhatsAppFloat from '@/components/ui/whatsapp-float';
 import WhatsappIcon from '@/components/ui/whatsapp-icon';
 import DeliveryLocationModal from '@/components/ui/delivery-location-modal';
+import PreorderCalendarButton from '@/components/ui/preorder-calendar-button';
 import AnimatedDeliveryScooter, { FreeDeliveryPillButton } from '@/components/ui/animated-delivery-scooter';
 import { fetchProductBySlug, fetchProductsByCollection, fetchWhatsappSettings, DBProduct } from '@/lib/supabase';
 import { getProductBySlug, getProductsByCollection, PRODUCTS } from '@/lib/products';
@@ -700,17 +701,13 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
                                     >
                                         Tomorrow
                                     </button>
-                                    <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-gray-200 bg-white text-gray-700 cursor-pointer hover:border-gray-400">
-                                        <span>Pre-Order:</span>
-                                        <input
-                                            type="date"
-                                            value={selectedDateISO}
-                                            min={deliveryBounds.minDateISO}
-                                            max={deliveryBounds.maxDateISO}
-                                            onChange={(e) => handleSelectDeliveryDate(e.target.value)}
-                                            className="bg-transparent text-[11px] font-semibold text-[#1c1917] focus:outline-none cursor-pointer"
-                                        />
-                                    </label>
+                                    <PreorderCalendarButton
+                                        selectedDateISO={selectedDateISO}
+                                        minDateISO={deliveryBounds.minDateISO}
+                                        maxDateISO={deliveryBounds.maxDateISO}
+                                        onSelectDateISO={handleSelectDeliveryDate}
+                                        buttonLabel="Pre-Order"
+                                    />
                                 </div>
 
                                 <div className="grid grid-cols-3 gap-1.5">
