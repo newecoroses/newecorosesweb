@@ -2,9 +2,9 @@
 
 import * as React from 'react';
 import { createPortal } from 'react-dom';
-import { Calendar as CalendarIcon, Lock, X } from 'lucide-react';
+import { Calendar as CalendarIcon } from 'lucide-react';
 import { Calendar } from '@/components/ui/calendar';
-import { formatDeliveryDateDisplay, getDeliveryBounds, parseISODate, toISODate } from '@/lib/delivery-schedule';
+import { formatDeliveryDateDisplay, parseISODate, toISODate } from '@/lib/delivery-schedule';
 
 interface PreorderCalendarButtonProps {
     selectedDateISO: string;
@@ -14,6 +14,9 @@ interface PreorderCalendarButtonProps {
     buttonLabel?: string;
     className?: string;
 }
+
+const CALENDAR_WIDTH = 312;
+const CALENDAR_APPROX_HEIGHT = 330;
 
 export default function PreorderCalendarButton({
     selectedDateISO,
@@ -25,6 +28,9 @@ export default function PreorderCalendarButton({
 }: PreorderCalendarButtonProps) {
     const [open, setOpen] = React.useState(false);
     const [mounted, setMounted] = React.useState(false);
+    const [coords, setCoords] = React.useState<{ top: number; left: number }>({ top: 0, left: 0 });
+    const btnRef = React.useRef<HTMLButtonElement>(null);
+    const calWrapRef = React.useRef<HTMLDivElement>(null);
 
     React.useEffect(() => {
         setMounted(true);
@@ -34,17 +40,54 @@ export default function PreorderCalendarButton({
     const minDate = React.useMemo(() => parseISODate(minDateISO), [minDateISO]);
     const maxDate = React.useMemo(() => parseISODate(maxDateISO), [maxDateISO]);
     const display = React.useMemo(() => formatDeliveryDateDisplay(selectedDateISO), [selectedDateISO]);
-    const maxDisplay = React.useMemo(() => formatDeliveryDateDisplay(maxDateISO), [maxDateISO]);
-    const bounds = React.useMemo(() => getDeliveryBounds(), []);
+
+    const updatePosition = React.useCallback(() => {
+        if (!btnRef.current) return;
+        const rect = btnRef.current.getBoundingClientRect();
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const width = Math.min(CALENDAR_WIDTH, vw - 24);
+        const left = Math.min(Math.max(12, rect.left), vw - width - 12);
+
+        let top = rect.bottom + 8;
+        if (top + CALENDAR_APPROX_HEIGHT > vh - 12) {
+            const above = rect.top - CALENDAR_APPROX_HEIGHT - 8;
+            top = above >= 12 ? above : Math.max(12, vh - CALENDAR_APPROX_HEIGHT - 12);
+        }
+        setCoords({ top, left });
+    }, []);
 
     React.useEffect(() => {
         if (!open) return;
+        updatePosition();
+
+        const onDown = (e: MouseEvent) => {
+            const target = e.target as Node;
+            if (
+                calWrapRef.current &&
+                !calWrapRef.current.contains(target) &&
+                btnRef.current &&
+                !btnRef.current.contains(target)
+            ) {
+                setOpen(false);
+            }
+        };
         const onKey = (e: KeyboardEvent) => {
             if (e.key === 'Escape') setOpen(false);
         };
+        const onScrollOrResize = () => updatePosition();
+
+        document.addEventListener('mousedown', onDown);
         document.addEventListener('keydown', onKey);
-        return () => document.removeEventListener('keydown', onKey);
-    }, [open]);
+        window.addEventListener('resize', onScrollOrResize);
+        window.addEventListener('scroll', onScrollOrResize, true);
+        return () => {
+            document.removeEventListener('mousedown', onDown);
+            document.removeEventListener('keydown', onKey);
+            window.removeEventListener('resize', onScrollOrResize);
+            window.removeEventListener('scroll', onScrollOrResize, true);
+        };
+    }, [open, updatePosition]);
 
     const isDateDisabled = React.useCallback(
         (d: Date) => {
@@ -54,18 +97,12 @@ export default function PreorderCalendarButton({
         [minDateISO, maxDateISO]
     );
 
-    const handlePick = (iso: string) => {
-        if (iso >= minDateISO && iso <= maxDateISO) {
-            onSelectDateISO(iso);
-            setOpen(false);
-        }
-    };
-
     return (
         <>
             <button
+                ref={btnRef}
                 type="button"
-                onClick={() => setOpen(true)}
+                onClick={() => setOpen(v => !v)}
                 className={
                     className ||
                     `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
@@ -83,94 +120,33 @@ export default function PreorderCalendarButton({
             {mounted && open &&
                 createPortal(
                     <div
-                        className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/50 backdrop-blur-[3px] animate-in fade-in duration-150"
-                        onClick={() => setOpen(false)}
+                        ref={calWrapRef}
+                        style={{
+                            position: 'fixed',
+                            top: coords.top,
+                            left: coords.left,
+                            width: Math.min(CALENDAR_WIDTH, typeof window !== 'undefined' ? window.innerWidth - 24 : CALENDAR_WIDTH),
+                            zIndex: 140,
+                        }}
                     >
-                        <div
-                            className="w-full max-w-[356px] rounded-3xl bg-[#faf7f2] border border-[#e7e0d2] shadow-[0_24px_60px_rgba(0,0,0,0.28)] overflow-hidden"
-                            onClick={(e) => e.stopPropagation()}
-                        >
-                            {/* Luxury Modal Header */}
-                            <div className="px-4 py-3.5 bg-white border-b border-[#ece5d8] flex items-center justify-between gap-2">
-                                <div className="flex items-center gap-2.5">
-                                    <div className="w-8 h-8 rounded-xl bg-[#fefce8] border border-[#bfa81f]/35 flex items-center justify-center text-[#8a7510]">
-                                        <CalendarIcon size={15} />
-                                    </div>
-                                    <div>
-                                        <h3 className="text-[13.5px] font-bold text-[#1c1917] leading-tight">
-                                            Schedule Delivery Date
-                                        </h3>
-                                        <p className="text-[11px] text-[#78716c] font-medium leading-tight mt-0.5">
-                                            Pre-order up to 3 months ahead
-                                        </p>
-                                    </div>
-                                </div>
-                                <button
-                                    type="button"
-                                    aria-label="Close calendar"
-                                    onClick={() => setOpen(false)}
-                                    className="w-7 h-7 rounded-full flex items-center justify-center text-[#78716c] hover:text-[#1c1917] hover:bg-[#faf7f2] transition-colors cursor-pointer"
-                                >
-                                    <X size={15} />
-                                </button>
-                            </div>
-
-                            {/* Quick Today / Tomorrow Pills */}
-                            <div className="px-4 pt-3 pb-2 flex items-center gap-2">
-                                {!bounds.isPastCutoff && (
-                                    <button
-                                        type="button"
-                                        onClick={() => handlePick(bounds.todayISO)}
-                                        className={`flex-1 py-1.5 px-3 rounded-xl text-[11.5px] font-bold border transition-all cursor-pointer ${
-                                            selectedDateISO === bounds.todayISO
-                                                ? 'bg-[#1c1917] text-white border-[#1c1917]'
-                                                : 'bg-white text-[#1c1917] border-[#e7e2d8] hover:border-[#bfa81f]'
-                                        }`}
-                                    >
-                                        Today
-                                    </button>
-                                )}
-                                <button
-                                    type="button"
-                                    onClick={() => handlePick(bounds.tomorrowISO)}
-                                    className={`flex-1 py-1.5 px-3 rounded-xl text-[11.5px] font-bold border transition-all cursor-pointer ${
-                                        selectedDateISO === bounds.tomorrowISO
-                                            ? 'bg-[#1c1917] text-white border-[#1c1917]'
-                                            : 'bg-white text-[#1c1917] border-[#e7e2d8] hover:border-[#bfa81f]'
-                                    }`}
-                                >
-                                    Tomorrow
-                                </button>
-                            </div>
-
-                            {/* Calendar Body (never cropped) */}
-                            <div className="px-3 pb-3 flex justify-center">
-                                <Calendar
-                                    mode="single"
-                                    selected={selectedDate}
-                                    defaultMonth={selectedDate}
-                                    minDate={minDate}
-                                    maxDate={maxDate}
-                                    hidePastDates={true}
-                                    disabled={isDateDisabled}
-                                    onSelect={(date) => {
-                                        if (!date) return;
-                                        handlePick(toISODate(date));
-                                    }}
-                                />
-                            </div>
-
-                            {/* Footer Status */}
-                            <div className="px-4 py-2.5 bg-white border-t border-[#ece5d8] flex items-center justify-between gap-2 text-[11px]">
-                                <span className="font-semibold text-[#1c1917]">
-                                    Selected: <span className="text-[#8a7510] font-bold">{display.fullFormatted}</span>
-                                </span>
-                                <span className="inline-flex items-center gap-1 text-[#78716c] font-medium">
-                                    <Lock size={10} className="text-[#8a7510]" />
-                                    Until {maxDisplay.formattedDate}
-                                </span>
-                            </div>
-                        </div>
+                        <Calendar
+                            mode="single"
+                            selected={selectedDate}
+                            defaultMonth={selectedDate}
+                            minDate={minDate}
+                            maxDate={maxDate}
+                            hidePastDates={true}
+                            disabled={isDateDisabled}
+                            className="w-full max-w-none shadow-[0_18px_45px_rgba(0,0,0,0.16)] border-[#e2dacb]"
+                            onSelect={(date) => {
+                                if (!date) return;
+                                const iso = toISODate(date);
+                                if (iso >= minDateISO && iso <= maxDateISO) {
+                                    onSelectDateISO(iso);
+                                    setOpen(false);
+                                }
+                            }}
+                        />
                     </div>,
                     document.body
                 )}
