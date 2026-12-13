@@ -41,7 +41,18 @@ import {
     addonHasImage,
 } from '@/lib/addons';
 import { useLiveAddons } from '@/lib/use-live-addons';
-import { AVAILABLE_COUPONS, calculateDiscount, Coupon } from '@/lib/coupons';
+import { calculateAutoDiscount } from '@/lib/coupons';
+import {
+    DELIVERY_SLOTS,
+    DeliverySlotOption,
+    getDeliveryBounds,
+    isSlotAvailableForDate,
+    getFirstAvailableSlotForDate,
+    getSlotById,
+    formatDeliveryDateDisplay,
+    loadStoredDeliverySchedule,
+    saveStoredDeliverySchedule,
+} from '@/lib/delivery-schedule';
 import DeliveryLocationModal from '@/components/ui/delivery-location-modal';
 import AuthDrawer from '@/components/cart/auth-drawer';
 import AnimatedDeliveryScooter, { FreeDeliveryBadge, FreeDeliveryPillButton } from '@/components/ui/animated-delivery-scooter';
@@ -233,17 +244,17 @@ export default function CartPage() {
     const [messageSaved, setMessageSaved] = useState(false);
     const [messageTone, setMessageTone] = useState<MessageTone | ''>('');
 
-    const [isCouponOpen, setIsCouponOpen] = useState(false);
-    const [couponInput, setCouponInput] = useState('');
-    const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null);
-    const [discountAmount, setDiscountAmount] = useState(0);
-    const [couponError, setCouponError] = useState('');
-    const [couponSuccess, setCouponSuccess] = useState('');
-
     const [isTotalBillOpen, setIsTotalBillOpen] = useState(true);
     const [qtyDropdownOpenId, setQtyDropdownOpenId] = useState<string | null>(null);
     const [whatsappPhone, setWhatsappPhone] = useState(FALLBACK_WHATSAPP_PHONE);
     const [wpRedirectUrl, setWpRedirectUrl] = useState('');
+
+    // Delivery Date (Today / Tomorrow / Pre-order up to 3 months) & 3 Time Slots
+    const deliveryBounds = useMemo(() => getDeliveryBounds(), []);
+    const [selectedDateISO, setSelectedDateISO] = useState<string>(() => getDeliveryBounds().minDateISO);
+    const [selectedSlotId, setSelectedSlotId] = useState<DeliverySlotOption['id']>(() =>
+        getFirstAvailableSlotForDate(getDeliveryBounds().minDateISO)
+    );
 
     useEffect(() => {
         fetchWhatsappSettings()
@@ -282,8 +293,34 @@ export default function CartPage() {
             if (savedP) {
                 setPersonalisationData(JSON.parse(savedP));
             }
+
+            const savedSchedule = loadStoredDeliverySchedule();
+            setSelectedDateISO(savedSchedule.dateISO);
+            setSelectedSlotId(savedSchedule.slotId);
         } catch {}
     }, []);
+
+    const handleSelectDeliveryDate = (nextDateISO: string) => {
+        if (!nextDateISO) return;
+        const clamped =
+            nextDateISO < deliveryBounds.minDateISO
+                ? deliveryBounds.minDateISO
+                : nextDateISO > deliveryBounds.maxDateISO
+                ? deliveryBounds.maxDateISO
+                : nextDateISO;
+        const nextSlot = isSlotAvailableForDate(selectedSlotId, clamped)
+            ? selectedSlotId
+            : getFirstAvailableSlotForDate(clamped);
+        setSelectedDateISO(clamped);
+        setSelectedSlotId(nextSlot);
+        saveStoredDeliverySchedule({ dateISO: clamped, slotId: nextSlot });
+    };
+
+    const handleSelectDeliverySlot = (slotId: DeliverySlotOption['id']) => {
+        if (!isSlotAvailableForDate(slotId, selectedDateISO)) return;
+        setSelectedSlotId(slotId);
+        saveStoredDeliverySchedule({ dateISO: selectedDateISO, slotId });
+    };
 
     const handleSelectOccasion = (id: string) => {
         setSelectedOccasion(id);
@@ -297,39 +334,21 @@ export default function CartPage() {
     // IST = UTC + 5:30. Same-day delivery accepted until 8:00 PM (20:00 IST).
     // After 8:00 PM IST, delivery is automatically scheduled for the next day.
     const deliveryInfo = useMemo(() => {
-        const now = new Date();
-        const utcMs = now.getTime() + (now.getTimezoneOffset() * 60000);
-        const ist = new Date(utcMs + (3600000 * 5.5));
-        const hour = ist.getHours();
-        const isPastCutoff = hour >= 20; // 8:00 PM cutoff
-
-        const deliveryDate = new Date(ist);
-        if (isPastCutoff) {
-            deliveryDate.setDate(deliveryDate.getDate() + 1);
-        }
-
-        const day = deliveryDate.getDate();
-        const suffix = (d: number) => {
-            if (d > 3 && d < 21) return 'th';
-            switch (d % 10) {
-                case 1: return 'st';
-                case 2: return 'nd';
-                case 3: return 'rd';
-                default: return 'th';
-            }
-        };
-        const month = deliveryDate.toLocaleString('en-US', { month: 'short' });
-        const dayLabel = isPastCutoff ? 'Tomorrow' : 'Today';
-
+        const display = formatDeliveryDateDisplay(selectedDateISO);
+        const activeSlot = getSlotById(selectedSlotId);
         return {
-            isSameDay: !isPastCutoff,
-            isPastCutoff,
+            isSameDay: !deliveryBounds.isPastCutoff && display.isToday,
+            isPastCutoff: deliveryBounds.isPastCutoff,
+            isPreOrder: display.isPreOrder,
             cutoffHour: 20,
-            dateFormatted: `${day}${suffix(day)} ${month}`,
-            bannerText: `Delivery ${dayLabel}, ${day}${suffix(day)} ${month}`,
-            windowText: '9:00 AM – 9:00 PM (Anytime)',
+            dateFormatted: display.formattedDate,
+            fullFormatted: display.fullFormatted,
+            bannerText: display.isPreOrder
+                ? `Pre-Order: ${display.fullFormatted}`
+                : `Delivery ${display.fullFormatted}`,
+            windowText: activeSlot.label,
         };
-    }, []);
+    }, [selectedDateISO, selectedSlotId, deliveryBounds.isPastCutoff]);
 
     // Calculate subtotal & estimated MRP savings
     const hasUnpricedItems = useMemo(() => {
@@ -346,58 +365,13 @@ export default function CartPage() {
 
     const estimatedMRP = subtotal + estimatedSavings;
 
-    // Recalculate coupon on subtotal change
-    useEffect(() => {
-        if (!appliedCoupon) return;
-        const result = calculateDiscount(appliedCoupon, subtotal);
-        if (result.valid) {
-            setDiscountAmount(result.discountAmount);
-            setCouponSuccess(result.message);
-            setCouponError('');
-        } else {
-            setAppliedCoupon(null);
-            setDiscountAmount(0);
-            setCouponError(result.message);
-            setCouponSuccess('');
-        }
-    }, [subtotal, appliedCoupon]);
+    // Automatic 10% discount up to ₹120 only (all promo codes removed)
+    const discountAmount = useMemo(() => {
+        if (hasUnpricedItems || subtotal <= 0) return 0;
+        return calculateAutoDiscount(subtotal);
+    }, [subtotal, hasUnpricedItems]);
 
     const totalBill = Math.max(0, subtotal - discountAmount);
-
-    // Coupon handlers
-    const handleApplyCoupon = (codeToApply?: string) => {
-        setCouponError('');
-        setCouponSuccess('');
-        const code = (codeToApply || couponInput).trim().toUpperCase();
-        if (!code) {
-            setCouponError('Please enter a coupon code');
-            return;
-        }
-
-        const found = AVAILABLE_COUPONS.find(c => c.code.toUpperCase() === code);
-        if (!found) {
-            setCouponError('Invalid coupon code');
-            return;
-        }
-
-        const result = calculateDiscount(found, subtotal);
-        if (!result.valid) {
-            setCouponError(result.message);
-            return;
-        }
-
-        setAppliedCoupon(found);
-        setDiscountAmount(result.discountAmount);
-        setCouponSuccess(result.message);
-        setCouponInput('');
-    };
-
-    const handleRemoveCoupon = () => {
-        setAppliedCoupon(null);
-        setDiscountAmount(0);
-        setCouponSuccess('');
-        setCouponError('');
-    };
 
     // Save message card to localStorage
     const handleSaveMessageCard = () => {
@@ -514,6 +488,7 @@ export default function CartPage() {
             u?.phone ? `Phone: ${u.phone}` : '',
             u?.email ? `Email: ${u.email}` : '',
             selectedOccasion ? `Occasion: ${selectedOccasion}` : '',
+            `Preferred Delivery: ${deliveryInfo.fullFormatted} (${deliveryInfo.windowText})`,
         ].filter(Boolean);
 
         const message = [
@@ -990,15 +965,22 @@ export default function CartPage() {
                                                     {deliveryInfo.bannerText}
                                                 </span>
                                                 <span className="text-[11.5px] text-[#78716c] font-medium">
-                                                    (9:00 AM – 9:00 PM)
+                                                    ({deliveryInfo.windowText})
                                                 </span>
                                             </div>
                                         </div>
                                     </div>
 
-                                    {/* Perfectly Aligned Attractive Same-Day / Next-Day Delivery Pill (Clean, no scooty in cart) */}
+                                    {/* Perfectly Aligned Attractive Same-Day / Next-Day / Pre-Order Pill */}
                                     <div className="flex-shrink-0 flex items-center">
-                                        {deliveryInfo.isSameDay ? (
+                                        {deliveryInfo.isPreOrder ? (
+                                            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#fefce8] border border-[#bfa81f]/40 text-[#854d0e] shadow-2xs">
+                                                <span className="w-2 h-2 rounded-full bg-[#bfa81f] flex-shrink-0" />
+                                                <span className="text-[11.5px] sm:text-xs font-bold tracking-wide whitespace-nowrap">
+                                                    Pre-Order Scheduled
+                                                </span>
+                                            </div>
+                                        ) : deliveryInfo.isSameDay ? (
                                             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-[#16a34a]/[0.08] border border-[#16a34a]/30 text-[#16a34a] shadow-2xs">
                                                 <div className="flex items-center gap-1.5">
                                                     <span className="w-2 h-2 rounded-full bg-[#16a34a] animate-pulse flex-shrink-0" />
@@ -1025,6 +1007,88 @@ export default function CartPage() {
                                                 </span>
                                             </div>
                                         )}
+                                    </div>
+                                </div>
+
+                                {/* Delivery Date (Up to 3 Months Pre-Order) & 3 Delivery Slots */}
+                                <div className="px-4 sm:px-5 py-3 bg-[#fcfbf8] border-b border-[#ece7dc] space-y-2.5">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <span className="text-[11.5px] font-bold text-[#1c1917] uppercase tracking-wider">
+                                            Choose Date &amp; Pre-Order (Up to 3 Months)
+                                        </span>
+                                        <div className="flex flex-wrap items-center gap-1.5">
+                                            {!deliveryBounds.isPastCutoff && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleSelectDeliveryDate(deliveryBounds.todayISO)}
+                                                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
+                                                        selectedDateISO === deliveryBounds.todayISO
+                                                            ? 'bg-[#111] text-white border-[#111]'
+                                                            : 'bg-white text-[#1c1917] border-black/[0.12] hover:border-black/30'
+                                                    }`}
+                                                >
+                                                    Today
+                                                </button>
+                                            )}
+                                            <button
+                                                type="button"
+                                                onClick={() => handleSelectDeliveryDate(deliveryBounds.tomorrowISO)}
+                                                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
+                                                    selectedDateISO === deliveryBounds.tomorrowISO
+                                                        ? 'bg-[#111] text-white border-[#111]'
+                                                        : 'bg-white text-[#1c1917] border-black/[0.12] hover:border-black/30'
+                                                }`}
+                                            >
+                                                Tomorrow
+                                            </button>
+                                            <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold border border-black/[0.15] bg-white text-[#1c1917] cursor-pointer hover:border-[#bfa81f]">
+                                                <Calendar size={12} className="text-[#8a7510]" />
+                                                <span>Pre-Order Date:</span>
+                                                <input
+                                                    type="date"
+                                                    value={selectedDateISO}
+                                                    min={deliveryBounds.minDateISO}
+                                                    max={deliveryBounds.maxDateISO}
+                                                    onChange={(e) => handleSelectDeliveryDate(e.target.value)}
+                                                    className="bg-transparent text-[11px] font-bold text-[#1c1917] focus:outline-none cursor-pointer"
+                                                />
+                                            </label>
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <span className="text-[11px] font-semibold text-[#666] block mb-1.5">
+                                            Select Delivery Time Slot
+                                        </span>
+                                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                            {DELIVERY_SLOTS.map(slot => {
+                                                const available = isSlotAvailableForDate(slot.id, selectedDateISO);
+                                                const active = selectedSlotId === slot.id;
+                                                return (
+                                                    <button
+                                                        key={slot.id}
+                                                        type="button"
+                                                        disabled={!available}
+                                                        onClick={() => handleSelectDeliverySlot(slot.id)}
+                                                        className={`p-2.5 rounded-xl border text-left transition-all ${
+                                                            !available
+                                                                ? 'bg-gray-50 border-gray-200 text-gray-400 cursor-not-allowed opacity-60'
+                                                                : active
+                                                                ? 'bg-[#fefce8] border-[#bfa81f] text-[#111] shadow-2xs cursor-pointer ring-1 ring-[#bfa81f]/30'
+                                                                : 'bg-white border-black/[0.12] text-[#1c1917] hover:border-[#bfa81f]/60 cursor-pointer'
+                                                        }`}
+                                                    >
+                                                        <div className="flex items-center justify-between gap-1">
+                                                            <span className="text-[11.5px] font-bold">{slot.label}</span>
+                                                            {active && <Check size={12} className="text-[#8a7510] stroke-[2.8]" />}
+                                                        </div>
+                                                        <span className="text-[10px] text-[#666] block mt-0.5">
+                                                            {available ? slot.subtitle : 'Slot closed for today'}
+                                                        </span>
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
                                     </div>
                                 </div>
 
@@ -1490,109 +1554,27 @@ export default function CartPage() {
                                 )}
                             </div>
 
-                            {/* 2. Apply Coupon (Reference Image 1) */}
-                            <div className="bg-white border border-black/[0.08] rounded-[16px] overflow-hidden shadow-2xs">
-                                <button
-                                    type="button"
-                                    onClick={() => setIsCouponOpen(!isCouponOpen)}
-                                    className="w-full p-4 flex items-center justify-between text-left hover:bg-gray-50/70 transition-colors cursor-pointer"
-                                >
+                            {/* 2. Automatic Storewide 10% Discount Banner (Up to ₹120) */}
+                            {discountAmount > 0 && (
+                                <div className="bg-emerald-50/80 border border-emerald-200 rounded-[16px] p-3.5 flex items-center justify-between gap-3 shadow-2xs">
                                     <div className="flex items-center gap-3">
-                                        <div className="w-8 h-8 rounded-full bg-gray-100 text-black border border-black/[0.08] flex items-center justify-center flex-shrink-0">
-                                            <Tag size={16} className="stroke-[2.3] text-black" />
+                                        <div className="w-8 h-8 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200 flex items-center justify-center flex-shrink-0">
+                                            <Tag size={15} className="stroke-[2.3]" />
                                         </div>
                                         <div>
-                                            <div className="text-[13.5px] font-semibold text-[#111] tracking-tight">
-                                                Apply Coupon
+                                            <div className="text-[13px] font-bold text-emerald-900 tracking-tight">
+                                                10% Instant Discount Applied
                                             </div>
-                                            {appliedCoupon && (
-                                                <p className="text-[11.5px] text-[#16a34a] font-bold leading-tight">
-                                                    {appliedCoupon.code} applied (-₹{discountAmount})
-                                                </p>
-                                            )}
+                                            <p className="text-[11px] text-emerald-700 font-medium leading-tight">
+                                                Automatic 10% off (up to ₹120) — saving ₹{discountAmount.toLocaleString('en-IN')}
+                                            </p>
                                         </div>
                                     </div>
-                                    <ChevronRight
-                                        size={17}
-                                        className={`text-gray-400 transition-transform duration-200 ${
-                                            isCouponOpen ? 'rotate-90' : ''
-                                        }`}
-                                    />
-                                </button>
-
-                                {isCouponOpen && (
-                                    <div className="px-4 pb-4 pt-1 border-t border-black/[0.06] space-y-3 bg-[#faf9f6]/40">
-                                        {appliedCoupon ? (
-                                            <div className="flex items-center justify-between p-2.5 rounded-[10px] bg-emerald-50 border border-emerald-200">
-                                                <div className="flex items-center gap-2">
-                                                    <span className="flex-shrink-0 w-4 h-4 flex items-center justify-center">
-                                                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-4 h-4">
-                                                            <circle cx="12" cy="12" r="10" fill="#16a34a" fillOpacity="0.15" stroke="#16a34a" strokeWidth="1.5" />
-                                                            <path d="M12 7 L13 10.5 L16.5 11.5 L13.8 13.8 L14.5 17.5 L12 15.5 L9.5 17.5 L10.2 13.8 L7.5 11.5 L11 10.5 Z" fill="#15803d" />
-                                                        </svg>
-                                                    </span>
-                                                    <div>
-                                                        <span className="text-xs font-semibold text-emerald-800 tracking-wide">
-                                                            {appliedCoupon.code}
-                                                        </span>
-                                                        <p className="text-[11px] text-emerald-700 font-medium">
-                                                            ₹{discountAmount} saved on this order
-                                                        </p>
-                                                    </div>
-                                                </div>
-                                                <button
-                                                    type="button"
-                                                    onClick={handleRemoveCoupon}
-                                                    className="text-xs font-bold text-rose-600 hover:underline cursor-pointer"
-                                                >
-                                                    Remove
-                                                </button>
-                                            </div>
-                                        ) : (
-                                            <>
-                                                <div className="flex gap-2">
-                                                    <input
-                                                        type="text"
-                                                        value={couponInput}
-                                                        onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
-                                                        placeholder="Enter promo code"
-                                                        className="flex-1 text-xs font-bold uppercase tracking-wider p-2.5 rounded-[8px] border border-black/[0.15] bg-white focus:outline-none focus:border-[#bfa81f]"
-                                                    />
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => handleApplyCoupon()}
-                                                        className="px-4 py-2.5 rounded-[8px] bg-[#bfa81f] hover:bg-[#a89216] text-white text-xs font-bold uppercase tracking-wider transition-all cursor-pointer shadow-2xs"
-                                                    >
-                                                        Apply
-                                                    </button>
-                                                </div>
-
-                                                {/* Quick Coupon Pill */}
-                                                <div className="flex items-center justify-between p-2.5 rounded-[8px] bg-white border border-dashed border-[#bfa81f]/40">
-                                                    <div>
-                                                        <span className="text-xs font-semibold text-[#111]">WELCOME10</span>
-                                                        <p className="text-[10.5px] text-[#666]">10% off your luxury order</p>
-                                                    </div>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => handleApplyCoupon('WELCOME10')}
-                                                        className="text-xs font-bold text-[#bfa81f] hover:underline cursor-pointer"
-                                                    >
-                                                        APPLY
-                                                    </button>
-                                                </div>
-                                            </>
-                                        )}
-
-                                        {couponError && (
-                                            <p className="text-xs font-semibold text-rose-600">{couponError}</p>
-                                        )}
-                                        {couponSuccess && (
-                                            <p className="text-xs font-semibold text-emerald-700">{couponSuccess}</p>
-                                        )}
-                                    </div>
-                                )}
-                            </div>
+                                    <span className="text-xs font-extrabold text-emerald-800 bg-white px-2.5 py-1 rounded-lg border border-emerald-200">
+                                        -₹{discountAmount.toLocaleString('en-IN')}
+                                    </span>
+                                </div>
+                            )}
 
                             {/* 3. Total Bill Card (Reference Image 1) */}
                             <div className="bg-white border border-black/[0.08] rounded-[18px] p-5 shadow-2xs space-y-4">
@@ -1645,7 +1627,7 @@ export default function CartPage() {
                                         </div>
                                         {discountAmount > 0 && (
                                             <div className="flex justify-between text-emerald-700 font-bold">
-                                                <span>Coupon Discount</span>
+                                                <span>10% Instant Discount (Max ₹120)</span>
                                                 <span>-₹{discountAmount.toLocaleString('en-IN')}</span>
                                             </div>
                                         )}

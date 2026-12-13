@@ -537,7 +537,7 @@ export function buildOrderConfirmationHtml(data: OrderEmailData, siteUrl = 'http
                     </td>
                     <td>
                       <p style="margin:0;font-size:13px;font-weight:700;color:#111111;">It arrives fresh</p>
-                      <p style="margin:2px 0 0;font-size:12px;color:#6b7280;">Standard delivery arrives in Kolkata between 9 AM and 9 PM.</p>
+                      <p style="margin:2px 0 0;font-size:12px;color:#6b7280;">Fresh delivery arrives in Kolkata in your chosen slot (9 AM &ndash; 3 PM, 3 PM &ndash; 9 PM, or 9 AM &ndash; 9 PM).</p>
                     </td>
                   </tr>
                 </table>

@@ -7,63 +7,26 @@ export interface Coupon {
     minOrder?: number;
 }
 
-export const AVAILABLE_COUPONS: Coupon[] = [
-    {
-        code: 'WELCOME10',
-        description: '10% off on your flower order',
-        type: 'percent',
-        value: 10,
-        maxDiscount: 300,
-        minOrder: 499,
-    },
-    {
-        code: 'ROSELOVE',
-        description: '15% off on bouquets & luxury hampers above ₹1,499',
-        type: 'percent',
-        value: 15,
-        maxDiscount: 500,
-        minOrder: 1499,
-    },
-    {
-        code: 'ECOFLOWER',
-        description: 'Flat ₹100 off on fresh flowers & arrangements',
-        type: 'fixed',
-        value: 100,
-        minOrder: 999,
-    },
-    {
-        code: 'FESTIVE20',
-        description: '20% off on celebratory bouquets & gifts above ₹2,499',
-        type: 'percent',
-        value: 20,
-        maxDiscount: 800,
-        minOrder: 2499,
-    },
-];
+// All promo / discount codes have been removed per store policy.
+export const AVAILABLE_COUPONS: Coupon[] = [];
 
-export function calculateDiscount(coupon: Coupon, subtotal: number): { valid: boolean; discountAmount: number; message: string } {
-    if (coupon.minOrder && subtotal < coupon.minOrder) {
-        const needed = coupon.minOrder - subtotal;
-        return {
-            valid: false,
-            discountAmount: 0,
-            message: `Add ₹${needed.toLocaleString('en-IN')} more to unlock this code`,
-        };
-    }
+// Storewide automatic discount: 10% off up to ₹120 max
+export const AUTO_DISCOUNT_PERCENT = 10;
+export const AUTO_DISCOUNT_MAX = 120;
 
-    let discountAmount = 0;
-    if (coupon.type === 'percent') {
-        discountAmount = Math.round(subtotal * (coupon.value / 100));
-        if (coupon.maxDiscount) discountAmount = Math.min(discountAmount, coupon.maxDiscount);
-    } else {
-        discountAmount = Math.min(coupon.value, subtotal);
-    }
+export function calculateAutoDiscount(subtotal: number): number {
+    if (!subtotal || subtotal <= 0) return 0;
+    return Math.min(Math.round(subtotal * (AUTO_DISCOUNT_PERCENT / 100)), AUTO_DISCOUNT_MAX);
+}
 
+export function calculateDiscount(
+    _coupon: Coupon,
+    subtotal: number
+): { valid: boolean; discountAmount: number; message: string } {
+    const discountAmount = calculateAutoDiscount(subtotal);
     return {
-        valid: true,
+        valid: false,
         discountAmount,
-        message: coupon.type === 'percent'
-            ? `${coupon.value}% OFF applied! You save ₹${discountAmount.toLocaleString('en-IN')}`
-            : `₹${discountAmount.toLocaleString('en-IN')} OFF applied!`,
+        message: 'Discount codes are disabled. A flat 10% discount (up to ₹120) is automatically applied.',
     };
 }

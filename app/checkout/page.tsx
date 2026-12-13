@@ -5,7 +5,18 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCart } from '@/lib/cart-context';
-import { AVAILABLE_COUPONS, calculateDiscount, Coupon } from '@/lib/coupons';
+import { calculateAutoDiscount } from '@/lib/coupons';
+import {
+    DELIVERY_SLOTS,
+    DeliverySlotOption,
+    getDeliveryBounds,
+    isSlotAvailableForDate,
+    getFirstAvailableSlotForDate,
+    getSlotById,
+    formatDeliveryDateDisplay,
+    loadStoredDeliverySchedule,
+    saveStoredDeliverySchedule,
+} from '@/lib/delivery-schedule';
 import OtpModal from '@/components/checkout/otp-modal';
 import { evaluatePincode, PincodeCheckResult } from '@/lib/kolkata-pincodes';
 import AnimatedDeliveryScooter from '@/components/ui/animated-delivery-scooter';
@@ -127,13 +138,12 @@ function CheckoutContent() {
         }
     };
 
-    /* Coupon */
-    const [couponInput, setCouponInput] = useState('');
-    const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null);
-    const [discountAmount, setDiscountAmount] = useState(0);
-    const [couponError, setCouponError] = useState('');
-    const [couponSuccess, setCouponSuccess] = useState('');
-    const [showCouponPanel, setShowCouponPanel] = useState(false);
+    /* Delivery Date (Pre-order up to 3 months) & 3 Delivery Time Slots */
+    const deliveryBounds = useMemo(() => getDeliveryBounds(), []);
+    const [selectedDateISO, setSelectedDateISO] = useState<string>(() => getDeliveryBounds().minDateISO);
+    const [selectedSlotId, setSelectedSlotId] = useState<DeliverySlotOption['id']>(() =>
+        getFirstAvailableSlotForDate(getDeliveryBounds().minDateISO)
+    );
 
     /* OTP */
     const [showOtpModal, setShowOtpModal] = useState(false);
@@ -159,40 +169,43 @@ function CheckoutContent() {
 
     const [cartOccasion, setCartOccasion] = useState<string>('');
 
-    // Delivery calculation with 8:00 PM IST cutoff
+    // Delivery calculation with 3 time slots & up to 3-month pre-order
     const deliveryInfo = useMemo(() => {
-        const now = new Date();
-        const utcMs = now.getTime() + (now.getTimezoneOffset() * 60000);
-        const ist = new Date(utcMs + (3600000 * 5.5));
-        const hour = ist.getHours();
-        const isPastCutoff = hour >= 20; // 8:00 PM cutoff
-
-        const deliveryDate = new Date(ist);
-        if (isPastCutoff) {
-            deliveryDate.setDate(deliveryDate.getDate() + 1);
-        }
-
-        const day = deliveryDate.getDate();
-        const suffix = (d: number) => {
-            if (d > 3 && d < 21) return 'th';
-            switch (d % 10) {
-                case 1: return 'st';
-                case 2: return 'nd';
-                case 3: return 'rd';
-                default: return 'th';
-            }
-        };
-        const month = deliveryDate.toLocaleString('en-US', { month: 'short' });
-        const dayLabel = isPastCutoff ? 'Tomorrow' : 'Today';
-
+        const display = formatDeliveryDateDisplay(selectedDateISO);
+        const slot = getSlotById(selectedSlotId);
         return {
-            isSameDay: !isPastCutoff,
-            isPastCutoff,
-            formattedDate: `${day}${suffix(day)} ${month}`,
-            fullFormatted: `${dayLabel}, ${day}${suffix(day)} ${month}`,
-            deliverySlotText: 'Standard Delivery (9:00 AM – 9:00 PM)',
+            isSameDay: !deliveryBounds.isPastCutoff && display.isToday,
+            isPastCutoff: deliveryBounds.isPastCutoff,
+            isPreOrder: display.isPreOrder,
+            formattedDate: display.formattedDate,
+            fullFormatted: display.fullFormatted,
+            deliverySlotText: slot.label,
         };
-    }, []);
+    }, [selectedDateISO, selectedSlotId, deliveryBounds.isPastCutoff]);
+
+    const handleSelectDeliveryDate = (nextDateISO: string) => {
+        if (!nextDateISO) return;
+        const clamped =
+            nextDateISO < deliveryBounds.minDateISO
+                ? deliveryBounds.minDateISO
+                : nextDateISO > deliveryBounds.maxDateISO
+                ? deliveryBounds.maxDateISO
+                : nextDateISO;
+        const nextSlot = isSlotAvailableForDate(selectedSlotId, clamped)
+            ? selectedSlotId
+            : getFirstAvailableSlotForDate(clamped);
+        setSelectedDateISO(clamped);
+        setSelectedSlotId(nextSlot);
+        saveStoredDeliverySchedule({ dateISO: clamped, slotId: nextSlot });
+        setFormData(prev => ({ ...prev, deliveryTime: getSlotById(nextSlot).label }));
+    };
+
+    const handleSelectDeliverySlot = (slotId: DeliverySlotOption['id']) => {
+        if (!isSlotAvailableForDate(slotId, selectedDateISO)) return;
+        setSelectedSlotId(slotId);
+        saveStoredDeliverySchedule({ dateISO: selectedDateISO, slotId });
+        setFormData(prev => ({ ...prev, deliveryTime: getSlotById(slotId).label }));
+    };
 
     useEffect(() => {
         setMounted(true);
@@ -231,10 +244,16 @@ function CheckoutContent() {
             if (storedOccasion) {
                 setCartOccasion(storedOccasion);
             }
+
+            const savedSchedule = loadStoredDeliverySchedule();
+            setSelectedDateISO(savedSchedule.dateISO);
+            setSelectedSlotId(savedSchedule.slotId);
+            setFormData(prev => ({ ...prev, deliveryTime: getSlotById(savedSchedule.slotId).label }));
         } catch {}
     }, []);
 
     const subtotal = items.reduce((sum, item) => sum + (Number(item.price) || 0) * item.quantity, 0);
+    const discountAmount = useMemo(() => calculateAutoDiscount(subtotal), [subtotal]);
     const total = Math.max(0, subtotal - discountAmount);
     const formatPrice = (v: number) => `₹${Math.round(v).toLocaleString('en-IN')}`;
 
@@ -254,26 +273,6 @@ function CheckoutContent() {
             });
         }
     }, [mounted, items, total]);
-
-    useEffect(() => {
-        if (!appliedCoupon) return;
-        const result = calculateDiscount(appliedCoupon, subtotal);
-        if (result.valid) { setDiscountAmount(result.discountAmount); setCouponSuccess(result.message); }
-        else { setAppliedCoupon(null); setDiscountAmount(0); setCouponError(result.message); setCouponSuccess(''); }
-    }, [subtotal, appliedCoupon]);
-
-    const handleApplyCoupon = (codeOverride?: string) => {
-        const code = (codeOverride || couponInput).trim().toUpperCase();
-        if (!code) return;
-        setCouponError(''); setCouponSuccess('');
-        const found = AVAILABLE_COUPONS.find(c => c.code === code);
-        if (!found) { setCouponError('Invalid coupon code.'); return; }
-        const result = calculateDiscount(found, subtotal);
-        if (result.valid) { setAppliedCoupon(found); setDiscountAmount(result.discountAmount); setCouponSuccess(result.message); setCouponInput(''); setShowCouponPanel(false); }
-        else { setCouponError(result.message); setAppliedCoupon(null); setDiscountAmount(0); }
-    };
-
-    const handleRemoveCoupon = () => { setAppliedCoupon(null); setDiscountAmount(0); setCouponSuccess(''); setCouponError(''); setCouponInput(''); };
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
         const target = e.target as HTMLInputElement;
@@ -382,7 +381,7 @@ function CheckoutContent() {
             const razorpayKey = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || 'rzp_live_U0rMz0vXr8YcOo';
             const specialNotesList = [
                 cartOccasion ? `Occasion: ${cartOccasion}` : '',
-                `Delivery Window: 9:00 AM – 9:00 PM (${deliveryInfo.fullFormatted})`,
+                `Delivery Window: ${deliveryInfo.deliverySlotText} (${deliveryInfo.fullFormatted})${deliveryInfo.isPreOrder ? ' [Pre-Order]' : ''}`,
                 `Primary Mobile: +91 ${formData.phone}`,
                 `Alternate Mobile (Mandatory): +91 ${formData.alternatePhone}`,
                 formData.orderingForOther ? `Recipient: ${formData.recipientName} (+91 ${formData.recipientPhone})` : '',
@@ -398,7 +397,6 @@ function CheckoutContent() {
                     specialNote: specialNotesList.join(' | '),
                     paymentMethod: 'online',
                     status: 'payment_pending',
-                    discountCode: appliedCoupon?.code,
                 }),
             });
             const orderData = await orderResponse.json();
@@ -915,11 +913,15 @@ function CheckoutContent() {
                                 </div>
                             </div>
 
-                            {/* ── Delivery Schedule (Fixed 9 AM - 9 PM with 8 PM Cutoff) ── */}
+                            {/* ── Delivery Schedule (3 Time Slots + Pre-Order up to 3 Months) ── */}
                             <div className="ner-cx-card">
                                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', marginBottom: 6 }}>
                                     <p className="ner-cx-section-title" style={{ margin: 0 }}>Delivery Schedule</p>
-                                    {deliveryInfo.isSameDay ? (
+                                    {deliveryInfo.isPreOrder ? (
+                                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11, fontWeight: 700, color: '#854d0e', background: '#fefce8', padding: '3px 9px', borderRadius: 20, border: '1px solid rgba(191,168,31,0.4)' }}>
+                                            Pre-Order (Up to 3 Months)
+                                        </span>
+                                    ) : deliveryInfo.isSameDay ? (
                                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11, fontWeight: 700, color: '#000000', background: 'rgba(0,0,0,0.06)', padding: '3px 9px', borderRadius: 20, border: '1px solid rgba(0,0,0,0.15)' }}>
                                             <AnimatedDeliveryScooter className="w-4 h-3.2 text-black" color="#000000" boxColor="#000000" speedColor="#000000" />
                                             Same-Day Delivery
@@ -931,20 +933,103 @@ function CheckoutContent() {
                                         </span>
                                     )}
                                 </div>
-                                <h2 className="ner-cx-section-h">9:00 AM – 9:00 PM (Fixed Window)</h2>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 16px', borderRadius: 12, border: '1.5px solid rgba(0,0,0,0.15)', background: '#fcfcfc' }}>
-                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#000000" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                                    <div style={{ flex: 1 }}>
-                                        <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: '#000000' }}>
-                                            Delivery on {deliveryInfo.fullFormatted}
-                                        </p>
-                                        <p style={{ margin: '2px 0 0', fontSize: 12.5, color: '#000000' }}>
-                                            {deliveryInfo.isSameDay
-                                                ? 'Order accepted before 8:00 PM cutoff · Fresh delivery anytime between 9:00 AM and 9:00 PM'
-                                                : 'Order placed after 8:00 PM cutoff · Delivered fresh tomorrow between 9:00 AM and 9:00 PM'}
-                                        </p>
+                                <h2 className="ner-cx-section-h">Choose Date &amp; Time Slot</h2>
+
+                                {/* Date & Pre-order Picker */}
+                                <div style={{ marginBottom: 14 }}>
+                                    <p style={{ margin: '0 0 8px', fontSize: 12.5, fontWeight: 600, color: '#000000' }}>
+                                        Delivery Date (Pre-order available up to 3 months ahead)
+                                    </p>
+                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+                                        {!deliveryBounds.isPastCutoff && (
+                                            <button
+                                                type="button"
+                                                onClick={() => handleSelectDeliveryDate(deliveryBounds.todayISO)}
+                                                style={{
+                                                    padding: '8px 14px',
+                                                    borderRadius: 10,
+                                                    fontSize: 12.5,
+                                                    fontWeight: 700,
+                                                    cursor: 'pointer',
+                                                    border: selectedDateISO === deliveryBounds.todayISO ? '1.5px solid #000000' : '1px solid rgba(0,0,0,0.15)',
+                                                    background: selectedDateISO === deliveryBounds.todayISO ? '#000000' : '#ffffff',
+                                                    color: selectedDateISO === deliveryBounds.todayISO ? '#ffffff' : '#000000',
+                                                }}
+                                            >
+                                                Today
+                                            </button>
+                                        )}
+                                        <button
+                                            type="button"
+                                            onClick={() => handleSelectDeliveryDate(deliveryBounds.tomorrowISO)}
+                                            style={{
+                                                padding: '8px 14px',
+                                                borderRadius: 10,
+                                                fontSize: 12.5,
+                                                fontWeight: 700,
+                                                cursor: 'pointer',
+                                                border: selectedDateISO === deliveryBounds.tomorrowISO ? '1.5px solid #000000' : '1px solid rgba(0,0,0,0.15)',
+                                                background: selectedDateISO === deliveryBounds.tomorrowISO ? '#000000' : '#ffffff',
+                                                color: selectedDateISO === deliveryBounds.tomorrowISO ? '#ffffff' : '#000000',
+                                            }}
+                                        >
+                                            Tomorrow
+                                        </button>
+                                        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '7px 12px', borderRadius: 10, border: '1px solid rgba(0,0,0,0.15)', background: '#f7f7f7', fontSize: 12.5, fontWeight: 600, color: '#000000', cursor: 'pointer' }}>
+                                            <span>Pre-Order Date:</span>
+                                            <input
+                                                type="date"
+                                                value={selectedDateISO}
+                                                min={deliveryBounds.minDateISO}
+                                                max={deliveryBounds.maxDateISO}
+                                                onChange={(e) => handleSelectDeliveryDate(e.target.value)}
+                                                style={{ background: 'transparent', border: 'none', outline: 'none', fontSize: 12.5, fontWeight: 700, color: '#000000', cursor: 'pointer' }}
+                                            />
+                                        </label>
                                     </div>
-                                    <span style={{ fontSize: 12, fontWeight: 800, color: '#000000', background: 'rgba(0,0,0,0.06)', padding: '4px 10px', borderRadius: 20, border: '1px solid rgba(0,0,0,0.15)', whiteSpace: 'nowrap', letterSpacing: '0.06em', textTransform: 'uppercase' }}>Free</span>
+                                </div>
+
+                                {/* 3 Selectable Time Slots */}
+                                <p style={{ margin: '0 0 8px', fontSize: 12.5, fontWeight: 600, color: '#000000' }}>
+                                    Select Delivery Slot for {deliveryInfo.fullFormatted}
+                                </p>
+                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 10 }}>
+                                    {DELIVERY_SLOTS.map(slot => {
+                                        const available = isSlotAvailableForDate(slot.id, selectedDateISO);
+                                        const active = selectedSlotId === slot.id;
+                                        return (
+                                            <label
+                                                key={slot.id}
+                                                onClick={() => available && handleSelectDeliverySlot(slot.id)}
+                                                style={{
+                                                    display: 'flex',
+                                                    alignItems: 'flex-start',
+                                                    gap: 10,
+                                                    padding: '12px 14px',
+                                                    borderRadius: 12,
+                                                    border: active ? '1.5px solid #bfa81f' : '1px solid rgba(0,0,0,0.14)',
+                                                    background: !available ? '#f5f5f5' : active ? '#fefce8' : '#fcfcfc',
+                                                    opacity: available ? 1 : 0.55,
+                                                    cursor: available ? 'pointer' : 'not-allowed',
+                                                }}
+                                            >
+                                                <input
+                                                    type="radio"
+                                                    name="deliverySlot"
+                                                    checked={active}
+                                                    disabled={!available}
+                                                    onChange={() => available && handleSelectDeliverySlot(slot.id)}
+                                                    style={{ accentColor: '#bfa81f', marginTop: 3 }}
+                                                />
+                                                <div>
+                                                    <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#000000' }}>{slot.label}</p>
+                                                    <p style={{ margin: '2px 0 0', fontSize: 11.5, color: '#444444' }}>
+                                                        {available ? slot.subtitle : 'Slot closed for today'}
+                                                    </p>
+                                                </div>
+                                            </label>
+                                        );
+                                    })}
                                 </div>
                             </div>
 
@@ -1060,77 +1145,22 @@ function CheckoutContent() {
                                     ))}
                                 </ul>
 
-                                {/* Coupon */}
-                                <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
-                                    {appliedCoupon ? (
-                                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#000000', color: '#fff', borderRadius: 10, padding: '10px 14px' }}>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
-                                                <div style={{ width: 18, height: 18, borderRadius: '50%', background: '#bfa81f', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                                                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-                                                </div>
-                                                <div>
-                                                    <p style={{ margin: 0, fontSize: 11, fontWeight: 800, letterSpacing: '0.12em', color: '#fff', textTransform: 'uppercase' }}>{appliedCoupon.code}</p>
-                                                    <p style={{ margin: '1px 0 0', fontSize: 11, color: '#fff' }}>{couponSuccess}</p>
-                                                </div>
-                                            </div>
-                                            <button type="button" onClick={handleRemoveCoupon} style={{ fontSize: 11, fontWeight: 700, color: '#e6c845', background: 'none', border: 'none', cursor: 'pointer', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Remove</button>
+                                {/* Automatic 10% Discount Banner (Up to ₹120) */}
+                                {discountAmount > 0 && (
+                                    <div style={{ marginTop: 14, display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#ecfdf5', border: '1px solid #a7f3d0', borderRadius: 10, padding: '10px 14px' }}>
+                                        <div>
+                                            <p style={{ margin: 0, fontSize: 11.5, fontWeight: 800, color: '#065f46', textTransform: 'uppercase', letterSpacing: '0.06em' }}>10% Instant Discount Applied</p>
+                                            <p style={{ margin: '1px 0 0', fontSize: 11, color: '#047857' }}>Automatic 10% off (max ₹120 per order)</p>
                                         </div>
-                                    ) : (
-                                        <>
-                                            <div style={{ display: 'flex', gap: 8 }}>
-                                                <input type="text" placeholder="Discount code" value={couponInput}
-                                                    onChange={e => { setCouponInput(e.target.value.toUpperCase()); setCouponError(''); }}
-                                                    onKeyDown={e => e.key === 'Enter' && handleApplyCoupon()}
-                                                    style={{ flex: 1, background: '#f4f4f4', border: '1px solid rgba(0,0,0,0.15)', borderRadius: 11, padding: '10px 14px', fontSize: 13, fontFamily: 'monospace', fontWeight: 600, outline: 'none', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#000000' }} />
-                                                <button type="button" onClick={() => handleApplyCoupon()} disabled={!couponInput.trim()}
-                                                    style={{ padding: '10px 16px', background: '#bfa81f', color: '#fff', border: 'none', borderRadius: 11, fontSize: 12, fontWeight: 700, cursor: couponInput.trim() ? 'pointer' : 'not-allowed', opacity: couponInput.trim() ? 1 : 0.5, textTransform: 'uppercase', letterSpacing: '0.06em', whiteSpace: 'nowrap' }}>
-                                                    Apply
-                                                </button>
-                                            </div>
-                                            {couponError && <p style={{ margin: 0, fontSize: 12.5, color: '#dc2626', fontWeight: 600 }}>{couponError}</p>}
-                                            {AVAILABLE_COUPONS.length > 0 && (
-                                                <button type="button" onClick={() => setShowCouponPanel(v => !v)}
-                                                    style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12.5, color: '#000000', background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontWeight: 600 }}>
-                                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#000000" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
-                                                    {showCouponPanel ? 'Hide offers' : `See available offers (${AVAILABLE_COUPONS.length})`}
-                                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ transform: showCouponPanel ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }}><path d="m6 9 6 6 6-6"/></svg>
-                                                </button>
-                                            )}
-                                            {showCouponPanel && (
-                                                <div style={{ border: '1px solid rgba(0,0,0,0.12)', borderRadius: 11, overflow: 'hidden' }}>
-                                                    {AVAILABLE_COUPONS.map(c => {
-                                                        const meetsMin = !c.minOrder || subtotal >= c.minOrder;
-                                                        const needed = c.minOrder ? Math.max(0, c.minOrder - subtotal) : 0;
-                                                        const label = c.type === 'percent' ? `${c.value}% off${c.maxDiscount ? ` (max ₹${c.maxDiscount})` : ''}` : `₹${c.value} off`;
-                                                        return (
-                                                            <div key={c.code} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderBottom: '1px solid rgba(0,0,0,0.08)', background: '#fafafa' }}>
-                                                                <div style={{ flex: 1, minWidth: 0 }}>
-                                                                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                                                                        <span style={{ fontFamily: 'monospace', fontSize: 11, fontWeight: 800, background: '#000000', color: '#fff', padding: '2px 7px', borderRadius: 5, letterSpacing: '0.1em' }}>{c.code}</span>
-                                                                        <span style={{ fontSize: 12.5, fontWeight: 700, color: '#000000' }}>{label}</span>
-                                                                    </div>
-                                                                    <p style={{ margin: '2px 0 0', fontSize: 12, color: '#000000' }}>{c.description}</p>
-                                                                    {!meetsMin && needed > 0 && <p style={{ margin: '2px 0 0', fontSize: 12, color: '#000000', fontWeight: 600 }}>Add ₹{needed.toLocaleString('en-IN')} more to unlock</p>}
-                                                                    {c.minOrder && meetsMin && <p style={{ margin: '2px 0 0', fontSize: 12, color: '#000000', fontWeight: 600 }}>✓ Eligible on your order</p>}
-                                                                </div>
-                                                                <button type="button" onClick={() => handleApplyCoupon(c.code)} disabled={!meetsMin}
-                                                                    style={{ padding: '7px 12px', borderRadius: 9, fontSize: 11, fontWeight: 700, border: 'none', cursor: meetsMin ? 'pointer' : 'not-allowed', background: meetsMin ? '#bfa81f' : '#e5e5e5', color: meetsMin ? '#fff' : '#000000', textTransform: 'uppercase', letterSpacing: '0.06em', flexShrink: 0 }}>
-                                                                    {meetsMin ? 'Apply' : 'Locked'}
-                                                                </button>
-                                                            </div>
-                                                        );
-                                                    })}
-                                                </div>
-                                            )}
-                                        </>
-                                    )}
-                                </div>
+                                        <strong style={{ fontSize: 13, color: '#065f46' }}>−{formatPrice(discountAmount)}</strong>
+                                    </div>
+                                )}
 
                                 {/* Totals */}
                                 <div className="ner-wc-sum">
                                     <div className="ner-wc-sum-row"><span>Subtotal</span><strong style={{ color: '#000000' }}>{formatPrice(subtotal)}</strong></div>
-                                    {discountAmount > 0 && appliedCoupon && (
-                                        <div className="ner-wc-sum-row"><span>Coupon <span style={{ fontFamily: 'monospace', fontWeight: 800, color: '#000000' }}>{appliedCoupon.code}</span></span><strong style={{ color: '#000000' }}>−{formatPrice(discountAmount)}</strong></div>
+                                    {discountAmount > 0 && (
+                                        <div className="ner-wc-sum-row"><span>10% Discount (Max ₹120)</span><strong style={{ color: '#047857' }}>−{formatPrice(discountAmount)}</strong></div>
                                     )}
                                     <div className="ner-wc-sum-row"><span>Shipping</span><strong style={{ color: '#000000' }}>Free</strong></div>
                                     <div className="ner-wc-sum-row is-total"><span>Total</span><strong style={{ color: '#000000' }}>{formatPrice(total)}</strong></div>
@@ -1144,7 +1174,7 @@ function CheckoutContent() {
                                     <dl className="ner-oc-dl">
                                         <div>
                                             <dt>Delivery schedule</dt>
-                                            <dd>{deliveryInfo.fullFormatted} (9:00 AM – 9:00 PM)</dd>
+                                            <dd>{deliveryInfo.fullFormatted} ({deliveryInfo.deliverySlotText})</dd>
                                         </div>
                                         {cartOccasion && (
                                             <div>

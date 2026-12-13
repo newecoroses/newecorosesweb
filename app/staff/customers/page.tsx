@@ -246,7 +246,7 @@ export default function StaffCustomersPage() {
                                             <td className="py-3 px-4 text-center">
                                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                                     <CheckCircle2 size={10} />
-                                                    WELCOME15
+                                                    10% Auto (Max ₹120)
                                                 </span>
                                             </td>
 

@@ -23,12 +23,15 @@ export async function GET() {
 
         const products: any[] = allProducts || [];
         const featured = products.filter(p => p.is_featured);
-        const isLatestDrop = (p: any) => (p.image_url || '').includes('/images/products/dec9/');
-        const rawNewArrivals = products.filter(p => p.tag === 'New Arrival');
-        const newArrivals = [
-            ...rawNewArrivals.filter(isLatestDrop),
-            ...rawNewArrivals.filter(p => !isLatestDrop(p)),
-        ];
+        const rankNew = (p: any) => {
+            const img = p.image_url || '';
+            if (img.includes('/images/products/dec13/')) return 0;
+            if (img.includes('/images/products/dec9/')) return 1;
+            return 2;
+        };
+        const newArrivals = products
+            .filter(p => p.tag === 'New Arrival')
+            .sort((a, b) => rankNew(a) - rankNew(b));
         const bestSellers = products.filter(p => p.tag === 'Best Seller');
         const trending = products.filter(p => p.tag === 'Trending');
 

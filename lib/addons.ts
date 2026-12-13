@@ -120,6 +120,7 @@ export const AVAILABLE_ADDON_IMAGE_PATHS = new Set<string>([
   '/images/addons/plants/snake-plant.webp',
   '/images/addons/plants/mini-indoor-plant.webp',
   '/images/addons/plants/premium-planter.webp',
+  '/images/addons/plants/bamboo-chocolate-pot.webp',
   // ── Home & Lifestyle ──
   '/images/addons/homedecor/reed-diffuser.webp',
 ]);
@@ -842,6 +843,16 @@ export const ADDON_ITEMS: AddonItem[] = [
   },
 
   // ── PLANTS ──
+  {
+    id: 'addon-bamboo-chocolate-pot',
+    name: 'Bamboo Bouquet in Chocolate Wrapper Pot',
+    category: 'plants',
+    price: 449,
+    occasions: ['birthday', 'congratulations', 'thank-you', 'housewarming'],
+    image_url: '/images/addons/plants/bamboo-chocolate-pot.webp',
+    isActive: true,
+    description: 'Lucky bamboo wrapped in Cadbury Dairy Milk chocolate bars with twine bow',
+  },
   {
     id: 'addon-lucky-bamboo',
     name: '2-Layer Lucky Bamboo Plant',

@@ -294,13 +294,14 @@ export async function fetchProductsByTag(tag: string): Promise<DBProduct[]> {
     const all = await fetchProducts();
     const filtered = all.filter(p => p.tag === tag);
     if (tag === 'New Arrival') {
-        const isLatestDrop = (p: DBProduct) =>
-            (p.image_url || '').includes('/images/products/dec9/') ||
-            String(p.id || '').startsWith('dec9-');
-        return [
-            ...filtered.filter(isLatestDrop),
-            ...filtered.filter(p => !isLatestDrop(p)),
-        ];
+        const rank = (p: DBProduct) => {
+            const img = p.image_url || '';
+            const id = String(p.id || '');
+            if (img.includes('/images/products/dec13/') || id.startsWith('dec13-')) return 0;
+            if (img.includes('/images/products/dec9/') || id.startsWith('dec9-')) return 1;
+            return 2;
+        };
+        return [...filtered].sort((a, b) => rank(a) - rank(b));
     }
     return filtered;
 }
@@ -488,7 +489,7 @@ export async function fetchProductBySlug(slug: string): Promise<DBProduct | null
             }
         }
         return prod;
-    }, 5_000);
+    }, 0);
 }
 
 /** Fetch all visible collections */

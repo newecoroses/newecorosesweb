@@ -154,121 +154,9 @@ export async function PATCH(request: Request) {
         }
 
         const changesList: string[] = [];
-
-        // ── 1. Handle Price Update ──
-        if (price !== undefined) {
-            const numPrice = price === null || price === '' ? 0 : Number(price);
-            const numOrig = original_price
-                ? Number(original_price)
-                : (numPrice > 0 ? computeOriginalPrice(numPrice, slug || productId || name).originalPrice : 0);
-            
-            const priceKeys = [productId, slug].filter((k): k is string => Boolean(k));
-            if (priceKeys.length > 0) {
-                await setProductPriceOverride(priceKeys, numPrice, numOrig, session.name);
-            }
-            changesList.push(numPrice > 0 ? `Price updated to ₹${numPrice}` : 'Price removed');
-        }
-
-        // ── 2. Check if DB columns are being updated ──
-        const hasDbColumnChanges =
-            name !== undefined ||
-            description !== undefined ||
-            stock !== undefined ||
-            is_visible !== undefined ||
-            is_featured !== undefined ||
-            sort_order !== undefined ||
-            tag !== undefined ||
-            collection_name !== undefined ||
-            collection_slug !== undefined ||
-            item_count !== undefined ||
-            pre_order !== undefined ||
-            same_day_delivery !== undefined ||
-            variants !== undefined ||
-            relationships !== undefined ||
-            celebrations !== undefined;
-
-        let updatedProduct: any = null;
-        let productName = name || slug || productId;
-
-        // If no DB column changes, we're done with just the price update!
-        if (!hasDbColumnChanges) {
-            await logStaffActivity({
-                staffId: session.id,
-                staffName: session.name,
-                action: 'Updated Product Price',
-                productId: productId || slug,
-                productName: productName,
-                details: changesList.join('; '),
-            });
-
-            return NextResponse.json({
-                success: true,
-                price,
-                original_price,
-                changes: changesList,
-            });
-        }
-
-        // ── 3. Validate permissions for other fields ──
         const isDirector = session.role === 'director';
 
-        if (name !== undefined || description !== undefined) {
-            if (!isDirector && !session.permissions?.canEditDetails) {
-                return NextResponse.json({ error: 'Permission denied: Cannot edit product details' }, { status: 403 });
-            }
-            if (name !== undefined) changesList.push('Name updated');
-            if (description !== undefined) changesList.push('Description updated');
-        }
-
-        if (is_visible !== undefined) {
-            if (!isDirector && !session.permissions?.canEditVisibility) {
-                return NextResponse.json({ error: 'Permission denied: Cannot toggle visibility' }, { status: 403 });
-            }
-            changesList.push(`Visibility set to ${is_visible ? 'Visible' : 'Hidden'}`);
-        }
-
-        if (stock !== undefined) {
-            if (!isDirector && !session.permissions?.canEditStock) {
-                return NextResponse.json({ error: 'Permission denied: Cannot edit stock' }, { status: 403 });
-            }
-            changesList.push(`Stock set to ${stock}`);
-        }
-
-        if (collection_name !== undefined || collection_slug !== undefined) {
-            if (!isDirector && !session.permissions?.canManageCategories) {
-                return NextResponse.json({ error: 'Permission denied: Cannot manage categories' }, { status: 403 });
-            }
-            changesList.push(`Category updated to ${collection_name || collection_slug}`);
-        }
-
-        if (is_featured !== undefined || sort_order !== undefined || tag !== undefined) {
-            if (!isDirector && !session.permissions?.canManageHomepage) {
-                return NextResponse.json({ error: 'Permission denied: Cannot manage homepage/tags' }, { status: 403 });
-            }
-            if (is_featured !== undefined) changesList.push(`Featured set to ${is_featured}`);
-            if (tag !== undefined) changesList.push(`Tag set to ${tag}`);
-        }
-
-        if (item_count !== undefined) changesList.push(`Item count updated to ${item_count}`);
-        if (pre_order !== undefined) changesList.push(`Pre-order set to ${pre_order}`);
-        if (same_day_delivery !== undefined) changesList.push(`Same-day delivery set to ${same_day_delivery}`);
-        if (variants !== undefined) changesList.push('Variants/pricing updated');
-        if (relationships !== undefined) changesList.push('Relationships updated');
-        if (celebrations !== undefined) changesList.push('Celebrations updated');
-
-        // Persist extra metadata (pre_order, same_day_delivery, variants) to site_settings
-        if (pre_order !== undefined || same_day_delivery !== undefined || variants !== undefined) {
-            const metaKeys = [productId, slug].filter((k): k is string => Boolean(k));
-            const metaUpdates: any = {};
-            if (pre_order !== undefined) metaUpdates.pre_order = Boolean(pre_order);
-            if (same_day_delivery !== undefined) metaUpdates.same_day_delivery = Boolean(same_day_delivery);
-            if (variants !== undefined) metaUpdates.variants = variants;
-            if (metaKeys.length > 0) {
-                await setProductMetadata(metaKeys, metaUpdates, session.name);
-            }
-        }
-
-        // ── 4. Safely query existing DB product without causing UUID cast errors ──
+        // ── 1. Safely query existing DB product first so unchanged fields never trigger permission errors ──
         let existing: any = null;
 
         if (isUUID(productId)) {
@@ -298,18 +186,143 @@ export async function PATCH(request: Request) {
             existing = data;
         }
 
+        // Filter out fields that match the existing DB row so non-director staff only get checked on actual changes
+        const effectiveName = name !== undefined && (!existing || name !== existing.name) ? name : undefined;
+        const effectiveDescription = description !== undefined && (!existing || description !== (existing.description ?? '')) ? description : undefined;
+        const effectiveStock = stock !== undefined && (!existing || Number(stock) !== Number(existing.stock ?? 0)) ? stock : undefined;
+        const effectiveVisible = is_visible !== undefined && (!existing || Boolean(is_visible) !== Boolean(existing.is_visible)) ? is_visible : undefined;
+        const effectiveFeatured = is_featured !== undefined && (!existing || Boolean(is_featured) !== Boolean(existing.is_featured)) ? is_featured : undefined;
+        const effectiveSort = sort_order !== undefined && (!existing || Number(sort_order) !== Number(existing.sort_order ?? 0)) ? sort_order : undefined;
+        const effectiveTag = tag !== undefined && (!existing || tag !== (existing.tag ?? 'Standard')) ? tag : undefined;
+        const effectiveColName = collection_name !== undefined && (!existing || collection_name !== existing.collection_name) ? collection_name : undefined;
+        const effectiveColSlug = collection_slug !== undefined && (!existing || collection_slug !== existing.collection_slug) ? collection_slug : undefined;
+
+        // ── 2. Validate permissions for changed fields ──
+        if (effectiveName !== undefined || effectiveDescription !== undefined) {
+            if (!isDirector && !session.permissions?.canEditDetails) {
+                return NextResponse.json({ error: 'Permission denied: Cannot edit product details' }, { status: 403 });
+            }
+            if (effectiveName !== undefined) changesList.push('Name updated');
+            if (effectiveDescription !== undefined) changesList.push('Description updated');
+        }
+
+        if (effectiveVisible !== undefined) {
+            if (!isDirector && !session.permissions?.canEditVisibility) {
+                return NextResponse.json({ error: 'Permission denied: Cannot toggle visibility' }, { status: 403 });
+            }
+            changesList.push(`Visibility set to ${effectiveVisible ? 'Visible' : 'Hidden'}`);
+        }
+
+        if (effectiveStock !== undefined) {
+            if (!isDirector && !session.permissions?.canEditStock) {
+                return NextResponse.json({ error: 'Permission denied: Cannot edit stock' }, { status: 403 });
+            }
+            changesList.push(`Stock set to ${effectiveStock}`);
+        }
+
+        if (effectiveColName !== undefined || effectiveColSlug !== undefined) {
+            if (!isDirector && !session.permissions?.canManageCategories) {
+                return NextResponse.json({ error: 'Permission denied: Cannot manage categories' }, { status: 403 });
+            }
+            changesList.push(`Category updated to ${effectiveColName || effectiveColSlug}`);
+        }
+
+        if (effectiveFeatured !== undefined || effectiveSort !== undefined || effectiveTag !== undefined) {
+            if (!isDirector && !session.permissions?.canManageHomepage) {
+                return NextResponse.json({ error: 'Permission denied: Cannot manage homepage/tags' }, { status: 403 });
+            }
+            if (effectiveFeatured !== undefined) changesList.push(`Featured set to ${effectiveFeatured}`);
+            if (effectiveTag !== undefined) changesList.push(`Tag set to ${effectiveTag}`);
+        }
+
+        // ── 3. Handle Price Update ──
+        if (price !== undefined) {
+            if (!isDirector && !session.permissions?.canEditPrices) {
+                return NextResponse.json({ error: 'Permission denied: Cannot edit product price' }, { status: 403 });
+            }
+            const numPrice = price === null || price === '' ? 0 : Number(price);
+            const numOrig = original_price
+                ? Number(original_price)
+                : (numPrice > 0 ? computeOriginalPrice(numPrice, slug || productId || name).originalPrice : 0);
+            
+            const priceKeys = [productId, existing?.id, slug, existing?.slug].filter((k): k is string => Boolean(k));
+            if (priceKeys.length > 0) {
+                await setProductPriceOverride(priceKeys, numPrice, numOrig, session.name);
+            }
+            changesList.push(numPrice > 0 ? `Price updated to ₹${numPrice}` : 'Price removed');
+        }
+
+        // ── 4. Check if DB columns are being updated ──
+        const hasDbColumnChanges =
+            effectiveName !== undefined ||
+            effectiveDescription !== undefined ||
+            effectiveStock !== undefined ||
+            effectiveVisible !== undefined ||
+            effectiveFeatured !== undefined ||
+            effectiveSort !== undefined ||
+            effectiveTag !== undefined ||
+            effectiveColName !== undefined ||
+            effectiveColSlug !== undefined ||
+            item_count !== undefined ||
+            pre_order !== undefined ||
+            same_day_delivery !== undefined ||
+            variants !== undefined ||
+            relationships !== undefined ||
+            celebrations !== undefined;
+
+        let updatedProduct: any = existing;
+        let productName = effectiveName || existing?.name || name || slug || productId;
+
+        // If no DB column changes, we're done with just the price update!
+        if (!hasDbColumnChanges) {
+            await logStaffActivity({
+                staffId: session.id,
+                staffName: session.name,
+                action: 'Updated Product Price',
+                productId: productId || slug,
+                productName: productName,
+                details: changesList.join('; '),
+            });
+
+            return NextResponse.json({
+                success: true,
+                price,
+                original_price,
+                changes: changesList,
+            });
+        }
+
+        if (item_count !== undefined) changesList.push(`Item count updated to ${item_count}`);
+        if (pre_order !== undefined) changesList.push(`Pre-order set to ${pre_order}`);
+        if (same_day_delivery !== undefined) changesList.push(`Same-day delivery set to ${same_day_delivery}`);
+        if (variants !== undefined) changesList.push('Variants/pricing updated');
+        if (relationships !== undefined) changesList.push('Relationships updated');
+        if (celebrations !== undefined) changesList.push('Celebrations updated');
+
+        // Persist extra metadata (pre_order, same_day_delivery, variants) to site_settings
+        if (pre_order !== undefined || same_day_delivery !== undefined || variants !== undefined) {
+            const metaKeys = [productId, existing?.id, slug, existing?.slug].filter((k): k is string => Boolean(k));
+            const metaUpdates: any = {};
+            if (pre_order !== undefined) metaUpdates.pre_order = Boolean(pre_order);
+            if (same_day_delivery !== undefined) metaUpdates.same_day_delivery = Boolean(same_day_delivery);
+            if (variants !== undefined) metaUpdates.variants = variants;
+            if (metaKeys.length > 0) {
+                await setProductMetadata(metaKeys, metaUpdates, session.name);
+            }
+        }
+
         const dbUpdates: Record<string, any> = {
             updated_at: new Date().toISOString(),
         };
-        if (name !== undefined) dbUpdates.name = name;
-        if (description !== undefined) dbUpdates.description = description;
-        if (stock !== undefined) dbUpdates.stock = Number(stock);
-        if (is_visible !== undefined) dbUpdates.is_visible = Boolean(is_visible);
-        if (is_featured !== undefined) dbUpdates.is_featured = Boolean(is_featured);
-        if (sort_order !== undefined) dbUpdates.sort_order = Number(sort_order);
-        if (tag !== undefined) dbUpdates.tag = tag;
-        if (collection_name !== undefined) dbUpdates.collection_name = collection_name;
-        if (collection_slug !== undefined) dbUpdates.collection_slug = collection_slug;
+        if (effectiveName !== undefined) dbUpdates.name = effectiveName;
+        if (effectiveDescription !== undefined) dbUpdates.description = effectiveDescription;
+        if (effectiveStock !== undefined) dbUpdates.stock = Number(effectiveStock);
+        if (effectiveVisible !== undefined) dbUpdates.is_visible = Boolean(effectiveVisible);
+        if (effectiveFeatured !== undefined) dbUpdates.is_featured = Boolean(effectiveFeatured);
+        if (effectiveSort !== undefined) dbUpdates.sort_order = Number(effectiveSort);
+        if (effectiveTag !== undefined) dbUpdates.tag = effectiveTag;
+        if (effectiveColName !== undefined) dbUpdates.collection_name = effectiveColName;
+        if (effectiveColSlug !== undefined) dbUpdates.collection_slug = effectiveColSlug;
         if (item_count !== undefined) dbUpdates.item_count = Number(item_count);
         if (relationships !== undefined) dbUpdates.relationships = relationships;
         if (celebrations !== undefined) dbUpdates.celebrations = celebrations;

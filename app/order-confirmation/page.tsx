@@ -849,7 +849,10 @@ function OrderConfirmationContent() {
                                 </div>
                                 <div>
                                     <dt>DELIVERY</dt>
-                                    <dd>Standard delivery (9 AM - 9 PM)</dd>
+                                    <dd>{(() => {
+                                        const match = (order?.specialNote || '').match(/Delivery Window:\s*([^|]+)/i);
+                                        return match ? match[1].trim() : 'Standard delivery (9 AM - 9 PM)';
+                                    })()}</dd>
                                 </div>
                                 <div>
                                     <dt>PAYMENT</dt>
@@ -888,7 +891,7 @@ function OrderConfirmationContent() {
                                 <span className="oc-step-n" aria-hidden="true" />
                                 <div>
                                     <strong>It arrives fresh</strong>
-                                    <p>Standard delivery arrives in Kolkata between 9 AM and 9 PM.</p>
+                                    <p>Fresh delivery arrives in Kolkata in your chosen delivery slot (9 AM – 3 PM, 3 PM – 9 PM, or 9 AM – 9 PM).</p>
                                 </div>
                             </li>
                         </ol>

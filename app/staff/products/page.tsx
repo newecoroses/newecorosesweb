@@ -216,27 +216,41 @@ function ProductEditModal({ product, collections, onSave, onClose, saving }: Edi
     const countLabel = getItemCountLabel(name, collectionSlug);
 
     const handleSubmit = () => {
-        const updates: Partial<ProductItem> = {
-            name: name.trim(),
-            description: description.trim(),
-            price: price ? Number(price) : null,
-            original_price: originalPrice ? Number(originalPrice) : null,
-            stock: Number(stock),
-            tag,
-            collection_name: collectionName,
-            collection_slug: collectionSlug,
-            is_visible: isVisible,
-            is_featured: isFeatured,
-            sort_order: Number(sortOrder),
-            pre_order: preOrder,
-            same_day_delivery: sameDayDelivery,
-            variants: variants.filter(v => v.label.trim()),
-            relationships: selectedRelationships,
-            celebrations: selectedCelebrations,
-        };
-        if (countLabel && itemCount) {
+        const updates: Partial<ProductItem> = {};
+        const trimmedName = name.trim();
+        const trimmedDesc = description.trim();
+        const parsedPrice = price ? Number(price) : null;
+        const parsedOrigPrice = originalPrice ? Number(originalPrice) : null;
+        const parsedStock = Number(stock);
+        const parsedSort = Number(sortOrder);
+        const cleanVariants = variants.filter(v => v.label.trim());
+
+        if (trimmedName !== (product.name || '').trim()) updates.name = trimmedName;
+        if (trimmedDesc !== (product.description || '').trim()) updates.description = trimmedDesc;
+        if ((parsedPrice || null) !== (product.price || null)) updates.price = parsedPrice;
+        if ((parsedOrigPrice || null) !== (product.original_price || null)) updates.original_price = parsedOrigPrice;
+        if (parsedStock !== Number(product.stock ?? 0)) updates.stock = parsedStock;
+        if (tag !== (product.tag || 'Standard')) updates.tag = tag;
+        if (collectionName !== (product.collection_name || '')) updates.collection_name = collectionName;
+        if (collectionSlug !== (product.collection_slug || '')) updates.collection_slug = collectionSlug;
+        if (isVisible !== product.is_visible) updates.is_visible = isVisible;
+        if (isFeatured !== product.is_featured) updates.is_featured = isFeatured;
+        if (parsedSort !== Number(product.sort_order ?? 0)) updates.sort_order = parsedSort;
+        if (preOrder !== (product.pre_order ?? false)) updates.pre_order = preOrder;
+        if (sameDayDelivery !== (product.same_day_delivery ?? true)) updates.same_day_delivery = sameDayDelivery;
+        if (JSON.stringify(cleanVariants) !== JSON.stringify(product.variants || [])) {
+            updates.variants = cleanVariants;
+        }
+        if (JSON.stringify(selectedRelationships) !== JSON.stringify(product.relationships || [])) {
+            updates.relationships = selectedRelationships;
+        }
+        if (JSON.stringify(selectedCelebrations) !== JSON.stringify(product.celebrations || [])) {
+            updates.celebrations = selectedCelebrations;
+        }
+        if (countLabel && itemCount && Number(itemCount) !== Number(product.item_count ?? 0)) {
             updates.item_count = Number(itemCount);
         }
+
         onSave(updates);
     };
 
@@ -1060,6 +1074,10 @@ export default function StaffProductsPage() {
     // ── Full Edit Modal Save (0ms instant close + background save) ──
     const handleSaveEdit = (updates: Partial<ProductItem>) => {
         if (!editingProduct) return;
+        if (Object.keys(updates).length === 0) {
+            setEditingProduct(null);
+            return;
+        }
         const target = editingProduct;
         const prevProduct = { ...target };
 
@@ -1083,14 +1101,17 @@ export default function StaffProductsPage() {
                         ...updates,
                     }),
                 });
-                if (!res.ok) throw new Error('Server error');
-            } catch {
+                if (!res.ok) {
+                    const errData = await res.json().catch(() => ({}));
+                    throw new Error(errData.error || 'Server error');
+                }
+            } catch (err: any) {
                 setProducts(prev => {
                     const reverted = prev.map(p => p.id === target.id ? prevProduct : p);
                     updateCachedState({ products: reverted });
                     return reverted;
                 });
-                showNotice(`Failed to save changes for "${target.name}" — reverted.`);
+                showNotice(`Failed to save "${target.name}": ${err?.message || 'reverted.'}`);
             }
         });
     };

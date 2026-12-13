@@ -77,8 +77,8 @@ export async function POST(req: NextRequest) {
                         newCustomer.greetingEmailStatus = {
                             sent: true,
                             queued: false,
-                            couponCode: 'WELCOME15',
-                            discountPercent: 15,
+                            couponCode: '10% OFF (UP TO ₹120)',
+                            discountPercent: 10,
                             sentAt: new Date().toISOString(),
                             previewSubject: emailData.subject,
                         };
@@ -94,7 +94,7 @@ export async function POST(req: NextRequest) {
                 console.log('── GREETING EMAIL PREPARED (Awaiting API Key) ──');
                 console.log(`To: ${email} (${name})`);
                 console.log(`Subject: ${emailData.subject}`);
-                console.log(`Coupon: WELCOME15 (15% OFF Online)`);
+                console.log(`Offer: Automatic 10% OFF up to ₹120`);
             }
         }
 
@@ -114,7 +114,7 @@ export async function POST(req: NextRequest) {
             success: true,
             customer: newCustomer,
             emailStatus: emailResult,
-            message: 'Customer saved successfully! Greeting email structure prepared with 15% discount code.',
+            message: 'Customer saved successfully! Greeting email prepared.',
         });
     } catch (err: any) {
         console.error('Error creating customer:', err);

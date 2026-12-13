@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { SavedOrder, getAllOrders, saveOrder, findOrder, updateOrderStatus, assignOrderToStore, acknowledgeOrderAtStore, deleteOrder } from '@/lib/order-cache';
-import { AVAILABLE_COUPONS, calculateDiscount } from '@/lib/coupons';
+import { calculateAutoDiscount } from '@/lib/coupons';
 import { logStaffActivity } from '@/lib/staff-activity';
 import { sendOrderConfirmationEmail } from '@/lib/email';
 
 export async function POST(request: NextRequest) {
     try {
         const body = await request.json();
-        const { items, customer, shippingAddress, specialNote, paymentMethod, discountCode, status, staffName } = body;
+        const { items, customer, shippingAddress, specialNote, paymentMethod, status, staffName } = body;
 
         if (!items || items.length === 0) {
             return NextResponse.json({ success: false, error: 'No items in order' }, { status: 400 });
@@ -33,18 +33,8 @@ export async function POST(request: NextRequest) {
             return sum + (price * qty);
         }, 0);
 
-        // Calculate discount
-        let discountAmount = 0;
-        if (discountCode) {
-            const code = discountCode.toUpperCase().trim();
-            const coupon = AVAILABLE_COUPONS.find(c => c.code === code);
-            if (coupon) {
-                const result = calculateDiscount(coupon, subtotal);
-                if (result.valid) {
-                    discountAmount = result.discountAmount;
-                }
-            }
-        }
+        // Automatic 10% discount up to ₹120 only (all promo codes removed)
+        const discountAmount = calculateAutoDiscount(subtotal);
 
         const shippingCost = 0; // Free delivery in Kolkata & West Bengal
         const total = Math.max(0, subtotal - discountAmount + shippingCost);
@@ -77,7 +67,7 @@ export async function POST(request: NextRequest) {
             paymentMethod: paymentMethod || 'In-Store Cash',
             subtotal,
             discountAmount,
-            discountCode: discountCode ? discountCode.toUpperCase() : undefined,
+            discountCode: discountAmount > 0 ? '10% OFF (UP TO ₹120)' : undefined,
             shippingCost,
             total,
             status: initialStatus,

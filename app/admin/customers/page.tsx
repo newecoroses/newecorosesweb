@@ -285,7 +285,7 @@ export default function AdminCustomersPage() {
                                                 {c.greetingEmailStatus ? (
                                                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                                                         <CheckCircle2 size={10} />
-                                                        {c.greetingEmailStatus.couponCode} (15% Off)
+                                                        {c.greetingEmailStatus.couponCode} ({c.greetingEmailStatus.discountPercent}% Off)
                                                     </span>
                                                 ) : (
                                                     <span className="text-[10px] text-zinc-600">Pending</span>

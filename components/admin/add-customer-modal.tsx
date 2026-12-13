@@ -426,10 +426,10 @@ export function AddCustomerModal({ open, onClose, onCustomerAdded }: AddCustomer
                         <div>
                             <span className="text-xs text-zinc-500 dark:text-zinc-400 flex items-center gap-1">
                                 <Sparkles size={13} className="text-zinc-500" />
-                                VIP 15% Welcome Voucher:
+                                Storewide Online Offer:
                             </span>
                             <p className="text-xs font-mono font-bold text-zinc-900 dark:text-white mt-0.5">
-                                Promo Code: WELCOME15
+                                10% OFF (Up to ₹120) Auto-Applied
                             </p>
                         </div>
 

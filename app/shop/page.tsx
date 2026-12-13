@@ -149,9 +149,14 @@ function ShopContent() {
         return matchesCollection && matchesTag && matchesSearch;
     }).sort((a, b) => {
         if (activeTag === 'New Arrival') {
-            const aNew = (a.image_url || '').includes('/images/products/dec9/') || String(a.id || '').startsWith('dec9-') ? 0 : 1;
-            const bNew = (b.image_url || '').includes('/images/products/dec9/') || String(b.id || '').startsWith('dec9-') ? 0 : 1;
-            return aNew - bNew;
+            const rank = (p: DBProduct) => {
+                const img = p.image_url || '';
+                const id = String(p.id || '');
+                if (img.includes('/images/products/dec13/') || id.startsWith('dec13-')) return 0;
+                if (img.includes('/images/products/dec9/') || id.startsWith('dec9-')) return 1;
+                return 2;
+            };
+            return rank(a) - rank(b);
         }
         return 0;
     });

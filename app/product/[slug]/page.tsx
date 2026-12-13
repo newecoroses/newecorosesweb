@@ -18,7 +18,8 @@ import {
     Leaf, 
     Truck, 
     Gift, 
-    Check 
+    Check,
+    Calendar 
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import ProductCard, { getProductPriceInfo } from '@/components/product/product-card';
@@ -33,6 +34,17 @@ import { trackEnquiry } from '@/lib/analytics';
 import { trackViewContent } from '@/lib/meta-pixel';
 import { useCart } from '@/lib/cart-context';
 import { resolveProductPricing } from '@/lib/pricing-utils';
+import {
+    DELIVERY_SLOTS,
+    DeliverySlotOption,
+    getDeliveryBounds,
+    isSlotAvailableForDate,
+    getFirstAvailableSlotForDate,
+    getSlotById,
+    formatDeliveryDateDisplay,
+    loadStoredDeliverySchedule,
+    saveStoredDeliverySchedule,
+} from '@/lib/delivery-schedule';
 
 const FALLBACK_PHONE = '919936911611';
 
@@ -108,6 +120,12 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
     const [activeTab, setActiveTab] = useState<'about' | 'details' | 'reviews'>('about');
     const [justAdded, setJustAdded] = useState(false);
 
+    const deliveryBounds = useMemo(() => getDeliveryBounds(), []);
+    const [selectedDateISO, setSelectedDateISO] = useState<string>(() => getDeliveryBounds().minDateISO);
+    const [selectedSlotId, setSelectedSlotId] = useState<DeliverySlotOption['id']>(() =>
+        getFirstAvailableSlotForDate(getDeliveryBounds().minDateISO)
+    );
+
     const { items, addItem, removeItem, updateQuantity, openDrawer, openAddonModal } = useCart();
     const [addedSuggestedId, setAddedSuggestedId] = useState<string | null>(null);
 
@@ -119,8 +137,33 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
         try {
             const saved = localStorage.getItem('newecoroses_delivery_loc');
             if (saved) setDeliveryLoc(saved);
+            const savedSchedule = loadStoredDeliverySchedule();
+            setSelectedDateISO(savedSchedule.dateISO);
+            setSelectedSlotId(savedSchedule.slotId);
         } catch {}
     }, []);
+
+    const handleSelectDeliveryDate = (nextDateISO: string) => {
+        if (!nextDateISO) return;
+        const clamped =
+            nextDateISO < deliveryBounds.minDateISO
+                ? deliveryBounds.minDateISO
+                : nextDateISO > deliveryBounds.maxDateISO
+                ? deliveryBounds.maxDateISO
+                : nextDateISO;
+        const nextSlot = isSlotAvailableForDate(selectedSlotId, clamped)
+            ? selectedSlotId
+            : getFirstAvailableSlotForDate(clamped);
+        setSelectedDateISO(clamped);
+        setSelectedSlotId(nextSlot);
+        saveStoredDeliverySchedule({ dateISO: clamped, slotId: nextSlot });
+    };
+
+    const handleSelectDeliverySlot = (slotId: DeliverySlotOption['id']) => {
+        if (!isSlotAvailableForDate(slotId, selectedDateISO)) return;
+        setSelectedSlotId(slotId);
+        saveStoredDeliverySchedule({ dateISO: selectedDateISO, slotId });
+    };
 
     const { isWishlisted: checkWishlisted, toggleWishlist: ctxToggleWishlist } = useWishlist();
     const isWishlisted = product ? checkWishlisted(product.id) : false;
@@ -267,17 +310,19 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
     useEffect(() => {
         if (!product) return;
         const productUrl = `https://www.newecoroses.com/product/${product.slug}`;
+        const dateLabel = formatDeliveryDateDisplay(selectedDateISO).fullFormatted;
+        const slotLabel = getSlotById(selectedSlotId).label;
         fetchWhatsappSettings().then(s => {
             const phone = s?.phone_number ?? FALLBACK_PHONE;
             const variantNote = variantConfig && selectedVariant ? ` (${selectedVariant})` : '';
-            const msg = `Hi, I'm interested in ${product.name}${variantNote}. Is it available for delivery today?\n\nProduct: ${productUrl}`;
+            const msg = `Hi, I'm interested in ${product.name}${variantNote}.\nPreferred Delivery: ${dateLabel} (${slotLabel})\n\nProduct: ${productUrl}`;
             setWhatsappLink(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`);
         }).catch(() => {
             const variantNote = variantConfig && selectedVariant ? ` (${selectedVariant})` : '';
-            const msg = `Hi, I'm interested in ${product.name}${variantNote}. Is it available for delivery today?\n\nProduct: ${productUrl}`;
+            const msg = `Hi, I'm interested in ${product.name}${variantNote}.\nPreferred Delivery: ${dateLabel} (${slotLabel})\n\nProduct: ${productUrl}`;
             setWhatsappLink(`https://wa.me/${FALLBACK_PHONE}?text=${encodeURIComponent(msg)}`);
         });
-    }, [product, selectedVariant, variantConfig]);
+    }, [product, selectedVariant, variantConfig, selectedDateISO, selectedSlotId]);
 
     // Meta Pixel ViewContent event (must run unconditionally before any early returns)
     useEffect(() => {
@@ -562,6 +607,16 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
                             </div>
                         )}
 
+                        {/* Product Description (live from Staff Panel / catalog) */}
+                        {product.description && (
+                            <p
+                                style={FONT_DM_SANS}
+                                className="font-dm-sans text-xs sm:text-sm text-gray-600 leading-relaxed mb-4"
+                            >
+                                {product.description}
+                            </p>
+                        )}
+
                         {/* Prices & Badges Row: DM Sans (Free delivery aligned with discount box) */}
                         <div style={FONT_DM_SANS} className="font-dm-sans flex items-center gap-2.5 sm:gap-3 mb-5 flex-wrap">
                             {hasPrice ? (
@@ -593,7 +648,7 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
                         </div>
 
                         {/* Navigation: Deliver to Pincode Bar (DM Sans) */}
-                        <div className="border-t border-gray-200/70 pt-4 mb-5">
+                        <div className="border-t border-gray-200/70 pt-4 mb-4 space-y-3">
                             <button
                                 type="button"
                                 onClick={() => setIsDeliveryModalOpen(true)}
@@ -608,6 +663,80 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
                                 </div>
                                 <ChevronRight size={15} className="text-gray-400 group-hover:text-black group-hover:translate-x-0.5 transition-all" />
                             </button>
+
+                            {/* Delivery Date (Pre-Order up to 3 Months) & 3 Delivery Slots */}
+                            <div style={FONT_DM_SANS} className="font-dm-sans rounded-xl border border-gray-200/80 bg-white/80 p-3 space-y-2.5">
+                                <div className="flex items-center justify-between gap-2 flex-wrap">
+                                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[#1c1917] flex items-center gap-1.5">
+                                        <Calendar size={13} className="text-[#8a7510]" />
+                                        Delivery / Pre-Order (Up to 3 Months)
+                                    </span>
+                                    <span className="text-[10.5px] font-medium text-[#8a7510]">
+                                        {formatDeliveryDateDisplay(selectedDateISO).fullFormatted}
+                                    </span>
+                                </div>
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                    {!deliveryBounds.isPastCutoff && (
+                                        <button
+                                            type="button"
+                                            onClick={() => handleSelectDeliveryDate(deliveryBounds.todayISO)}
+                                            className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer ${
+                                                selectedDateISO === deliveryBounds.todayISO
+                                                    ? 'bg-[#2d3a27] text-white border-[#2d3a27]'
+                                                    : 'bg-white text-gray-700 border-gray-200 hover:border-gray-400'
+                                            }`}
+                                        >
+                                            Today
+                                        </button>
+                                    )}
+                                    <button
+                                        type="button"
+                                        onClick={() => handleSelectDeliveryDate(deliveryBounds.tomorrowISO)}
+                                        className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer ${
+                                            selectedDateISO === deliveryBounds.tomorrowISO
+                                                ? 'bg-[#2d3a27] text-white border-[#2d3a27]'
+                                                : 'bg-white text-gray-700 border-gray-200 hover:border-gray-400'
+                                        }`}
+                                    >
+                                        Tomorrow
+                                    </button>
+                                    <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-gray-200 bg-white text-gray-700 cursor-pointer hover:border-gray-400">
+                                        <span>Pre-Order:</span>
+                                        <input
+                                            type="date"
+                                            value={selectedDateISO}
+                                            min={deliveryBounds.minDateISO}
+                                            max={deliveryBounds.maxDateISO}
+                                            onChange={(e) => handleSelectDeliveryDate(e.target.value)}
+                                            className="bg-transparent text-[11px] font-semibold text-[#1c1917] focus:outline-none cursor-pointer"
+                                        />
+                                    </label>
+                                </div>
+
+                                <div className="grid grid-cols-3 gap-1.5">
+                                    {DELIVERY_SLOTS.map(slot => {
+                                        const available = isSlotAvailableForDate(slot.id, selectedDateISO);
+                                        const active = selectedSlotId === slot.id;
+                                        return (
+                                            <button
+                                                key={slot.id}
+                                                type="button"
+                                                disabled={!available}
+                                                onClick={() => handleSelectDeliverySlot(slot.id)}
+                                                className={`px-2 py-1.5 rounded-lg border text-center transition-all ${
+                                                    !available
+                                                        ? 'bg-gray-50 border-gray-200 text-gray-400 cursor-not-allowed opacity-60'
+                                                        : active
+                                                        ? 'bg-[#fbf3e4] border-[#e8c688] text-[#1c1917] font-semibold cursor-pointer'
+                                                        : 'bg-white border-gray-200 text-gray-700 hover:border-gray-400 cursor-pointer'
+                                                }`}
+                                            >
+                                                <span className="text-[10.5px] sm:text-[11px] block leading-tight">{slot.shortLabel}</span>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </div>
                         </div>
 
                         {/* ── Dynamic Variant / Quantity Selector: ONLY shown for bouquets and cakes ── */}

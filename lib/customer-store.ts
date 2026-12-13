@@ -68,9 +68,9 @@ export function getAllCustomers(): CustomerRecord[] {
                 greetingEmailStatus: {
                     sent: true,
                     queued: false,
-                    couponCode: 'WELCOME15',
-                    discountPercent: 15,
-                    previewSubject: 'Order Confirmation & 15% VIP Shopping Discount',
+                    couponCode: 'AUTO 10% (MAX ₹120)',
+                    discountPercent: 10,
+                    previewSubject: 'Order Confirmation & 10% Automatic Online Savings',
                 },
             });
         }
@@ -126,9 +126,9 @@ export function addInStoreCustomer(data: {
         greetingEmailStatus: {
             sent: false,
             queued: true,
-            couponCode: 'WELCOME15',
-            discountPercent: 15,
-            previewSubject: `Thank you for shopping with New Eco Roses, ${data.name.split(' ')[0]}! 🌹 Enjoy 15% off online`,
+            couponCode: 'AUTO 10% (MAX ₹120)',
+            discountPercent: 10,
+            previewSubject: `Thank you for shopping with New Eco Roses, ${data.name.split(' ')[0]}! 🌹 Enjoy 10% off (up to ₹120) online`,
         },
     };
 
@@ -139,20 +139,18 @@ export function addInStoreCustomer(data: {
 // ── Email Template Generator Structure ─────────────────────
 export function generateGreetingEmailHtml(customer: CustomerRecord): { subject: string; html: string; text: string } {
     const firstName = customer.name.split(' ')[0] || 'Valued Guest';
-    const coupon = customer.greetingEmailStatus?.couponCode || 'WELCOME15';
     const itemsList = customer.purchasedItems.length > 0 
         ? customer.purchasedItems.join(', ')
         : 'handcrafted floral arrangement';
 
-    const subject = `Thank you for visiting New Eco Roses, ${firstName}! 🌹 Enjoy 15% off your next online order`;
+    const subject = `Thank you for visiting New Eco Roses, ${firstName}! 🌹 Enjoy 10% off your next online order`;
 
     const text = `
 Dear ${firstName},
 
 Thank you for shopping with New Eco Roses boutique! We hope you love your ${itemsList}.
 
-As a warm welcome to our floral family, here is an exclusive 15% discount for your next online order on our storefront:
-Discount Code: ${coupon}
+Enjoy an automatic 10% discount (up to ₹120) on your next online order — applied directly at checkout with no code needed!
 Valid on all bouquets, luxury hampers, and floral arrangements.
 
 Shop online: https://newecoroses.com
@@ -206,17 +204,14 @@ New Eco Roses Team
               <!-- VIP Offer Box -->
               <div style="background: linear-gradient(135deg, #181b2a, #131522); border: 1px dashed #52525b; border-radius: 14px; padding: 24px; text-align: center; margin-bottom: 28px;">
                 <p style="margin: 0 0 8px; font-size: 12px; text-transform: uppercase; font-weight: 700; color: #e4e4e7; letter-spacing: 1.5px;">
-                  Exclusive In-Store Guest Privilege
+                  In-Store Guest Privilege
                 </p>
-                <h3 style="margin: 0 0 8px; font-size: 26px; font-weight: 800; color: #ffffff;">
-                  15% OFF YOUR NEXT ONLINE ORDER
+                <h3 style="margin: 0 0 8px; font-size: 24px; font-weight: 800; color: #ffffff;">
+                  10% OFF (UP TO ₹120) ONLINE
                 </h3>
-                <p style="margin: 0 0 18px; font-size: 12px; color: #a1a1aa;">
-                  Use this promo code at checkout on our official online boutique
+                <p style="margin: 0; font-size: 12px; color: #a1a1aa;">
+                  Applied automatically at checkout — no discount code required
                 </p>
-                <div style="display: inline-block; background-color: #ffffff; color: #09090b; font-size: 18px; font-weight: 800; letter-spacing: 3px; font-family: monospace; padding: 12px 28px; border-radius: 8px;">
-                  ${coupon}
-                </div>
               </div>
 
               <div style="text-align: center; margin-bottom: 12px;">
