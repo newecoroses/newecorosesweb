@@ -286,7 +286,7 @@ export function fetchProducts(): Promise<DBProduct[]> {
                 }
                 return p;
             });
-    }, 15_000);
+    }, 0);
 }
 
 /** Fetch visible products by tag — reuses deduplicated products query with zero extra network overhead */

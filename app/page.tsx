@@ -121,7 +121,10 @@ export default function Home() {
   }, []);
 
   const displayProducts = useMemo(() => {
-    return products.slice(0, 12);
+    const bestPicks = products.filter(
+      p => p.is_featured || p.tag === 'Best Seller' || p.tag === 'Featured'
+    );
+    return (bestPicks.length > 0 ? bestPicks : products).slice(0, 12);
   }, [products]);
 
   // Use collections from Supabase; fallback to static

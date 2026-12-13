@@ -7,7 +7,7 @@ import { sendOrderConfirmationEmail } from '@/lib/email';
 export async function POST(request: NextRequest) {
     try {
         const body = await request.json();
-        const { items, customer, shippingAddress, specialNote, paymentMethod, status, staffName } = body;
+        const { items, customer, shippingAddress, specialNote, paymentMethod, applyDiscount, status, staffName } = body;
 
         if (!items || items.length === 0) {
             return NextResponse.json({ success: false, error: 'No items in order' }, { status: 400 });
@@ -33,8 +33,8 @@ export async function POST(request: NextRequest) {
             return sum + (price * qty);
         }, 0);
 
-        // Automatic 10% discount up to ₹120 only (all promo codes removed)
-        const discountAmount = calculateAutoDiscount(subtotal);
+        // 10% discount up to ₹120 ONLY when explicitly applied by customer (never auto-applied)
+        const discountAmount = applyDiscount === true ? calculateAutoDiscount(subtotal) : 0;
 
         const shippingCost = 0; // Free delivery in Kolkata & West Bengal
         const total = Math.max(0, subtotal - discountAmount + shippingCost);

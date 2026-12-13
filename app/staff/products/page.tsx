@@ -992,9 +992,18 @@ export default function StaffProductsPage() {
     };
 
     const handleFeature = (p: ProductItem, featureState: boolean) => {
-        const prevItem = { is_featured: p.is_featured, tag: p.tag };
+        const prevItem = { is_featured: p.is_featured, tag: p.tag, sort_order: p.sort_order };
+        const targetSortOrder = featureState
+            ? (pickingSlotIndex ? Math.max(0, pickingSlotIndex - 1) : 0)
+            : p.sort_order;
         setProducts(prev => {
-            const next = prev.map(prod => prod.id === p.id ? { ...prod, is_featured: featureState, tag: featureState ? 'Featured' : 'Standard' } : prod);
+            const next = prev
+                .map(prod =>
+                    prod.id === p.id
+                        ? { ...prod, is_featured: featureState, tag: featureState ? 'Featured' : 'Standard', sort_order: targetSortOrder }
+                        : prod
+                )
+                .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
             updateCachedState({ products: next });
             return next;
         });
@@ -1004,15 +1013,25 @@ export default function StaffProductsPage() {
         setBestPicksSearch('');
         runProductSync(async () => {
             try {
+                const payload: Record<string, any> = {
+                    productId: p.id,
+                    slug: p.slug,
+                    name: p.name,
+                    is_featured: featureState,
+                    tag: featureState ? 'Featured' : 'Standard',
+                };
+                if (featureState) payload.sort_order = targetSortOrder;
                 const res = await fetch('/api/staff/products', {
                     method: 'PATCH',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ productId: p.id, slug: p.slug, name: p.name, is_featured: featureState, tag: featureState ? 'Featured' : 'Standard' }),
+                    body: JSON.stringify(payload),
                 });
                 if (!res.ok) throw new Error('Server error');
             } catch {
                 setProducts(prev => {
-                    const reverted = prev.map(prod => prod.id === p.id ? { ...prod, ...prevItem } : prod);
+                    const reverted = prev
+                        .map(prod => (prod.id === p.id ? { ...prod, ...prevItem } : prod))
+                        .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
                     updateCachedState({ products: reverted });
                     return reverted;
                 });
@@ -1023,15 +1042,26 @@ export default function StaffProductsPage() {
 
     const handleChangeSlot = (newProduct: ProductItem) => {
         const currentReplacing = replacingItem;
-        const prevReplacingState = currentReplacing ? { is_featured: currentReplacing.is_featured, tag: currentReplacing.tag } : null;
-        const prevNewState = { is_featured: newProduct.is_featured, tag: newProduct.tag };
+        const prevReplacingState = currentReplacing
+            ? { is_featured: currentReplacing.is_featured, tag: currentReplacing.tag, sort_order: currentReplacing.sort_order }
+            : null;
+        const prevNewState = { is_featured: newProduct.is_featured, tag: newProduct.tag, sort_order: newProduct.sort_order };
+        const targetSortOrder = currentReplacing
+            ? Math.min(currentReplacing.sort_order ?? 0, pickingSlotIndex ? Math.max(0, pickingSlotIndex - 1) : 0)
+            : (pickingSlotIndex ? Math.max(0, pickingSlotIndex - 1) : 0);
 
         setProducts(prev => {
-            const next = prev.map(prod => {
-                if (currentReplacing && prod.id === currentReplacing.id) return { ...prod, is_featured: false, tag: 'Standard' };
-                if (prod.id === newProduct.id) return { ...prod, is_featured: true, tag: 'Featured' };
-                return prod;
-            });
+            const next = prev
+                .map(prod => {
+                    if (currentReplacing && prod.id === currentReplacing.id) {
+                        return { ...prod, is_featured: false, tag: 'Standard' };
+                    }
+                    if (prod.id === newProduct.id) {
+                        return { ...prod, is_featured: true, tag: 'Featured', sort_order: targetSortOrder };
+                    }
+                    return prod;
+                })
+                .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
             updateCachedState({ products: next });
             return next;
         });
@@ -1053,16 +1083,18 @@ export default function StaffProductsPage() {
                 const r2 = await fetch('/api/staff/products', {
                     method: 'PATCH',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ productId: newProduct.id, slug: newProduct.slug, name: newProduct.name, is_featured: true, tag: 'Featured' }),
+                    body: JSON.stringify({ productId: newProduct.id, slug: newProduct.slug, name: newProduct.name, is_featured: true, tag: 'Featured', sort_order: targetSortOrder }),
                 });
                 if (!r2.ok) throw new Error('Server error');
             } catch {
                 setProducts(prev => {
-                    const reverted = prev.map(prod => {
-                        if (currentReplacing && prod.id === currentReplacing.id && prevReplacingState) return { ...prod, ...prevReplacingState };
-                        if (prod.id === newProduct.id) return { ...prod, ...prevNewState };
-                        return prod;
-                    });
+                    const reverted = prev
+                        .map(prod => {
+                            if (currentReplacing && prod.id === currentReplacing.id && prevReplacingState) return { ...prod, ...prevReplacingState };
+                            if (prod.id === newProduct.id) return { ...prod, ...prevNewState };
+                            return prod;
+                        })
+                        .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
                     updateCachedState({ products: reverted });
                     return reverted;
                 });

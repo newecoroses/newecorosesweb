@@ -246,6 +246,7 @@ export default function CartPage() {
     const [messageTone, setMessageTone] = useState<MessageTone | ''>('');
 
     const [isTotalBillOpen, setIsTotalBillOpen] = useState(true);
+    const [isOfferApplied, setIsOfferApplied] = useState(false);
     const [qtyDropdownOpenId, setQtyDropdownOpenId] = useState<string | null>(null);
     const [whatsappPhone, setWhatsappPhone] = useState(FALLBACK_WHATSAPP_PHONE);
     const [wpRedirectUrl, setWpRedirectUrl] = useState('');
@@ -298,8 +299,21 @@ export default function CartPage() {
             const savedSchedule = loadStoredDeliverySchedule();
             setSelectedDateISO(savedSchedule.dateISO);
             setSelectedSlotId(savedSchedule.slotId);
+
+            const savedOffer = sessionStorage.getItem('ner_10pct_offer_applied');
+            if (savedOffer === 'true') {
+                setIsOfferApplied(true);
+            }
         } catch {}
     }, []);
+
+    const handleToggleOffer = (apply: boolean) => {
+        setIsOfferApplied(apply);
+        try {
+            if (apply) sessionStorage.setItem('ner_10pct_offer_applied', 'true');
+            else sessionStorage.removeItem('ner_10pct_offer_applied');
+        } catch {}
+    };
 
     const handleSelectDeliveryDate = (nextDateISO: string) => {
         if (!nextDateISO) return;
@@ -366,11 +380,13 @@ export default function CartPage() {
 
     const estimatedMRP = subtotal + estimatedSavings;
 
-    // Automatic 10% discount up to ₹120 only (all promo codes removed)
-    const discountAmount = useMemo(() => {
+    // 10% discount up to ₹120 only when customer clicks Apply (never auto-applied)
+    const eligibleDiscountAmount = useMemo(() => {
         if (hasUnpricedItems || subtotal <= 0) return 0;
         return calculateAutoDiscount(subtotal);
     }, [subtotal, hasUnpricedItems]);
+
+    const discountAmount = isOfferApplied ? eligibleDiscountAmount : 0;
 
     const totalBill = Math.max(0, subtotal - discountAmount);
 
@@ -1550,25 +1566,53 @@ export default function CartPage() {
                                 )}
                             </div>
 
-                            {/* 2. Automatic Storewide 10% Discount Banner (Up to ₹120) */}
-                            {discountAmount > 0 && (
-                                <div className="bg-emerald-50/80 border border-emerald-200 rounded-[16px] p-3.5 flex items-center justify-between gap-3 shadow-2xs">
+                            {/* 2. 10% Instant Discount Offer (Up to ₹120 — click Apply, never auto-applied) */}
+                            {eligibleDiscountAmount > 0 && (
+                                <div className={`border rounded-[16px] p-3.5 flex items-center justify-between gap-3 shadow-2xs transition-colors ${
+                                    isOfferApplied
+                                        ? 'bg-emerald-50/80 border-emerald-200'
+                                        : 'bg-white border-black/[0.08]'
+                                }`}>
                                     <div className="flex items-center gap-3">
-                                        <div className="w-8 h-8 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200 flex items-center justify-center flex-shrink-0">
+                                        <div className={`w-8 h-8 rounded-full border flex items-center justify-center flex-shrink-0 ${
+                                            isOfferApplied
+                                                ? 'bg-emerald-100 text-emerald-700 border-emerald-200'
+                                                : 'bg-gray-100 text-black border-black/[0.08]'
+                                        }`}>
                                             <Tag size={15} className="stroke-[2.3]" />
                                         </div>
                                         <div>
-                                            <div className="text-[13px] font-bold text-emerald-900 tracking-tight">
-                                                10% Instant Discount Applied
+                                            <div className={`text-[13px] font-bold tracking-tight ${
+                                                isOfferApplied ? 'text-emerald-900' : 'text-[#111]'
+                                            }`}>
+                                                {isOfferApplied ? '10% Discount Applied' : '10% Off (Up to ₹120)'}
                                             </div>
-                                            <p className="text-[11px] text-emerald-700 font-medium leading-tight">
-                                                Automatic 10% off (up to ₹120) — saving ₹{discountAmount.toLocaleString('en-IN')}
+                                            <p className={`text-[11px] font-medium leading-tight ${
+                                                isOfferApplied ? 'text-emerald-700' : 'text-[#666]'
+                                            }`}>
+                                                {isOfferApplied
+                                                    ? `Saving ₹${eligibleDiscountAmount.toLocaleString('en-IN')} on this order`
+                                                    : `Save ₹${eligibleDiscountAmount.toLocaleString('en-IN')} on your order`}
                                             </p>
                                         </div>
                                     </div>
-                                    <span className="text-xs font-extrabold text-emerald-800 bg-white px-2.5 py-1 rounded-lg border border-emerald-200">
-                                        -₹{discountAmount.toLocaleString('en-IN')}
-                                    </span>
+                                    {isOfferApplied ? (
+                                        <button
+                                            type="button"
+                                            onClick={() => handleToggleOffer(false)}
+                                            className="px-3 py-1.5 rounded-lg text-xs font-bold text-rose-600 bg-white border border-rose-200 hover:bg-rose-50 transition-colors cursor-pointer"
+                                        >
+                                            Remove
+                                        </button>
+                                    ) : (
+                                        <button
+                                            type="button"
+                                            onClick={() => handleToggleOffer(true)}
+                                            className="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#bfa81f] hover:bg-[#a89216] text-white transition-colors cursor-pointer shadow-2xs"
+                                        >
+                                            Apply
+                                        </button>
+                                    )}
                                 </div>
                             )}
 

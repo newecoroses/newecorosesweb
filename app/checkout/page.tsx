@@ -146,6 +146,9 @@ function CheckoutContent() {
         getFirstAvailableSlotForDate(getDeliveryBounds().minDateISO)
     );
 
+    /* 10% Discount Offer (opt-in only, never auto-applied) */
+    const [isOfferApplied, setIsOfferApplied] = useState(false);
+
     /* OTP */
     const [showOtpModal, setShowOtpModal] = useState(false);
     const [isOtpVerified, setIsOtpVerified] = useState(false);
@@ -250,11 +253,25 @@ function CheckoutContent() {
             setSelectedDateISO(savedSchedule.dateISO);
             setSelectedSlotId(savedSchedule.slotId);
             setFormData(prev => ({ ...prev, deliveryTime: getSlotById(savedSchedule.slotId).label }));
+
+            const savedOffer = sessionStorage.getItem('ner_10pct_offer_applied');
+            if (savedOffer === 'true') {
+                setIsOfferApplied(true);
+            }
         } catch {}
     }, []);
 
+    const handleToggleOffer = (apply: boolean) => {
+        setIsOfferApplied(apply);
+        try {
+            if (apply) sessionStorage.setItem('ner_10pct_offer_applied', 'true');
+            else sessionStorage.removeItem('ner_10pct_offer_applied');
+        } catch {}
+    };
+
     const subtotal = items.reduce((sum, item) => sum + (Number(item.price) || 0) * item.quantity, 0);
-    const discountAmount = useMemo(() => calculateAutoDiscount(subtotal), [subtotal]);
+    const eligibleDiscountAmount = useMemo(() => calculateAutoDiscount(subtotal), [subtotal]);
+    const discountAmount = isOfferApplied ? eligibleDiscountAmount : 0;
     const total = Math.max(0, subtotal - discountAmount);
     const formatPrice = (v: number) => `₹${Math.round(v).toLocaleString('en-IN')}`;
 
@@ -398,6 +415,7 @@ function CheckoutContent() {
                     specialNote: specialNotesList.join(' | '),
                     paymentMethod: 'online',
                     status: 'payment_pending',
+                    applyDiscount: isOfferApplied,
                 }),
             });
             const orderData = await orderResponse.json();
@@ -459,7 +477,10 @@ function CheckoutContent() {
                     });
 
                     if (!isBuyNow) clearCart();
-                    try { sessionStorage.removeItem('ner_buy_now'); } catch {}
+                    try {
+                        sessionStorage.removeItem('ner_buy_now');
+                        sessionStorage.removeItem('ner_10pct_offer_applied');
+                    } catch {}
                     router.push(`/order-confirmation?order=${order.orderNumber}`);
                 },
                 prefill: { name: `${formData.firstName} ${formData.lastName}`.trim(), email: formData.email, contact: formData.phone },
@@ -1142,14 +1163,46 @@ function CheckoutContent() {
                                     ))}
                                 </ul>
 
-                                {/* Automatic 10% Discount Banner (Up to ₹120) */}
-                                {discountAmount > 0 && (
-                                    <div style={{ marginTop: 14, display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#ecfdf5', border: '1px solid #a7f3d0', borderRadius: 10, padding: '10px 14px' }}>
+                                {/* 10% Discount Offer (Up to ₹120 — click Apply, never auto-applied) */}
+                                {eligibleDiscountAmount > 0 && (
+                                    <div style={{
+                                        marginTop: 14,
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'space-between',
+                                        gap: 10,
+                                        background: isOfferApplied ? '#ecfdf5' : '#fafafa',
+                                        border: isOfferApplied ? '1px solid #a7f3d0' : '1px solid rgba(0,0,0,0.12)',
+                                        borderRadius: 10,
+                                        padding: '10px 14px',
+                                    }}>
                                         <div>
-                                            <p style={{ margin: 0, fontSize: 11.5, fontWeight: 800, color: '#065f46', textTransform: 'uppercase', letterSpacing: '0.06em' }}>10% Instant Discount Applied</p>
-                                            <p style={{ margin: '1px 0 0', fontSize: 11, color: '#047857' }}>Automatic 10% off (max ₹120 per order)</p>
+                                            <p style={{ margin: 0, fontSize: 11.5, fontWeight: 800, color: isOfferApplied ? '#065f46' : '#111111', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                                                {isOfferApplied ? '10% Discount Applied' : '10% Off (Up to ₹120)'}
+                                            </p>
+                                            <p style={{ margin: '1px 0 0', fontSize: 11, color: isOfferApplied ? '#047857' : '#555555' }}>
+                                                {isOfferApplied
+                                                    ? `Saving ${formatPrice(eligibleDiscountAmount)} on this order`
+                                                    : `Save ${formatPrice(eligibleDiscountAmount)} — click Apply`}
+                                            </p>
                                         </div>
-                                        <strong style={{ fontSize: 13, color: '#065f46' }}>−{formatPrice(discountAmount)}</strong>
+                                        {isOfferApplied ? (
+                                            <button
+                                                type="button"
+                                                onClick={() => handleToggleOffer(false)}
+                                                style={{ fontSize: 11, fontWeight: 700, color: '#dc2626', background: '#ffffff', border: '1px solid #fecaca', borderRadius: 8, padding: '6px 10px', cursor: 'pointer', textTransform: 'uppercase', letterSpacing: '0.05em' }}
+                                            >
+                                                Remove
+                                            </button>
+                                        ) : (
+                                            <button
+                                                type="button"
+                                                onClick={() => handleToggleOffer(true)}
+                                                style={{ fontSize: 11, fontWeight: 700, color: '#ffffff', background: '#bfa81f', border: 'none', borderRadius: 8, padding: '7px 12px', cursor: 'pointer', textTransform: 'uppercase', letterSpacing: '0.06em' }}
+                                            >
+                                                Apply
+                                            </button>
+                                        )}
                                     </div>
                                 )}
 
