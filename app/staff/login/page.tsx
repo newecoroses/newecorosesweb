@@ -3,75 +3,31 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import {
-    Lock,
-    ArrowRight,
-    AlertCircle,
-    Loader2,
-    Eye,
-    EyeOff,
-    Shield,
-    ArrowUpRight,
-    ChevronDown,
-} from 'lucide-react';
-
-function LogoAvatar({ ring, size = 36 }: { ring: string; size?: number }) {
-    return (
-        <span
-            className={`relative flex-shrink-0 rounded-full bg-white p-[3px] ring-2 ${ring} shadow-sm overflow-hidden flex items-center justify-center`}
-            style={{ width: size, height: size }}
-        >
-            <img
-                src="/favicon_io/android-chrome-192x192.png"
-                alt="New Eco Roses"
-                className="w-full h-full object-contain rounded-full"
-                draggable={false}
-            />
-        </span>
-    );
-}
+import { Lock, ArrowRight, AlertCircle, Loader2, Eye, EyeOff, ArrowUpRight } from 'lucide-react';
 
 const OUTLETS = [
-    {
-        id: 'atanu',
-        label: 'Atanu',
-        sublabel: 'Boutique Director',
-        ring: 'ring-[#bfa81f]',
-        badge: 'Director',
-        badgeStyle: 'bg-[#fefce8] text-[#8a7510] border-[#bfa81f]/40',
-    },
-    {
-        id: 'tollygunge',
-        label: 'Tollygunge Store',
-        sublabel: 'Outlet Staff Login',
-        ring: 'ring-emerald-600/70',
-        badge: 'Store',
-        badgeStyle: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    },
-    {
-        id: 'alipore',
-        label: 'Alipore Store',
-        sublabel: 'Outlet Staff Login',
-        ring: 'ring-sky-600/70',
-        badge: 'Store',
-        badgeStyle: 'bg-sky-50 text-sky-700 border-sky-200',
-    },
+    { id: 'atanu', label: 'Atanu', short: 'Atanu', sublabel: 'Boutique Director', ring: '#bfa81f' },
+    { id: 'tollygunge', label: 'Tollygunge Store', short: 'Tollygunge', sublabel: 'Tollygunge outlet staff', ring: '#34d399' },
+    { id: 'alipore', label: 'Alipore Store', short: 'Alipore', sublabel: 'Alipore outlet staff', ring: '#38bdf8' },
 ];
+
+const WHITE = { color: '#ffffff' };
+const MUTED = { color: 'rgba(255,255,255,0.55)' };
 
 export default function StaffLoginPage() {
     const router = useRouter();
     const [selectedOutlet, setSelectedOutlet] = useState(OUTLETS[0]);
-    const [outletDropdownOpen, setOutletDropdownOpen] = useState(false);
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
+        // Login screen is dark; the staff panel itself sets its own light theme.
         const root = document.documentElement;
-        root.classList.remove('dark');
-        root.classList.add('light');
-        root.setAttribute('data-theme', 'light');
+        root.classList.remove('light');
+        root.classList.add('dark');
+        root.setAttribute('data-theme', 'dark');
     }, []);
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -103,184 +59,155 @@ export default function StaffLoginPage() {
     };
 
     return (
-        <div className="min-h-screen bg-[#faf7f2] text-[#1c1917] flex flex-col justify-between items-center px-4 py-8 sm:py-12 relative overflow-hidden font-sans select-none">
-            {/* Ambient Background Golden Glow */}
-            <div className="absolute inset-0 opacity-[0.35] pointer-events-none" style={{ backgroundImage: 'radial-gradient(rgba(28,25,23,0.07) 1px, transparent 1px)', backgroundSize: '22px 22px' }} />
-            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-gradient-to-b from-[#bfa81f]/15 via-transparent to-transparent blur-3xl pointer-events-none" />
-            <div className="absolute top-1/3 -left-40 w-96 h-96 bg-[#bfa81f]/10 rounded-full blur-3xl pointer-events-none" />
-            <div className="absolute bottom-1/4 -right-40 w-96 h-96 bg-[#bfa81f]/10 rounded-full blur-3xl pointer-events-none" />
+        <div
+            className="min-h-screen flex flex-col items-center justify-between px-5 py-10 relative overflow-hidden font-sans select-none"
+            style={{ background: 'radial-gradient(70% 55% at 50% 0%, #1b1d2a 0%, #0b0c12 55%, #06070b 100%)' }}
+        >
+            <style>{`@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400&display=swap');`}</style>
+            {/* soft glow */}
+            <div className="pointer-events-none absolute top-[28%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-[420px] h-[420px] rounded-full blur-3xl" style={{ background: 'rgba(191,168,31,0.07)' }} />
 
-            {/* Central Login Card */}
-            <div className="w-full max-w-md relative z-10 my-auto py-6">
-                {/* Branding */}
-                <div className="text-center mb-7">
-                    <div className="w-20 h-20 rounded-full overflow-hidden bg-white ring-1 ring-[#bfa81f]/40 shadow-[0_10px_30px_-8px_rgba(191,168,31,0.45)] flex items-center justify-center p-2.5 mb-4 mx-auto group">
+            <div className="flex-1 w-full max-w-[400px] relative z-10 flex flex-col justify-center">
+                {/* Brand */}
+                <div className="text-center mb-8">
+                    <div
+                        className="w-[72px] h-[72px] rounded-full mx-auto mb-5 flex items-center justify-center p-2"
+                        style={{ background: '#ffffff', boxShadow: '0 0 0 6px rgba(255,255,255,0.06), 0 18px 40px -12px rgba(0,0,0,0.7)' }}
+                    >
                         <img
                             src="/favicon_io/android-chrome-512x512.png"
-                            alt="New Eco Roses Logo"
-                            width={64}
-                            height={64}
-                            className="w-full h-full object-contain rounded-full transition-transform duration-500 group-hover:scale-105"
+                            alt="New Eco Roses"
+                            className="w-full h-full object-contain rounded-full"
+                            draggable={false}
                             onError={(e) => {
                                 (e.currentTarget as HTMLImageElement).src = '/favicon_io/android-chrome-192x192.png';
                             }}
                         />
                     </div>
-                    <p className="font-serif font-black text-[#bfa81f] text-sm tracking-[0.22em] uppercase">
-                        NEW ECO ROSES
-                    </p>
-                    <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1c1917] tracking-tight mt-1">
-                        Staff &amp; Reception Portal
-                    </h1>
-                    <p className="text-xs text-zinc-600 mt-1.5">
-                        Live order fulfilment, boutique check-in &amp; catalog controls
-                    </p>
+                    <div className="font-dm-sans text-[10px] font-medium tracking-[0.42em] uppercase" style={{ color: '#bfa81f' }}>
+                        New Eco Roses
+                    </div>
+                    <div className="text-[22px] sm:text-[26px] font-light leading-none mt-4 tracking-[0.32em] uppercase pl-[0.32em]" style={{ ...WHITE, fontFamily: "'Montserrat', 'DM Sans', sans-serif" }}>
+                        Staff Portal
+                    </div>
                 </div>
 
-                {/* Card Container */}
-                <div className="relative bg-white border border-black/[0.08] rounded-[28px] p-6 sm:p-9 shadow-[0_30px_70px_-20px_rgba(28,25,23,0.18),0_2px_6px_rgba(28,25,23,0.04)] overflow-hidden">
-                    <div className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#1c1917] via-[#bfa81f] to-[#1c1917]" />
-
+                {/* Card */}
+                <div
+                    className="rounded-[28px] p-5 sm:p-6 backdrop-blur-xl"
+                    style={{ background: 'rgba(255,255,255,0.045)', border: '1px solid rgba(255,255,255,0.09)', boxShadow: '0 30px 80px -30px rgba(0,0,0,0.8)' }}
+                >
                     {error && (
-                        <div className="mb-5 p-3.5 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl flex items-start gap-2.5 animate-in fade-in">
-                            <AlertCircle className="w-4 h-4 text-rose-600 flex-shrink-0 mt-0.5" />
+                        <div
+                            className="mb-4 px-3.5 py-3 text-xs rounded-2xl flex items-start gap-2.5"
+                            style={{ background: 'rgba(244,63,94,0.12)', border: '1px solid rgba(244,63,94,0.3)', color: '#fda4af' }}
+                        >
+                            <AlertCircle className="w-4 h-4 flex-shrink-0 mt-px" />
                             <span className="leading-relaxed">{error}</span>
                         </div>
                     )}
 
-                    <form onSubmit={handleSubmit} className="space-y-4">
-                        {/* Outlet Selector */}
+                    <form onSubmit={handleSubmit} className="space-y-5">
+                        {/* Profiles */}
                         <div>
-                            <label className="text-xs font-semibold uppercase tracking-wider text-zinc-600 block mb-1.5">
-                                Select Account
-                            </label>
-                            <div className="relative">
-                                <button
-                                    type="button"
-                                    onClick={() => setOutletDropdownOpen(!outletDropdownOpen)}
-                                    className="w-full bg-white border border-zinc-200 hover:border-[#bfa81f] hover:shadow-sm focus:border-[#bfa81f] focus:ring-1 focus:ring-[#bfa81f]/25 rounded-2xl px-3.5 py-2.5 text-sm text-[#1c1917] focus:outline-none transition-all flex items-center gap-3 cursor-pointer"
-                                >
-                                    <LogoAvatar ring={selectedOutlet.ring} size={38} />
-                                    <div className="flex-1 text-left">
-                                        <div className="font-semibold text-[#1c1917] text-sm leading-none">{selectedOutlet.label}</div>
-                                        <div className="text-[11px] text-zinc-500 mt-0.5">{selectedOutlet.sublabel}</div>
-                                    </div>
-                                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${selectedOutlet.badgeStyle}`}>
-                                        {selectedOutlet.badge}
-                                    </span>
-                                    <ChevronDown size={15} className={`text-zinc-400 transition-transform ${outletDropdownOpen ? 'rotate-180' : ''}`} />
-                                </button>
-
-                                {outletDropdownOpen && (
-                                    <div className="absolute top-full left-0 right-0 mt-2 bg-white border border-zinc-200 rounded-2xl shadow-[0_20px_40px_-12px_rgba(28,25,23,0.25)] z-50 overflow-hidden divide-y divide-zinc-100">
-                                        {OUTLETS.map((outlet) => {
-                                            return (
-                                                <button
-                                                    key={outlet.id}
-                                                    type="button"
-                                                    onClick={() => {
-                                                        setSelectedOutlet(outlet);
-                                                        setOutletDropdownOpen(false);
-                                                        setPassword('');
-                                                        setError(null);
-                                                    }}
-                                                    className={`w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-[#fefce8] transition-colors cursor-pointer ${
-                                                        selectedOutlet.id === outlet.id ? 'bg-[#fefce8]' : ''
-                                                    }`}
-                                                >
-                                                    <LogoAvatar ring={outlet.ring} size={34} />
-                                                    <div className="flex-1">
-                                                        <div className="font-semibold text-[#1c1917] text-sm">{outlet.label}</div>
-                                                        <div className="text-[11px] text-zinc-500">{outlet.sublabel}</div>
-                                                    </div>
-                                                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${outlet.badgeStyle}`}>
-                                                        {outlet.badge}
-                                                    </span>
-                                                </button>
-                                            );
-                                        })}
-                                    </div>
-                                )}
+                            <div className="grid grid-cols-3 gap-2.5">
+                                {OUTLETS.map((o) => {
+                                    const active = selectedOutlet.id === o.id;
+                                    return (
+                                        <button
+                                            key={o.id}
+                                            type="button"
+                                            onClick={() => {
+                                                setSelectedOutlet(o);
+                                                setPassword('');
+                                                setError(null);
+                                            }}
+                                            className="flex flex-col items-center gap-2 rounded-2xl py-3.5 px-1 transition-all duration-200 cursor-pointer active:scale-[0.98]"
+                                            style={{
+                                                background: active ? 'rgba(255,255,255,0.09)' : 'transparent',
+                                                border: `1px solid ${active ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.06)'}`,
+                                                opacity: active ? 1 : 0.6,
+                                            }}
+                                            aria-pressed={active}
+                                        >
+                                            <span
+                                                className="w-11 h-11 rounded-full bg-white p-[5px] flex items-center justify-center"
+                                                style={{ boxShadow: `0 0 0 2px ${active ? o.ring : 'rgba(255,255,255,0.15)'}` }}
+                                            >
+                                                <img
+                                                    src="/favicon_io/android-chrome-192x192.png"
+                                                    alt=""
+                                                    className="w-full h-full object-contain rounded-full"
+                                                    draggable={false}
+                                                />
+                                            </span>
+                                            <span className="text-[12px] font-semibold leading-none" style={WHITE}>{o.short}</span>
+                                        </button>
+                                    );
+                                })}
                             </div>
+                            <p className="text-center text-[11px] mt-3" style={MUTED}>{selectedOutlet.sublabel}</p>
                         </div>
 
                         {/* Password */}
-                        <div>
-                            <div className="flex items-center justify-between mb-1.5">
-                                <label className="text-xs font-semibold uppercase tracking-wider text-zinc-600">
-                                    Password
-                                </label>
-                                <span className="text-[11px] text-[#8a7510] font-medium">Boutique Pin</span>
-                            </div>
-                            <div className="relative">
-                                <Lock className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                                <input
-                                    type={showPassword ? 'text' : 'password'}
-                                    required
-                                    autoFocus
-                                    placeholder="Enter your password"
-                                    value={password}
-                                    onChange={e => setPassword(e.target.value)}
-                                    className="w-full bg-white border border-zinc-200 focus:border-[#bfa81f] focus:ring-4 focus:ring-[#bfa81f]/10 rounded-2xl pl-10 pr-12 py-3 text-sm text-[#1c1917] placeholder-zinc-400 focus:outline-none transition-all font-mono"
-                                />
-                                <button
-                                    type="button"
-                                    onClick={() => setShowPassword(!showPassword)}
-                                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-[#1c1917] transition-colors p-1 cursor-pointer"
-                                    title={showPassword ? 'Hide password' : 'Show password'}
-                                >
-                                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                                </button>
-                            </div>
-                        </div>
-
-                        <div className="pt-2">
+                        <div className="relative">
+                            <Lock className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'rgba(255,255,255,0.4)' }} />
+                            <input
+                                type={showPassword ? 'text' : 'password'}
+                                required
+                                autoFocus
+                                placeholder="Password"
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                                className="w-full h-12 rounded-full pl-11 pr-12 text-sm focus:outline-none transition-all placeholder:text-white/35 focus:border-white/40"
+                                style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', color: '#ffffff' }}
+                            />
                             <button
-                                type="submit"
-                                disabled={loading}
-                                className="w-full bg-gradient-to-b from-[#c9b327] to-[#a89216] hover:from-[#bfa81f] hover:to-[#8f7c10] text-white active:scale-[0.99] font-bold py-3.5 px-4 rounded-2xl text-sm transition-all shadow-[0_8px_20px_-6px_rgba(168,146,22,0.6)] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                                type="button"
+                                onClick={() => setShowPassword(!showPassword)}
+                                className="absolute right-4 top-1/2 -translate-y-1/2 p-1 cursor-pointer"
+                                style={{ color: 'rgba(255,255,255,0.5)' }}
+                                title={showPassword ? 'Hide password' : 'Show password'}
                             >
-                                {loading ? (
-                                    <>
-                                        <Loader2 className="w-4 h-4 animate-spin text-white" />
-                                        <span>Authenticating...</span>
-                                    </>
-                                ) : (
-                                    <>
-                                        <span>Sign In as {selectedOutlet.label}</span>
-                                        <ArrowRight className="w-4 h-4 stroke-[2.5]" />
-                                    </>
-                                )}
+                                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                             </button>
                         </div>
-                    </form>
 
-                    {/* Quick helper note */}
-                    <div className="mt-6 pt-5 border-t border-zinc-100 text-center">
-                        <p className="text-xs text-zinc-500">
-                            Executive or owner access?{' '}
-                            <Link
-                                href="/admin/login"
-                                className="text-[#8a7510] hover:text-[#bfa81f] hover:underline font-semibold inline-flex items-center gap-0.5 ml-1"
-                            >
-                                <span>Admin Console</span>
-                                <ArrowUpRight size={12} />
-                            </Link>
-                        </p>
-                    </div>
+                        <button
+                            type="submit"
+                            disabled={loading}
+                            className="w-full h-12 rounded-full text-sm font-semibold flex items-center justify-center gap-2 transition-all active:scale-[0.99] hover:brightness-95 disabled:opacity-60 cursor-pointer"
+                            style={{ background: '#ffffff', color: '#14110f', boxShadow: '0 12px 30px -12px rgba(255,255,255,0.35)' }}
+                        >
+                            {loading ? (
+                                <>
+                                    <Loader2 className="w-4 h-4 animate-spin" style={{ color: '#14110f' }} />
+                                    <span style={{ color: '#14110f' }}>Signing in...</span>
+                                </>
+                            ) : (
+                                <>
+                                    <span style={{ color: '#14110f' }}>Sign in</span>
+                                    <ArrowRight className="w-4 h-4" style={{ color: '#14110f' }} />
+                                </>
+                            )}
+                        </button>
+                    </form>
                 </div>
 
-                {/* Security Tagline */}
-                <div className="text-center mt-5 text-[11px] text-zinc-500 flex items-center justify-center gap-1.5">
-                    <Shield size={12} className="text-[#bfa81f]" />
-                    <span>Protected staff session with role-based access control</span>
+                <div className="text-center mt-6">
+                    <Link
+                        href="/admin/login"
+                        className="inline-flex items-center gap-1 text-xs transition-colors hover:text-white"
+                        style={MUTED}
+                    >
+                        <span>Admin console</span>
+                        <ArrowUpRight size={12} />
+                    </Link>
                 </div>
             </div>
 
-            {/* Footer with Attribution */}
-            <div className="w-full text-center text-[10px] text-zinc-500 leading-relaxed z-10 pt-4">
-                <div>Designed by{' '}<span className="text-[#1c1917] font-semibold">Aditya Choudhury</span></div>
-                <div className="text-[#8a7510] font-semibold mt-0.5">New Eco Roses</div>
+            <div className="relative z-10 text-[10px] pt-6" style={{ color: 'rgba(255,255,255,0.3)' }}>
+                Designed by Aditya Choudhury
             </div>
         </div>
     );

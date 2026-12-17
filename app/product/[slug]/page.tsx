@@ -482,7 +482,7 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
     };
 
     return (
-        <div className="pt-[72px] sm:pt-[76px] lg:pt-[82px] pb-16 bg-[#faf8f5] min-h-screen">
+        <div className="pt-[72px] sm:pt-[76px] lg:pt-[82px] pb-28 md:pb-16 bg-[#faf8f5] min-h-screen">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 
                 {/* ── 1. Navigation: Breadcrumb Bar (DM Sans) ── */}
@@ -768,7 +768,7 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
                         {/* Buttons: DM Sans Medium (Add to Cart transforms into +/- in-cart quantity controller) */}
                         {hasPrice ? (
                             <div className="space-y-2 mb-3 mt-1">
-                                <div className="flex items-center gap-3">
+                                <div className="hidden md:flex items-center gap-3">
                                     {/* Add to Cart / Interactive In-Cart Quantity Button */}
                                     {currentCartQty === 0 ? (
                                         <button
@@ -895,14 +895,15 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
                                 {displaySuggestions.slice(0, 3).map((item) => {
                                     const isAdded = addedSuggestedId === item.id;
                                     const itemCartCount = items.filter(i => i.slug === item.slug || i.id.startsWith(item.id)).reduce((s, i) => s + i.quantity, 0);
+                                    const sp = getProductPriceInfo(item);
 
                                     return (
                                         <div
                                             key={item.id}
-                                            className="group relative block rounded-xl overflow-hidden border border-gray-200/80 hover:border-[#2d3a27] transition-all bg-white p-1 shadow-2xs hover:shadow-xs text-center"
+                                            className="group relative block rounded-2xl overflow-hidden border border-black/[0.07] hover:border-[#2d3a27]/40 transition-all duration-300 bg-white p-1.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:shadow-[0_10px_24px_-12px_rgba(0,0,0,0.25)] text-left"
                                         >
                                             <Link href={`/product/${item.slug}`} className="block">
-                                                <div className="relative aspect-[4/5] w-full rounded-lg overflow-hidden mb-1 bg-[#faf7f2]">
+                                                <div className="relative aspect-[4/5] w-full rounded-xl overflow-hidden mb-2 bg-[#faf7f2]">
                                                     <Image
                                                         src={item.image_url || '/images/placeholder.webp'}
                                                         alt={item.name}
@@ -911,6 +912,12 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
                                                         sizes="90px"
                                                     />
 
+                                                    {sp.hasPrice && sp.discountPercent > 0 && (
+                                                        <span style={{ ...FONT_DM_SANS, color: '#ffffff' }} className="absolute top-1.5 right-1.5 z-10 text-[9px] font-bold bg-[#2d3a27] px-1.5 py-0.5 rounded-full tracking-wide">
+                                                            {sp.discountPercent}% OFF
+                                                        </span>
+                                                    )}
+
                                                     {/* In-cart count indicator badge on thumbnail */}
                                                     {itemCartCount > 0 && (
                                                         <span className="absolute top-1 left-1 z-10 text-[9px] font-bold bg-[#2d3a27] text-white w-4 h-4 rounded-full flex items-center justify-center shadow-xs">
@@ -918,9 +925,27 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
                                                         </span>
                                                     )}
                                                 </div>
-                                                <p style={FONT_CORMORANT} className="font-cormorant text-xs font-semibold text-[#1c1917] truncate leading-tight px-0.5">
-                                                    {item.name}
-                                                </p>
+                                                <div className="px-1 pb-1">
+                                                    <p style={FONT_CORMORANT} className="font-cormorant text-[13px] sm:text-sm font-semibold text-[#1c1917] truncate leading-tight">
+                                                        {item.name}
+                                                    </p>
+                                                    {sp.hasPrice ? (
+                                                        <div className="mt-1 flex items-baseline gap-1.5 pr-7">
+                                                            <span style={FONT_DM_SANS} className="font-dm-sans text-[13px] font-bold text-[#2d3a27] tabular-nums">
+                                                                ₹{sp.price.toLocaleString('en-IN')}
+                                                            </span>
+                                                            {sp.originalPrice > sp.price && (
+                                                                <span style={FONT_DM_SANS} className="font-dm-sans text-[10px] text-gray-400 line-through tabular-nums">
+                                                                    ₹{sp.originalPrice.toLocaleString('en-IN')}
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                    ) : (
+                                                        <span style={FONT_DM_SANS} className="font-dm-sans mt-1 block text-[10px] font-medium text-gray-400 tracking-wide">
+                                                            Price on request
+                                                        </span>
+                                                    )}
+                                                </div>
                                             </Link>
 
                                             {/* Plus button to add directly to cart (Hover on desktop, always visible on mobile) */}
@@ -931,7 +956,7 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
                                                     e.stopPropagation();
                                                     handleAddSuggestedToCart(item);
                                                 }}
-                                                className={`absolute bottom-5 right-2 z-20 w-6 h-6 rounded-full flex items-center justify-center shadow-sm transition-all duration-200 cursor-pointer ${
+                                                className={`absolute bottom-2.5 right-2.5 z-20 w-7 h-7 rounded-full flex items-center justify-center shadow-sm transition-all duration-200 cursor-pointer ${
                                                     isAdded
                                                         ? 'bg-emerald-600 text-white scale-110'
                                                         : 'bg-[#2d3a27] hover:bg-black text-white opacity-90 sm:opacity-0 sm:group-hover:opacity-100 active:scale-95'
@@ -954,7 +979,7 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
                 </div>
 
                 {/* ── 4. Suggested Products (You May Also Like) ── */}
-                {displaySuggestions.length > 0 && (
+                {displaySuggestions.length > 3 && (
                     <section id="suggested-products" className="mt-10 sm:mt-14 pt-8 border-t border-gray-200/80">
                         <div className="flex items-baseline justify-between mb-6">
                             <div>
@@ -974,7 +999,7 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
                             </Link>
                         </div>
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5 sm:gap-5">
-                            {displaySuggestions.map((p, idx) => (
+                            {displaySuggestions.slice(3).map((p, idx) => (
                                 <ProductCard
                                     key={p.id}
                                     product={p as unknown as { id: string; name: string; image_url: string; slug: string; stock: number; image_scale?: number; tag?: string }}
@@ -1088,6 +1113,75 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
                 </div>
             </div>
 
+            {/* Mobile-only sticky Add To Cart / Buy Now bar */}
+            {hasPrice && (
+                <div
+                    className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-black/[0.08] shadow-[0_-10px_28px_-14px_rgba(0,0,0,0.22)] px-4 pt-3"
+                    style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}
+                >
+                    <div className="flex items-center gap-3">
+                        {currentCartQty === 0 ? (
+                            <button
+                                type="button"
+                                onClick={handleAddToCart}
+                                style={{ ...FONT_DM_SANS, color: '#737530', borderColor: '#737530' }}
+                                className="font-dm-sans flex-1 h-[54px] rounded-xl border bg-white flex items-center justify-center gap-2.5 text-[15px] font-semibold active:scale-[0.98] transition-transform cursor-pointer"
+                            >
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#737530" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                    <path d="M2.5 3.5h2.2l2.6 11.2h10.2a1 1 0 0 0 1-.78L20.8 7.2H5.9" />
+                                    <circle cx="9" cy="19.2" r="1.5" />
+                                    <circle cx="16.6" cy="19.2" r="1.5" />
+                                </svg>
+                                <span style={{ color: '#737530' }}>{justAdded ? 'Added' : 'Add To Cart'}</span>
+                            </button>
+                        ) : (
+                            <div
+                                style={{ ...FONT_DM_SANS, color: '#737530', borderColor: '#737530' }}
+                                className="font-dm-sans flex-1 h-[54px] rounded-xl border bg-white flex items-center justify-between px-2 select-none"
+                            >
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        const targetId = cartItem?.id || variantItemId;
+                                        if (currentCartQty <= 1) removeItem(targetId);
+                                        else updateQuantity(targetId, currentCartQty - 1);
+                                    }}
+                                    className="w-10 h-10 rounded-lg flex items-center justify-center active:scale-95 cursor-pointer"
+                                    aria-label="Decrease quantity in cart"
+                                >
+                                    <Minus size={18} style={{ color: '#737530' }} />
+                                </button>
+                                <span className="text-[15px] font-semibold tabular-nums" style={{ color: '#737530' }}>{currentCartQty}</span>
+                                <button
+                                    type="button"
+                                    onClick={() => updateQuantity(cartItem?.id || variantItemId, currentCartQty + 1)}
+                                    className="w-10 h-10 rounded-lg flex items-center justify-center active:scale-95 cursor-pointer"
+                                    aria-label="Increase quantity in cart"
+                                >
+                                    <Plus size={18} style={{ color: '#737530' }} />
+                                </button>
+                            </div>
+                        )}
+
+                        <button
+                            type="button"
+                            onClick={handleBuyNow}
+                            style={{ ...FONT_DM_SANS, color: '#ffffff', backgroundColor: '#737530' }}
+                            className="font-dm-sans flex-1 h-[54px] rounded-xl flex items-center justify-center gap-2.5 text-[15px] font-semibold active:scale-[0.98] transition-transform cursor-pointer"
+                        >
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <path d="M1.6 8.2h2.6M2.6 11.6h1.8" strokeWidth="1.3" />
+                                <path d="M5.4 3.4h2l2.2 11.3h8.4a1 1 0 0 0 1-.8L20.7 6.6H7.2" />
+                                <path d="M14.7 7.3l-2.6 3.4h2.4l-1.6 2.8" strokeWidth="1.4" />
+                                <circle cx="10.9" cy="18.9" r="1.3" />
+                                <circle cx="17.1" cy="18.9" r="1.3" />
+                            </svg>
+                            <span style={{ color: '#ffffff' }}>Buy Now</span>
+                        </button>
+                    </div>
+                </div>
+            )}
+
             {/* Lightbox Preview Modal */}
             <AnimatePresence>
                 {isImageModalOpen && (
@@ -1129,7 +1223,7 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
             />
 
             {/* Hide floating WP icon when product has no price (inline Enquire button is already shown) */}
-            {hasPrice && <WhatsAppFloat />}
+            {hasPrice && <div className="hidden md:block"><WhatsAppFloat /></div>}
         </div>
     );
 }
