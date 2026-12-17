@@ -2,6 +2,7 @@
 
 import { useState, useEffect, memo } from 'react';
 import Image from 'next/image';
+import { safeImageSrc } from '@/lib/supabase';
 import Link from 'next/link';
 import { Plus, Check, Star, ShoppingCart, Heart } from 'lucide-react';
 import { fetchWhatsappSettings } from '@/lib/supabase';
@@ -95,7 +96,7 @@ function ProductCardInner({ product, index = 0 }: { product: Product; index?: nu
     const allImages = [...new Set([product.image_url, ...(Array.isArray(product.images) ? product.images : [])])]
         .filter((img): img is string => typeof img === 'string' && img.length > 0 && !img.startsWith('HIDDEN::'));
 
-    const primaryImage = allImages[0] || '/images/placeholder.webp';
+    const primaryImage = safeImageSrc(allImages[0] || '/images/placeholder.webp');
     const [imgSrc, setImgSrc] = useState(primaryImage);
     const [retried, setRetried] = useState(false);
 
@@ -103,7 +104,7 @@ function ProductCardInner({ product, index = 0 }: { product: Product; index?: nu
         setImgSrc(primaryImage);
         setRetried(false);
     }, [primaryImage]);
-    const hoverImage = allImages[1] ?? null;
+    const hoverImage = allImages[1] ? safeImageSrc(allImages[1]) : null;
 
     // Priority load the first 6 cards (above-the-fold)
     const isPriority = index < 6;

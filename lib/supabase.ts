@@ -172,15 +172,29 @@ const isCorruptedOrBorrowedImage = (url: string | null | undefined): boolean => 
     return false;
 };
 
+/** Percent-encode local image paths (spaces, &, curly apostrophes, #, ? in file names) so they always load. */
+export const safeImageSrc = (url: string): string => {
+    if (!url || !url.startsWith('/')) return url;
+    const qIdx = url.indexOf('?');
+    const pathPart = qIdx >= 0 ? url.slice(0, qIdx) : url;
+    const query = qIdx >= 0 ? url.slice(qIdx) : '';
+    const encoded = pathPart.split('/').map(seg => {
+        let raw = seg;
+        try { raw = decodeURIComponent(seg); } catch (_) {}
+        return encodeURIComponent(raw);
+    }).join('/');
+    return encoded + query;
+};
+
 const resolveImage = (url: string | null | undefined): string => {
     if (!url || url.startsWith('HIDDEN::')) return '/images/placeholder.webp';
-    return url;
+    return safeImageSrc(url);
 };
 
 const resolveImages = (images: string[] | null | undefined): string[] => {
     if (!images || images.length === 0) return ['/images/placeholder.webp'];
     const valid = images.filter(img => img && !img.startsWith('HIDDEN::') && !img.includes('/images/placeholder') && !img.includes('/images/collections/'));
-    return valid.length > 0 ? valid : ['/images/placeholder.webp'];
+    return valid.length > 0 ? valid.map(safeImageSrc) : ['/images/placeholder.webp'];
 };
 
 // ── Frontend Helpers ──────────────────────────────────────
