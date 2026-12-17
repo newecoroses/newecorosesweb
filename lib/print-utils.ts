@@ -172,6 +172,37 @@ export const BRAND_LOGO_HTML = `
 // Backwards compatibility alias for all existing templates
 const BRAND_LEAVES_EMBLEM = BRAND_LOGO_HTML;
 
+/**
+ * Wait until every image (QR codes, logos) in the print window has finished loading
+ * (or failed / timed out) before opening the print dialog, so QR codes are never blank.
+ */
+function printWhenReady(win: Window, timeoutMs = 6000): void {
+    let done = false;
+    const fire = () => {
+        if (done) return;
+        done = true;
+        try { win.focus(); win.print(); } catch (_) {}
+    };
+    const check = () => {
+        const imgs = Array.from(win.document.images);
+        const pending = imgs.filter(img => !img.complete);
+        if (pending.length === 0) {
+            // let the browser paint the decoded images once
+            setTimeout(fire, 150);
+            return;
+        }
+        let left = pending.length;
+        const onSettle = () => { left -= 1; if (left <= 0) setTimeout(fire, 150); };
+        pending.forEach(img => {
+            img.addEventListener('load', onSettle, { once: true });
+            img.addEventListener('error', onSettle, { once: true });
+        });
+    };
+    setTimeout(fire, timeoutMs); // safety net
+    if (win.document.readyState === 'complete') check();
+    else win.addEventListener('load', check, { once: true });
+}
+
 // ═══════════════════════════════════════════════════════════════════
 // LABEL OPTION 1: ALL-BLACK INK ON WHITE PAPER PRODUCT SHIPPING LABEL
 // Matches User Reference Design 100%: Pure Black Ink, Botanical Lilies,
@@ -192,6 +223,10 @@ export function generateCourierShippingLabel(order: SavedOrder, storeName: strin
     });
 
     const primaryProduct = order.items[0]?.name || 'Premium Flower Bouquet';
+    const escHtml = (v: string) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const productLinesHtml = order.items.length > 0
+        ? order.items.map(it => `<div class="prod-line"><span class="prod-line-name">${escHtml(it.name)}</span><span class="prod-line-qty">× ${it.quantity}</span></div>`).join('')
+        : `<div class="prod-line"><span class="prod-line-name">${escHtml(primaryProduct)}</span></div>`;
     const totalItems = order.items.reduce((sum, it) => sum + it.quantity, 0);
     const totalWeight = (Math.max(1, totalItems) * 0.8).toFixed(1);
 
@@ -530,6 +565,19 @@ export function generateCourierShippingLabel(order: SavedOrder, storeName: strin
     text-overflow: ellipsis;
     max-width: 200px;
   }
+  .prod-lines { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .prod-line { display: flex; align-items: baseline; gap: 6px; }
+  .prod-line-name {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-style: italic;
+    font-size: ${order.items.length > 2 ? 11.5 : order.items.length > 1 ? 12.5 : 14.5}px;
+    font-weight: 700;
+    color: #000000;
+    line-height: 1.2;
+    white-space: normal;
+    word-break: break-word;
+  }
+  .prod-line-qty { font-size: 10.5px; font-weight: 800; color: #000000; white-space: nowrap; }
   .m-val-large {
     font-size: 15px;
     font-weight: 800;
@@ -735,7 +783,7 @@ export function generateCourierShippingLabel(order: SavedOrder, storeName: strin
       </svg>
       <div>
         <div class="m-lbl">PRODUCT</div>
-        <div class="prod-name-ital">${primaryProduct}</div>
+        <div class="prod-lines">${productLinesHtml}</div>
       </div>
     </div>
 
@@ -838,7 +886,7 @@ export function generateCourierShippingLabel(order: SavedOrder, storeName: strin
     if (win) {
         win.document.write(html);
         win.document.close();
-        setTimeout(() => { win.focus(); win.print(); }, 500);
+        printWhenReady(win);
     }
 }
 
@@ -945,7 +993,7 @@ export function generateLuxuryDeliverySlip(order: SavedOrder, storeName: string)
     if (win) {
         win.document.write(html);
         win.document.close();
-        setTimeout(() => { win.focus(); win.print(); }, 500);
+        printWhenReady(win);
     }
 }
 
@@ -1080,7 +1128,7 @@ export function generateBatchManifest(orders: SavedOrder[], storeName: string, d
     if (win) {
         win.document.write(html);
         win.document.close();
-        setTimeout(() => { win.focus(); win.print(); }, 500);
+        printWhenReady(win);
     }
 }
 
@@ -1286,7 +1334,7 @@ ${pages}
     if (win) {
         win.document.write(html);
         win.document.close();
-        setTimeout(() => { win.focus(); win.print(); }, 500);
+        printWhenReady(win);
     }
 }
 
@@ -1375,6 +1423,6 @@ export function generateGiftCard(options: {
     if (win) {
         win.document.write(html);
         win.document.close();
-        setTimeout(() => { win.focus(); win.print(); }, 500);
+        printWhenReady(win);
     }
 }

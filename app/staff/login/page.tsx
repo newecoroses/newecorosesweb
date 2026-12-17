@@ -13,25 +13,21 @@ import {
     Shield,
     ArrowUpRight,
     ChevronDown,
-    Store,
 } from 'lucide-react';
 
-function AtanuDirectorIcon({ size = 15, className = "text-amber-400" }: { size?: number; className?: string }) {
+function LogoAvatar({ ring, size = 36 }: { ring: string; size?: number }) {
     return (
-        <svg
-            width={size}
-            height={size}
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className={className}
+        <span
+            className={`relative flex-shrink-0 rounded-full bg-white p-[3px] ring-2 ${ring} shadow-sm overflow-hidden flex items-center justify-center`}
+            style={{ width: size, height: size }}
         >
-            <path d="M12 2l2.4 4.8 5.3.8-3.8 3.7.9 5.3L12 16.1 7.2 18.6l.9-5.3-3.8-3.7 5.3-.8L12 2z" fill="currentColor" fillOpacity="0.25" />
-            <circle cx="12" cy="12" r="2.2" fill="currentColor" />
-        </svg>
+            <img
+                src="/favicon_io/android-chrome-192x192.png"
+                alt="New Eco Roses"
+                className="w-full h-full object-contain rounded-full"
+                draggable={false}
+            />
+        </span>
     );
 }
 
@@ -40,8 +36,7 @@ const OUTLETS = [
         id: 'atanu',
         label: 'Atanu',
         sublabel: 'Boutique Director',
-        icon: AtanuDirectorIcon,
-        iconColor: 'text-[#8a7510]',
+        ring: 'ring-[#bfa81f]',
         badge: 'Director',
         badgeStyle: 'bg-[#fefce8] text-[#8a7510] border-[#bfa81f]/40',
     },
@@ -49,8 +44,7 @@ const OUTLETS = [
         id: 'tollygunge',
         label: 'Tollygunge Store',
         sublabel: 'Outlet Staff Login',
-        icon: Store,
-        iconColor: 'text-emerald-700',
+        ring: 'ring-emerald-600/70',
         badge: 'Store',
         badgeStyle: 'bg-emerald-50 text-emerald-700 border-emerald-200',
     },
@@ -58,8 +52,7 @@ const OUTLETS = [
         id: 'alipore',
         label: 'Alipore Store',
         sublabel: 'Outlet Staff Login',
-        icon: Store,
-        iconColor: 'text-sky-700',
+        ring: 'ring-sky-600/70',
         badge: 'Store',
         badgeStyle: 'bg-sky-50 text-sky-700 border-sky-200',
     },
@@ -109,11 +102,10 @@ export default function StaffLoginPage() {
         }
     };
 
-    const OutletIcon = selectedOutlet.icon;
-
     return (
         <div className="min-h-screen bg-[#faf7f2] text-[#1c1917] flex flex-col justify-between items-center px-4 py-8 sm:py-12 relative overflow-hidden font-sans select-none">
             {/* Ambient Background Golden Glow */}
+            <div className="absolute inset-0 opacity-[0.35] pointer-events-none" style={{ backgroundImage: 'radial-gradient(rgba(28,25,23,0.07) 1px, transparent 1px)', backgroundSize: '22px 22px' }} />
             <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-gradient-to-b from-[#bfa81f]/15 via-transparent to-transparent blur-3xl pointer-events-none" />
             <div className="absolute top-1/3 -left-40 w-96 h-96 bg-[#bfa81f]/10 rounded-full blur-3xl pointer-events-none" />
             <div className="absolute bottom-1/4 -right-40 w-96 h-96 bg-[#bfa81f]/10 rounded-full blur-3xl pointer-events-none" />
@@ -122,13 +114,13 @@ export default function StaffLoginPage() {
             <div className="w-full max-w-md relative z-10 my-auto py-6">
                 {/* Branding */}
                 <div className="text-center mb-7">
-                    <div className="w-16 h-16 rounded-2xl overflow-hidden bg-white border border-[#bfa81f]/35 shadow-md flex items-center justify-center p-2 mb-4 mx-auto group">
+                    <div className="w-20 h-20 rounded-full overflow-hidden bg-white ring-1 ring-[#bfa81f]/40 shadow-[0_10px_30px_-8px_rgba(191,168,31,0.45)] flex items-center justify-center p-2.5 mb-4 mx-auto group">
                         <img
                             src="/favicon_io/android-chrome-512x512.png"
                             alt="New Eco Roses Logo"
                             width={64}
                             height={64}
-                            className="w-full h-full object-contain rounded-xl transition-transform group-hover:scale-105"
+                            className="w-full h-full object-contain rounded-full transition-transform duration-500 group-hover:scale-105"
                             onError={(e) => {
                                 (e.currentTarget as HTMLImageElement).src = '/favicon_io/android-chrome-192x192.png';
                             }}
@@ -146,7 +138,7 @@ export default function StaffLoginPage() {
                 </div>
 
                 {/* Card Container */}
-                <div className="relative bg-white border border-black/[0.08] rounded-3xl p-6 sm:p-8 shadow-[0_20px_50px_-15px_rgba(28,25,23,0.12)] overflow-hidden">
+                <div className="relative bg-white border border-black/[0.08] rounded-[28px] p-6 sm:p-9 shadow-[0_30px_70px_-20px_rgba(28,25,23,0.18),0_2px_6px_rgba(28,25,23,0.04)] overflow-hidden">
                     <div className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#1c1917] via-[#bfa81f] to-[#1c1917]" />
 
                     {error && (
@@ -166,11 +158,9 @@ export default function StaffLoginPage() {
                                 <button
                                     type="button"
                                     onClick={() => setOutletDropdownOpen(!outletDropdownOpen)}
-                                    className="w-full bg-[#faf7f2] border border-zinc-200 hover:border-[#bfa81f] focus:border-[#bfa81f] focus:ring-1 focus:ring-[#bfa81f]/25 rounded-xl px-4 py-3 text-sm text-[#1c1917] focus:outline-none transition-all flex items-center gap-3 cursor-pointer"
+                                    className="w-full bg-white border border-zinc-200 hover:border-[#bfa81f] hover:shadow-sm focus:border-[#bfa81f] focus:ring-1 focus:ring-[#bfa81f]/25 rounded-2xl px-3.5 py-2.5 text-sm text-[#1c1917] focus:outline-none transition-all flex items-center gap-3 cursor-pointer"
                                 >
-                                    <div className="w-7 h-7 rounded-lg bg-white border border-black/[0.08] flex items-center justify-center flex-shrink-0">
-                                        <OutletIcon size={15} className={selectedOutlet.iconColor} />
-                                    </div>
+                                    <LogoAvatar ring={selectedOutlet.ring} size={38} />
                                     <div className="flex-1 text-left">
                                         <div className="font-semibold text-[#1c1917] text-sm leading-none">{selectedOutlet.label}</div>
                                         <div className="text-[11px] text-zinc-500 mt-0.5">{selectedOutlet.sublabel}</div>
@@ -182,9 +172,8 @@ export default function StaffLoginPage() {
                                 </button>
 
                                 {outletDropdownOpen && (
-                                    <div className="absolute top-full left-0 right-0 mt-1.5 bg-white border border-zinc-200 rounded-xl shadow-xl z-50 overflow-hidden divide-y divide-zinc-100">
+                                    <div className="absolute top-full left-0 right-0 mt-2 bg-white border border-zinc-200 rounded-2xl shadow-[0_20px_40px_-12px_rgba(28,25,23,0.25)] z-50 overflow-hidden divide-y divide-zinc-100">
                                         {OUTLETS.map((outlet) => {
-                                            const Icon = outlet.icon;
                                             return (
                                                 <button
                                                     key={outlet.id}
@@ -199,9 +188,7 @@ export default function StaffLoginPage() {
                                                         selectedOutlet.id === outlet.id ? 'bg-[#fefce8]' : ''
                                                     }`}
                                                 >
-                                                    <div className="w-7 h-7 rounded-lg bg-[#faf7f2] border border-black/[0.06] flex items-center justify-center flex-shrink-0">
-                                                        <Icon size={14} className={outlet.iconColor} />
-                                                    </div>
+                                                    <LogoAvatar ring={outlet.ring} size={34} />
                                                     <div className="flex-1">
                                                         <div className="font-semibold text-[#1c1917] text-sm">{outlet.label}</div>
                                                         <div className="text-[11px] text-zinc-500">{outlet.sublabel}</div>
@@ -234,7 +221,7 @@ export default function StaffLoginPage() {
                                     placeholder="Enter your password"
                                     value={password}
                                     onChange={e => setPassword(e.target.value)}
-                                    className="w-full bg-[#faf7f2] border border-zinc-200 focus:border-[#bfa81f] focus:ring-1 focus:ring-[#bfa81f]/25 rounded-xl pl-10 pr-12 py-3 text-sm text-[#1c1917] placeholder-zinc-400 focus:outline-none transition-all font-mono"
+                                    className="w-full bg-white border border-zinc-200 focus:border-[#bfa81f] focus:ring-4 focus:ring-[#bfa81f]/10 rounded-2xl pl-10 pr-12 py-3 text-sm text-[#1c1917] placeholder-zinc-400 focus:outline-none transition-all font-mono"
                                 />
                                 <button
                                     type="button"
@@ -251,7 +238,7 @@ export default function StaffLoginPage() {
                             <button
                                 type="submit"
                                 disabled={loading}
-                                className="w-full bg-[#bfa81f] hover:bg-[#a89216] text-white active:scale-[0.99] font-bold py-3.5 px-4 rounded-xl text-sm transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                                className="w-full bg-gradient-to-b from-[#c9b327] to-[#a89216] hover:from-[#bfa81f] hover:to-[#8f7c10] text-white active:scale-[0.99] font-bold py-3.5 px-4 rounded-2xl text-sm transition-all shadow-[0_8px_20px_-6px_rgba(168,146,22,0.6)] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                             >
                                 {loading ? (
                                     <>

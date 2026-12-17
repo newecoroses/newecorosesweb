@@ -3,6 +3,16 @@ import { supabaseAdmin } from './supabase-admin';
 export interface ProductExtraMeta {
     pre_order?: boolean;
     same_day_delivery?: boolean;
+    /** Hours needed to prepare/deliver when same-day delivery is on */
+    prep_hours?: number;
+    /** Last order time for same-day delivery, 24h "HH:MM" */
+    same_day_cutoff?: string;
+    /** Days needed for delivery when same-day is off (1 = next day) */
+    delivery_lead_days?: number;
+    /** Minimum days in advance a pre-order must be booked */
+    preorder_days?: number;
+    /** Optional delivery note shown to customers */
+    delivery_note?: string;
     variants?: { label: string; price: number }[];
     updated_at?: string;
     updated_by?: string;

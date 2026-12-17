@@ -1,41 +1,9 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import {
-    ShoppingBag,
-    Search,
-    RefreshCw,
-    CheckCircle2,
-    Clock,
-    Truck,
-    X,
-    Phone,
-    MapPin,
-    Plus,
-    ChevronRight,
-    MessageSquare,
-    Store,
-    Bell,
-    BellRing,
-    Download,
-    Printer,
-    Tag,
-    FileText,
-    CheckSquare,
-    Square,
-    Gift,
-    Sparkles,
-    ChevronDown,
-    ShieldCheck,
-    AlertCircle,
-    Trash2,
-} from 'lucide-react';
-import { PageHeader } from '@/components/admin/ui/page-header';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/admin/ui/card';
-import { Badge } from '@/components/admin/ui/badge';
+import { Search, RefreshCw, X, Plus, Copy, Check, Trash2, BellRing, Eye, Tag, FileText, ChevronDown, Printer, Gift } from 'lucide-react';
 import { SavedOrder } from '@/lib/order-cache';
 import { AddOrderModal } from '@/components/admin/add-order-modal';
-import { LuxuryStartButton } from '@/components/ui/luxury-start-button';
 import {
     parseSpecialNote,
     generateCourierShippingLabel,
@@ -44,13 +12,17 @@ import {
     generateProductManifest,
     generateGiftCard,
 } from '@/lib/print-utils';
+import { useProductImages, ProductThumb, LiveLink } from '@/lib/order-images';
 import { getStaffCache, setStaffCache, enqueueStaffMutation } from '@/lib/staff-cache';
+
+/* ── Types & constants ─────────────────────────────────────── */
+type Status = SavedOrder['status'];
+type Tab = 'all' | 'preparing' | 'transit' | 'delivered' | 'cancelled' | 'payment';
 
 interface StaffInfo {
     id: string; name: string; role: string;
     storeId?: 'director' | 'tollygunge' | 'alipore';
     username?: string;
-    permissions?: { canAssignOrders?: boolean; canViewAllStores?: boolean; canDownloadLabels?: boolean };
 }
 
 const STORE_NAMES: Record<string, string> = {
@@ -59,22 +31,39 @@ const STORE_NAMES: Record<string, string> = {
     director: 'Boutique Director',
 };
 
+const STATUS_META: Record<Status, { label: string; pill: string; dot: string }> = {
+    confirmed: { label: 'Confirmed', pill: 'bg-violet-50 text-violet-700', dot: 'bg-violet-500' },
+    paid: { label: 'Paid', pill: 'bg-emerald-50 text-emerald-700', dot: 'bg-emerald-500' },
+    processing: { label: 'In Transit', pill: 'bg-sky-50 text-sky-700', dot: 'bg-sky-500' },
+    delivered: { label: 'Delivered', pill: 'bg-emerald-50 text-emerald-700', dot: 'bg-emerald-500' },
+    cancelled: { label: 'Cancelled', pill: 'bg-zinc-100 text-zinc-600', dot: 'bg-zinc-400' },
+    payment_pending: { label: 'Pending', pill: 'bg-orange-50 text-orange-700', dot: 'bg-orange-500' },
+    payment_failed: { label: 'Failed', pill: 'bg-rose-50 text-rose-700', dot: 'bg-rose-500' },
+};
+
 const ASSEMBLY_CHECKLIST = [
-    { id: 'bouquet', label: 'Bouquet / Arrangement' },
-    { id: 'msg_card', label: 'Message Card' },
-    { id: 'flower_food', label: 'Flower Food Sachet' },
-    { id: 'ribbon', label: 'Ribbon & Wrapping' },
-    { id: 'luxury_bag', label: 'Luxury Carry Bag' },
+    { id: 'bouquet', label: 'Bouquet' },
+    { id: 'msg_card', label: 'Message card' },
+    { id: 'flower_food', label: 'Flower food' },
+    { id: 'ribbon', label: 'Ribbon & wrap' },
+    { id: 'luxury_bag', label: 'Carry bag' },
 ];
 
+const PAGE_SIZE = 25;
+const inr = (n: number) => `₹${(n || 0).toLocaleString('en-IN')}`;
+
+/* ── Audio (single shared context — new contexts per beep exhaust the browser limit) ── */
+let sharedCtx: AudioContext | null = null;
 function beepAudio() {
     try {
-        const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+        if (!sharedCtx) sharedCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
+        const ctx = sharedCtx;
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.frequency.value = 880;
         osc.type = 'sine';
-        gain.gain.setValueAtTime(0.4, ctx.currentTime);
+        gain.gain.setValueAtTime(0.35, ctx.currentTime);
         gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
         osc.connect(gain);
         gain.connect(ctx.destination);
@@ -83,1005 +72,742 @@ function beepAudio() {
     } catch {}
 }
 
-// ─── Premium Atelier SVGs ─────────────────────────────────────────────────────
-
-function ShieldVerifiedSvg({ className = "w-4 h-4 text-emerald-400" }: { className?: string }) {
+/* ── Small UI pieces ───────────────────────────────────────── */
+function StatusPill({ status }: { status: Status }) {
+    const m = STATUS_META[status] ?? { label: status, pill: 'bg-zinc-100 text-zinc-600', dot: 'bg-zinc-400' };
     return (
-        <svg className={className} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M12 2L3 6V11.5C3 17.5 7 21.5 12 22C17 21.5 21 17.5 21 11.5V6L12 2Z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" fill="currentColor" fillOpacity="0.12" />
-            <path d="M8.5 11.8L10.8 14.1L15.5 9.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <span className={`inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-full whitespace-nowrap ${m.pill}`}>
+            <span className={`w-1.5 h-1.5 rounded-full ${m.dot}`} />
+            {m.label}
+        </span>
     );
 }
 
-function FlowerCrownSvg({ className = "w-4 h-4 text-zinc-300" }: { className?: string }) {
+function OutletPill({ store }: { store?: string | null }) {
+    if (!store) return <span className="text-xs text-zinc-400">—</span>;
+    const sky = store === 'alipore';
     return (
-        <svg className={className} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M12 21C16.9706 21 21 16.9706 21 12C21 7.02944 16.9706 3 12 3C7.02944 3 3 7.02944 3 12C3 16.9706 7.02944 21 12 21Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="1 3" />
-            <path d="M12 7C13 9 14.5 10 16.5 10C14.5 11.5 13.5 13 13.5 15C13.5 17 14.5 18 16.5 19C14.5 19 13 17.5 12 15.5C11 17.5 9.5 19 7.5 19C9.5 18 10.5 17 10.5 15C10.5 13 9.5 11.5 7.5 10C9.5 10 11 9 12 7Z" fill="currentColor" fillOpacity="0.1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-            <circle cx="12" cy="13" r="1.5" fill="currentColor" />
-        </svg>
+        <span className="inline-flex items-center gap-1.5 text-xs text-[#1c1917]">
+            <span className={`w-2 h-2 rounded-full ${sky ? 'bg-sky-500' : 'bg-emerald-500'}`} />
+            {sky ? 'Alipore' : 'Tollygunge'}
+        </span>
     );
 }
 
-function LuxuryVanSvg({ className = "w-4 h-4 text-zinc-400" }: { className?: string }) {
+interface Opt { value: string; label: string; dot: string }
+function PopSelect({ value, options, onChange, placeholder, align = 'left' }: {
+    value: string; options: Opt[]; onChange: (v: string) => void; placeholder?: string; align?: 'left' | 'right';
+}) {
+    const [open, setOpen] = useState(false);
+    const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+    const btnRef = useRef<HTMLButtonElement>(null);
+    const current = options.find(o => o.value === value);
+
+    useEffect(() => {
+        if (!open) return;
+        const close = () => setOpen(false);
+        window.addEventListener('scroll', close, true);
+        window.addEventListener('resize', close);
+        return () => { window.removeEventListener('scroll', close, true); window.removeEventListener('resize', close); };
+    }, [open]);
+
+    const toggle = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        if (!open && btnRef.current) {
+            const r = btnRef.current.getBoundingClientRect();
+            const menuW = 208, menuH = options.length * 44 + 12;
+            const top = r.bottom + 8 + menuH > window.innerHeight ? Math.max(8, r.top - menuH - 8) : r.bottom + 8;
+            const left = align === 'right' ? Math.max(8, r.right - menuW) : Math.min(r.left, window.innerWidth - menuW - 8);
+            setPos({ top, left });
+        }
+        setOpen(o => !o);
+    };
+
     return (
-        <svg className={className} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M1 4H15V17H1V4Z" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M15 8H19L23 12V17H15V8Z" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-            <circle cx="5.5" cy="18.5" r="2.5" stroke="currentColor" strokeWidth="1.7" fill="currentColor" fillOpacity="0.2" />
-            <circle cx="18.5" cy="18.5" r="2.5" stroke="currentColor" strokeWidth="1.7" fill="currentColor" fillOpacity="0.2" />
-        </svg>
+        <>
+            <button
+                ref={btnRef}
+                type="button"
+                onClick={toggle}
+                className={`h-9 pl-3 pr-2.5 rounded-full border bg-white text-[13px] text-[#1c1917] inline-flex items-center gap-2 transition-all cursor-pointer ${
+                    open ? 'border-zinc-400 ring-4 ring-black/5' : 'border-zinc-200 hover:border-zinc-400'
+                }`}
+            >
+                <span className={`w-2 h-2 rounded-full ${current?.dot || 'bg-zinc-300'}`} />
+                <span className="whitespace-nowrap">{current?.label || placeholder || 'Select'}</span>
+                <ChevronDown size={14} className={`text-zinc-400 transition-transform ${open ? 'rotate-180' : ''}`} />
+            </button>
+            {open && pos && (
+                <>
+                    <div className="fixed inset-0 z-[290]" onClick={e => { e.stopPropagation(); setOpen(false); }} />
+                    <div
+                        className="fixed z-[291] w-52 p-1.5 rounded-2xl bg-white border border-black/[0.06] shadow-[0_24px_50px_-12px_rgba(28,25,23,0.28)]"
+                        style={{ top: pos.top, left: pos.left }}
+                        onClick={e => e.stopPropagation()}
+                    >
+                        {options.map(o => (
+                            <button
+                                key={o.value || 'none'}
+                                type="button"
+                                onClick={() => { onChange(o.value); setOpen(false); }}
+                                className={`w-full h-11 px-3 rounded-xl flex items-center gap-3 text-sm text-left transition-colors cursor-pointer ${
+                                    o.value === value ? 'bg-[#faf7f2]' : 'hover:bg-[#faf7f2]'
+                                }`}
+                            >
+                                <span className={`w-2.5 h-2.5 rounded-full ${o.dot}`} />
+                                <span className="flex-1 text-[#1c1917]">{o.label}</span>
+                                {o.value === value && <Check size={15} className="text-[#1c1917]" />}
+                            </button>
+                        ))}
+                    </div>
+                </>
+            )}
+        </>
     );
 }
 
-function ManifestSvg({ className = "w-4 h-4 text-emerald-400" }: { className?: string }) {
-    return (
-        <svg className={className} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M14 2H6C4.89543 2 4 2.89543 4 4V20C4 21.1046 4.89543 22 6 22H18C19.1046 22 20 21.1046 20 20V8L14 2Z" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" fill="currentColor" fillOpacity="0.08" />
-            <path d="M14 2V8H20" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M9 13H15" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-            <path d="M9 17H13" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-        </svg>
-    );
-}
+const OUTLET_OPTS: Opt[] = [
+    { value: '', label: 'Unassigned', dot: 'bg-zinc-300' },
+    { value: 'tollygunge', label: 'Tollygunge', dot: 'bg-emerald-500' },
+    { value: 'alipore', label: 'Alipore', dot: 'bg-sky-500' },
+];
+const STATUS_OPTS_STORE: Opt[] = (['confirmed', 'processing', 'delivered', 'cancelled'] as Status[]).map(s => ({
+    value: s, label: STATUS_META[s].label, dot: STATUS_META[s].dot,
+}));
+const STATUS_OPTS_DIRECTOR: Opt[] = (['confirmed', 'paid', 'processing', 'delivered', 'cancelled', 'payment_pending', 'payment_failed'] as Status[]).map(s => ({
+    value: s, label: STATUS_META[s].label, dot: STATUS_META[s].dot,
+}));
 
+const iconBtn =
+    'w-8 h-8 rounded-full hover:bg-zinc-100 text-zinc-500 hover:text-[#1c1917] flex items-center justify-center transition-colors cursor-pointer';
+const darkBtn =
+    'h-10 px-5 rounded-full bg-[#1c1917] hover:bg-[#3a3532] text-sm font-medium inline-flex items-center gap-2 transition-colors cursor-pointer';
+const lightBtn =
+    'h-10 px-4 rounded-full bg-white border border-black/[0.08] hover:border-zinc-400 text-[13px] text-[#1c1917] inline-flex items-center gap-2 transition-colors cursor-pointer';
+
+/* ── Page ──────────────────────────────────────────────────── */
 export default function StaffOrdersPage() {
+    const { candidates, liveUrl } = useProductImages();
     const cachedOrders = getStaffCache<SavedOrder[]>('staff_orders');
     const cachedStaff = getStaffCache<StaffInfo>('staff_auth');
 
     const [orders, setOrders] = useState<SavedOrder[]>(() => cachedOrders || []);
     const [loading, setLoading] = useState(() => !cachedOrders?.length);
     const [search, setSearch] = useState('');
-    const [statusFilter, setStatusFilter] = useState<'all' | 'confirmed' | 'processing' | 'delivered' | 'cancelled' | 'paid' | 'payment_failed' | 'payment_pending'>('all');
-    const [selectedOrder, setSelectedOrder] = useState<SavedOrder | null>(null);
+    const [tab, setTab] = useState<Tab>('all');
+    const [limit, setLimit] = useState(PAGE_SIZE);
+    const [selectedId, setSelectedId] = useState<string | null>(null);
     const [addOrderOpen, setAddOrderOpen] = useState(false);
     const [staff, setStaff] = useState<StaffInfo | null>(() => cachedStaff);
     const [checklist, setChecklist] = useState<Record<string, boolean>>({});
     const [alertOrder, setAlertOrder] = useState<SavedOrder | null>(null);
-    const beepIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+    const [copied, setCopied] = useState<string | null>(null);
+    const beepRef = useRef<ReturnType<typeof setInterval> | null>(null);
+    const alertRef = useRef<SavedOrder | null>(null);
+    alertRef.current = alertOrder;
 
-    // ── Fetch staff session ───────────────────────────────────────
+    /* checklist persistence */
+    useEffect(() => {
+        try {
+            const raw = localStorage.getItem('ner_staff_checklist');
+            if (raw) setChecklist(JSON.parse(raw));
+        } catch {}
+    }, []);
+    const toggleCheck = (key: string) =>
+        setChecklist(prev => {
+            const next = { ...prev, [key]: !prev[key] };
+            try { localStorage.setItem('ner_staff_checklist', JSON.stringify(next)); } catch {}
+            return next;
+        });
+
+    /* staff session */
     useEffect(() => {
         if (cachedStaff) return;
         fetch('/api/staff/auth').then(r => r.json()).then(d => {
-            if (d.authenticated && d.staff) {
-                setStaff(d.staff);
-                setStaffCache('staff_auth', d.staff);
-            }
+            if (d.authenticated && d.staff) { setStaff(d.staff); setStaffCache('staff_auth', d.staff); }
         }).catch(() => {});
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     const isDirector = staff?.role === 'director' || staff?.role === 'supervisor' || staff?.storeId === 'director' || staff?.username === 'atanu';
     const storeId = staff?.storeId;
+    const isStoreStaff = Boolean(!isDirector && storeId && storeId !== 'director');
     const storeName = storeId ? STORE_NAMES[storeId] || 'Store Counter' : 'Boutique Director';
 
-    // ── Fetch orders ──────────────────────────────────────────────
+    /* fetch orders */
     const fetchOrders = useCallback(async (silent = false) => {
-        if (!silent && !getStaffCache<SavedOrder[]>('staff_orders')?.length) {
-            setLoading(true);
-        }
+        if (!silent) setLoading(true);
         try {
             const res = await fetch('/api/orders', { cache: 'no-store' });
             const data = await res.json();
-            if (data.success && data.orders) {
+            if (data.success && Array.isArray(data.orders)) {
                 setOrders(data.orders);
                 setStaffCache('staff_orders', data.orders);
             }
         } catch {}
         finally { setLoading(false); }
     }, []);
+    useEffect(() => { fetchOrders(Boolean(cachedOrders?.length)); /* eslint-disable-next-line */ }, [fetchOrders]);
 
-    useEffect(() => { fetchOrders(Boolean(cachedOrders?.length)); }, [fetchOrders]);
-
-    // ── Live alert polling (store staff only) ─────────────────────
+    /* live alerts (store staff) */
     useEffect(() => {
-        if (isDirector || !storeId || storeId === 'director') return;
-
+        if (!isStoreStaff) return;
         const poll = async () => {
+            if (alertRef.current) return;
             try {
                 const res = await fetch('/api/staff/notify');
                 const data = await res.json();
-                if (data.unacknowledged && data.unacknowledged.length > 0 && !alertOrder) {
-                    setAlertOrder(data.unacknowledged[0]);
-                    setOrders(prev => {
-                        const exists = prev.find(o => o.id === data.unacknowledged[0].id);
-                        if (!exists) return [data.unacknowledged[0], ...prev];
-                        return prev.map(o => o.id === data.unacknowledged[0].id ? data.unacknowledged[0] : o);
-                    });
+                const first = data?.unacknowledged?.[0];
+                if (first) {
+                    setAlertOrder(first);
+                    setOrders(prev => (prev.some(o => o.id === first.id) ? prev.map(o => (o.id === first.id ? first : o)) : [first, ...prev]));
                 }
             } catch {}
         };
-
-        const interval = setInterval(poll, 8000);
+        const t = setInterval(poll, 8000);
         poll();
-        return () => clearInterval(interval);
-    }, [isDirector, storeId, alertOrder]);
+        return () => clearInterval(t);
+    }, [isStoreStaff]);
 
-    // ── Continuous Beep while alert is visible ────────────────────
     useEffect(() => {
+        if (beepRef.current) { clearInterval(beepRef.current); beepRef.current = null; }
         if (alertOrder) {
             beepAudio();
-            beepIntervalRef.current = setInterval(() => beepAudio(), 1500);
-        } else {
-            if (beepIntervalRef.current) clearInterval(beepIntervalRef.current);
+            beepRef.current = setInterval(beepAudio, 1500);
         }
-        return () => { if (beepIntervalRef.current) clearInterval(beepIntervalRef.current); };
+        return () => { if (beepRef.current) clearInterval(beepRef.current); };
     }, [alertOrder]);
 
-    // ── Acknowledge order (0ms optimistic + background sync) ──────
+    /* mutations — optimistic with rollback */
+    const patchOrder = (orderId: string, patch: Partial<SavedOrder>) =>
+        setOrders(prev => {
+            const next = prev.map(o => (o.id === orderId ? { ...o, ...patch } : o));
+            setStaffCache('staff_orders', next);
+            return next;
+        });
+
+    const sendPatch = async (body: Record<string, unknown>) => {
+        const res = await fetch('/api/orders', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.success === false) throw new Error('Update failed');
+        return data;
+    };
+
     const handleAcknowledge = (order: SavedOrder) => {
         setAlertOrder(null);
-        setOrders(prev => {
-            const next = prev.map(o => o.id === order.id ? { ...o, storeAcknowledged: true, status: 'processing' as const } : o);
-            setStaffCache('staff_orders', next);
-            return next;
-        });
-        enqueueStaffMutation('staff_orders', async () => {
-            await Promise.all([
-                fetch('/api/orders', {
-                    method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ orderId: order.id, storeAcknowledged: true }),
-                }),
-                fetch('/api/orders', {
-                    method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ orderId: order.id, status: 'processing' }),
-                }),
-            ]).catch(() => {});
-        });
-    };
-
-    // ── Assign order to store (director only, 0ms optimistic) ────
-    const handleAssign = (orderId: string, store: 'tollygunge' | 'alipore' | null) => {
-        setOrders(prev => {
-            const next = prev.map(o => o.id === orderId ? { ...o, assignedStore: store ?? undefined } : o);
-            setStaffCache('staff_orders', next);
-            return next;
-        });
-        if (selectedOrder?.id === orderId) setSelectedOrder(prev => prev ? { ...prev, assignedStore: store ?? undefined } : null);
-        enqueueStaffMutation('staff_orders', async () => {
-            await fetch('/api/orders', {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ orderId, assignedStore: store }),
-            }).catch(() => {});
-        });
-    };
-
-    // ── Update Order Delivery Status (0ms optimistic) ─────────────
-    const handleUpdateStatus = (orderId: string, newStatus: SavedOrder['status']) => {
-        setOrders(prev => {
-            const next = prev.map(o => o.id === orderId ? { ...o, status: newStatus } : o);
-            setStaffCache('staff_orders', next);
-            return next;
-        });
-        if (selectedOrder?.id === orderId) setSelectedOrder(prev => prev ? { ...prev, status: newStatus } : null);
+        const prev = { storeAcknowledged: order.storeAcknowledged, status: order.status };
+        patchOrder(order.id, { storeAcknowledged: true, status: 'processing' });
         enqueueStaffMutation('staff_orders', async () => {
             try {
-                const res = await fetch('/api/orders', {
-                    method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ orderId, status: newStatus }),
-                });
-                const data = await res.json();
-                if (data.success && data.order) {
-                    setOrders(prev => {
-                        const next = prev.map(o => o.id === orderId ? data.order : o);
+                await sendPatch({ orderId: order.id, storeAcknowledged: true });
+                await sendPatch({ orderId: order.id, status: 'processing' });
+            } catch {
+                patchOrder(order.id, prev);
+            }
+        });
+    };
+
+    const handleAssign = (orderId: string, store: string) => {
+        const prev = orders.find(o => o.id === orderId)?.assignedStore;
+        const next = (store || null) as 'tollygunge' | 'alipore' | null;
+        patchOrder(orderId, { assignedStore: next ?? undefined });
+        enqueueStaffMutation('staff_orders', async () => {
+            try { await sendPatch({ orderId, assignedStore: next }); }
+            catch { patchOrder(orderId, { assignedStore: prev }); }
+        });
+    };
+
+    const handleUpdateStatus = (orderId: string, newStatus: Status) => {
+        const prev = orders.find(o => o.id === orderId)?.status;
+        if (!prev || prev === newStatus) return;
+        patchOrder(orderId, { status: newStatus });
+        enqueueStaffMutation('staff_orders', async () => {
+            try {
+                const data = await sendPatch({ orderId, status: newStatus });
+                if (data.order) {
+                    setOrders(p => {
+                        const next = p.map(o => (o.id === orderId ? data.order : o));
                         setStaffCache('staff_orders', next);
                         return next;
                     });
-                    if (selectedOrder?.id === orderId) setSelectedOrder(data.order);
                 }
-            } catch {}
+            } catch {
+                patchOrder(orderId, { status: prev });
+            }
         });
     };
 
-    // ── Delete Order Handler (0ms optimistic + rollback on fail) ──
     const handleDeleteOrder = (orderId: string, orderNumber: string) => {
-        if (!confirm(`Are you sure you want to permanently remove Order #${orderNumber} from database?`)) return;
-        const prevSnapshot = orders;
+        if (!isDirector) return;
+        if (!confirm(`Permanently delete order ${orderNumber}? This cannot be undone.`)) return;
+        const snapshot = orders;
         setOrders(prev => {
-            const next = prev.filter(o => o.id !== orderId && o.orderNumber !== orderNumber);
+            const next = prev.filter(o => o.id !== orderId);
             setStaffCache('staff_orders', next);
             return next;
         });
-        setSelectedOrder(null);
+        setSelectedId(null);
         enqueueStaffMutation('staff_orders', async () => {
             try {
-                const res = await fetch(`/api/orders?orderNumber=${encodeURIComponent(orderNumber)}`, {
-                    method: 'DELETE',
-                });
-                const data = await res.json();
-                if (!res.ok || !data.success) {
-                    throw new Error('Delete failed');
-                }
-            } catch (err) {
-                console.error('Failed to delete order:', err);
-                setOrders(prevSnapshot);
-                setStaffCache('staff_orders', prevSnapshot);
+                const res = await fetch(`/api/orders?orderNumber=${encodeURIComponent(orderNumber)}`, { method: 'DELETE' });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.success) throw new Error('Delete failed');
+            } catch {
+                setOrders(snapshot);
+                setStaffCache('staff_orders', snapshot);
             }
         });
     };
 
-    // ── Filtered orders ───────────────────────────────────────────
+    const copy = (text: string, key: string) => {
+        navigator.clipboard?.writeText(text).then(() => {
+            setCopied(key);
+            setTimeout(() => setCopied(c => (c === key ? null : c)), 1400);
+        }).catch(() => {});
+    };
+
+    /* derived lists */
+    const scoped = useMemo(
+        () => (isStoreStaff ? orders.filter(o => o.assignedStore === storeId) : orders),
+        [orders, isStoreStaff, storeId]
+    );
+
+    const inTab = useCallback((o: SavedOrder, t: Tab) => {
+        switch (t) {
+            case 'all': return o.status !== 'payment_failed' && o.status !== 'payment_pending';
+            case 'preparing': return o.status === 'confirmed' || o.status === 'paid';
+            case 'transit': return o.status === 'processing';
+            case 'delivered': return o.status === 'delivered';
+            case 'cancelled': return o.status === 'cancelled';
+            case 'payment': return o.status === 'payment_failed' || o.status === 'payment_pending';
+        }
+    }, []);
+
+    const counts = useMemo(() => {
+        const c: Record<Tab, number> = { all: 0, preparing: 0, transit: 0, delivered: 0, cancelled: 0, payment: 0 };
+        (Object.keys(c) as Tab[]).forEach(t => { c[t] = scoped.filter(o => inTab(o, t)).length; });
+        return c;
+    }, [scoped, inTab]);
+
     const filtered = useMemo(() => {
-        return orders.filter(o => {
-            // Exclude pending and failed payments from florist preparation view unless explicitly filtered
-            if (statusFilter === 'all') {
-                if (o.status === 'payment_failed' || o.status === 'payment_pending') return false;
-            } else if (o.status !== statusFilter) {
-                return false;
-            }
-            if (!isDirector && storeId && storeId !== 'director') {
-                if (o.assignedStore !== storeId) return false;
-            }
-            const matchSearch =
-                o.orderNumber.toLowerCase().includes(search.toLowerCase()) ||
-                o.customer.name.toLowerCase().includes(search.toLowerCase()) ||
-                o.customer.phone.includes(search) ||
-                o.shippingAddress.city.toLowerCase().includes(search.toLowerCase());
-            return matchSearch;
+        const q = search.trim().toLowerCase();
+        return scoped
+            .filter(o => inTab(o, tab))
+            .filter(o => {
+                if (!q) return true;
+                return (
+                    (o.orderNumber || '').toLowerCase().includes(q) ||
+                    (o.customer?.name || '').toLowerCase().includes(q) ||
+                    (o.customer?.phone || '').includes(q) ||
+                    (o.shippingAddress?.city || '').toLowerCase().includes(q) ||
+                    (o.shippingAddress?.line1 || '').toLowerCase().includes(q)
+                );
+            })
+            .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    }, [scoped, tab, search, inTab]);
+
+    useEffect(() => { setLimit(PAGE_SIZE); }, [tab, search]);
+
+    const selectedOrder = useMemo(() => orders.find(o => o.id === selectedId) || null, [orders, selectedId]);
+
+    const tabs: { key: Tab; label: string }[] = [
+        { key: 'all', label: 'All' },
+        { key: 'preparing', label: 'Preparing' },
+        { key: 'transit', label: 'In Transit' },
+        { key: 'delivered', label: 'Delivered' },
+        { key: 'cancelled', label: 'Cancelled' },
+        ...(isDirector ? [{ key: 'payment' as Tab, label: 'Payments' }] : []),
+    ];
+
+    const printName = (o: SavedOrder) => (isDirector ? (o.assignedStore ? STORE_NAMES[o.assignedStore] : 'New Eco Roses') : storeName);
+    const nextStatus = (s: Status): { to: Status; label: string } | null =>
+        s === 'confirmed' || s === 'paid' ? { to: 'processing', label: 'Dispatch' } : s === 'processing' ? { to: 'delivered', label: 'Delivered' } : null;
+    const statusOpts = isDirector ? STATUS_OPTS_DIRECTOR : STATUS_OPTS_STORE;
+
+    const giftCard = (o: SavedOrder) => {
+        const note = o.specialNote || '';
+        const p = parseSpecialNote(note);
+        generateGiftCard({
+            recipientName: p['recipient_name'] || o.customer.name,
+            senderName: p['sender_name'] || '',
+            message: p['message'] || note,
+            occasion: p['occasion'] || '',
+            orderNumber: o.orderNumber,
         });
-    }, [orders, search, statusFilter, isDirector, storeId]);
-
-    const confirmedCount = filtered.filter(o => o.status === 'confirmed' || o.status === 'paid').length;
-    const processingCount = filtered.filter(o => o.status === 'processing').length;
-    const deliveredCount = filtered.filter(o => o.status === 'delivered').length;
-
-    const getStatusBadge = (status: SavedOrder['status']) => {
-        switch (status) {
-            case 'paid': return <Badge variant="default" className="bg-emerald-600 text-white"><CheckCircle2 size={10} /> Paid</Badge>;
-            case 'confirmed': return <Badge variant="default"><Clock size={10} /> Confirmed</Badge>;
-            case 'processing': return <Badge variant="info"><Truck size={10} /> In Transit</Badge>;
-            case 'delivered': return <Badge variant="success"><CheckCircle2 size={10} /> Delivered</Badge>;
-            case 'cancelled': return <Badge variant="destructive">Cancelled</Badge>;
-            case 'payment_pending': return <Badge variant="warning" className="bg-amber-50 text-amber-800 border-amber-200 animate-pulse"><Clock size={10} /> Awaiting Payment</Badge>;
-            case 'payment_failed': return <Badge variant="destructive" className="bg-rose-50 text-rose-700 border-rose-200"><AlertCircle size={10} /> Payment Failed</Badge>;
-            default: return <Badge variant="secondary">{status}</Badge>;
-        }
     };
-
-    const getAssignedBadge = (order: SavedOrder) => {
-        if (!order.assignedStore) {
-            return (
-                <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-[#fefce8] text-[#8a7510] border border-[#bfa81f]/40 animate-pulse">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#bfa81f] animate-ping inline-block flex-shrink-0" />
-                    Unassigned
-                </span>
-            );
-        }
-        const color = order.assignedStore === 'tollygunge'
-            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-            : 'bg-sky-50 text-sky-700 border-sky-200';
-        return (
-            <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full border ${color}`}>
-                {STORE_NAMES[order.assignedStore]}
-            </span>
-        );
-    };
-
-    const todayOrders = useMemo(() => {
-        return filtered.filter(o => {
-            const d = new Date(o.createdAt);
-            const today = new Date();
-            return d.toDateString() === today.toDateString();
-        });
-    }, [filtered]);
 
     return (
-        <div className="space-y-6">
-            {/* ── Live Alert Overlay ─────────────────────────── */}
+        <div className="max-w-6xl mx-auto space-y-8">
+            {/* Live alert */}
             {alertOrder && (
-                <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/50 backdrop-blur-sm">
-                    <div className="animate-pulse-slow max-w-md w-full mx-4 bg-white border-2 border-[#bfa81f] rounded-3xl p-8 text-center shadow-2xl space-y-5">
-                        <div className="w-16 h-16 rounded-full bg-[#fefce8] border-2 border-[#bfa81f] flex items-center justify-center mx-auto animate-bounce">
-                            <BellRing size={28} className="text-[#8a7510]" />
+                <div className="fixed inset-0 z-[300] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+                    <div className="w-full max-w-sm bg-white rounded-3xl p-8 text-center shadow-2xl">
+                        <div className="w-16 h-16 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto animate-bounce">
+                            <BellRing size={26} />
                         </div>
-                        <div>
-                            <p className="text-[#8a7510] text-xs font-bold uppercase tracking-widest mb-1">New Order Assigned to Your Store</p>
-                            <h2 className="text-[#1c1917] text-2xl font-extrabold">Order #{alertOrder.orderNumber}</h2>
-                            <p className="text-zinc-700 text-sm mt-1">{alertOrder.customer.name} &middot; ₹{alertOrder.total.toLocaleString('en-IN')}</p>
-                            <p className="text-zinc-500 text-xs mt-1">{alertOrder.shippingAddress.line1}, {alertOrder.shippingAddress.city}</p>
-                        </div>
-                        <LuxuryStartButton
+                        <h2 className="mt-5 text-xl font-semibold text-[#1c1917]">{alertOrder.orderNumber}</h2>
+                        <p className="mt-1 text-sm text-[#1c1917]">{alertOrder.customer.name} · {inr(alertOrder.total)}</p>
+                        <p className="mt-1 text-xs text-zinc-500">{alertOrder.shippingAddress.line1}, {alertOrder.shippingAddress.city}</p>
+                        <button
                             onClick={() => handleAcknowledge(alertOrder)}
-                            variant="amber"
-                            size="lg"
-                            className="w-full justify-center shadow-lg shadow-[#bfa81f]/20"
-                            text="✓ Acknowledge & Start Preparing"
-                        />
-                        <p className="text-zinc-500 text-[11px]">Continuous audio alarm stops upon acknowledging</p>
+                            className="mt-7 w-full h-12 rounded-full bg-[#1c1917] hover:bg-[#3a3532] text-sm font-medium transition-colors cursor-pointer inline-flex items-center justify-center gap-2"
+                            style={{ color: '#ffffff' }}
+                        >
+                            <Check size={16} />
+                            <span>Accept</span>
+                        </button>
                     </div>
                 </div>
             )}
 
-            {/* ── Page Header ───────────────────────────────── */}
-            <PageHeader
-                title="Orders & Fulfilment"
-                description={isDirector ? 'All store bookings, assignment & dispatch control' : `${storeName} — Assigned orders & delivery management`}
-                tag={isDirector ? 'Director View' : storeName}
-            >
-                <button
-                    onClick={() => fetchOrders(false)}
-                    disabled={loading}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-[#fefce8] text-[#1c1917] text-xs font-semibold border border-zinc-200 hover:border-[#bfa81f]/50 transition-colors cursor-pointer shadow-xs"
-                >
-                    <RefreshCw size={13} className={loading ? 'animate-spin text-[#8a7510]' : 'text-[#8a7510]'} />
-                    <span>Refresh</span>
-                </button>
-
-                {/* Batch Manifest */}
-                <LuxuryStartButton
-                    onClick={() => generateBatchManifest(todayOrders.length > 0 ? todayOrders : filtered, storeName)}
-                    variant="emerald"
-                    size="sm"
-                    text="Daily Batch Manifest"
-                    icon={<FileText size={13} className="text-emerald-600" />}
-                />
-
-                <LuxuryStartButton
-                    onClick={() => setAddOrderOpen(true)}
-                    variant="amber"
-                    size="sm"
-                    text="Add Manual Order"
-                    icon={<Plus size={14} className="stroke-[2.5]" />}
-                />
-            </PageHeader>
-
-            {/* ── Stats Cards ───────────────────────────────── */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                {[
-                    { key: 'all' as const, label: 'Total Orders', count: filtered.length, icon: ShoppingBag, desc: 'All bookings' },
-                    { key: 'confirmed' as const, label: 'Awaiting Prep', count: confirmedCount, icon: Clock, desc: 'Ready to prepare' },
-                    { key: 'processing' as const, label: 'In Transit', count: processingCount, icon: Truck, desc: 'Out on road' },
-                    { key: 'delivered' as const, label: 'Delivered', count: deliveredCount, icon: CheckCircle2, desc: 'Completed' },
-                ].map(card => {
-                    const isSelected = statusFilter === card.key;
-                    const Icon = card.icon;
-                    return (
-                        <div
-                            key={card.key}
-                            onClick={() => setStatusFilter(card.key)}
-                            className={`p-5 rounded-2xl border transition-all cursor-pointer group shadow-xs ${
-                                isSelected
-                                    ? 'bg-[#bfa81f] text-white border-[#a89216] shadow-md shadow-[#bfa81f]/20'
-                                    : 'bg-white border-zinc-200 hover:border-[#bfa81f]/50 text-[#1c1917]'
-                            }`}
-                        >
-                            <div className="flex items-center justify-between gap-2 mb-3">
-                                <span className={`text-xs font-semibold uppercase tracking-wider ${isSelected ? 'text-white/90' : 'text-zinc-500'}`}>{card.label}</span>
-                                <div className={`w-9 h-9 rounded-xl flex items-center justify-center border flex-shrink-0 ${isSelected ? 'bg-white text-[#8a7510] border-transparent' : 'bg-[#fefce8] text-[#8a7510] border-[#bfa81f]/25'}`}>
-                                    <Icon size={16} />
-                                </div>
-                            </div>
-                            <div className="flex items-baseline justify-between gap-2">
-                                <span className={`text-2xl sm:text-3xl font-extrabold tracking-tight tabular-nums ${isSelected ? 'text-white' : 'text-[#1c1917]'}`}>
-                                    {loading ? '—' : card.count}
-                                </span>
-                                <span className={`text-[11px] font-medium ${isSelected ? 'text-white/85' : 'text-zinc-500'}`}>{card.desc}</span>
-                            </div>
-                        </div>
-                    );
-                })}
+            {/* Header */}
+            <div className="flex items-center justify-between gap-4 flex-wrap">
+                <h1 className="text-2xl font-semibold tracking-tight text-[#1c1917]">Orders</h1>
+                <div className="flex items-center gap-2">
+                    <button onClick={() => fetchOrders(false)} disabled={loading} aria-label="Refresh" className="w-10 h-10 rounded-full bg-white border border-black/[0.08] hover:border-zinc-400 text-zinc-600 flex items-center justify-center transition-colors cursor-pointer">
+                        <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
+                    </button>
+                    <button
+                        onClick={() => filtered.length && generateBatchManifest(filtered, storeName)}
+                        disabled={filtered.length === 0}
+                        title="Print the orders currently listed"
+                        className={`${lightBtn} disabled:opacity-40 disabled:cursor-not-allowed`}
+                    >
+                        <FileText size={14} />
+                        <span>Batch</span>
+                    </button>
+                    <button onClick={() => setAddOrderOpen(true)} className={darkBtn} style={{ color: '#ffffff' }}>
+                        <Plus size={15} />
+                        <span>Order</span>
+                    </button>
+                </div>
             </div>
 
-            {/* ── Orders Table ──────────────────────────────── */}
-            <Card>
-                <CardHeader className="flex flex-row items-center justify-between flex-wrap gap-4">
-                    <div>
-                        <CardTitle>{statusFilter === 'all' ? 'All Orders' : statusFilter === 'confirmed' ? 'Awaiting Preparation' : statusFilter === 'processing' ? 'In Transit' : statusFilter === 'delivered' ? 'Delivered' : 'Cancelled'}</CardTitle>
-                        <CardDescription>Showing {filtered.length} order{filtered.length !== 1 ? 's' : ''}</CardDescription>
-                    </div>
-                    <div className="flex items-center gap-2 flex-wrap">
-                        <div className="relative">
-                            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" />
-                            <input
-                                type="text"
-                                placeholder="Search by order #, phone, name..."
-                                value={search}
-                                onChange={e => setSearch(e.target.value)}
-                                className="pl-9 pr-4 py-2 bg-[#faf7f2] border border-zinc-200 rounded-xl text-xs text-[#1c1917] placeholder:text-zinc-400 focus:outline-none focus:border-[#bfa81f] w-64"
-                            />
-                        </div>
-                        {statusFilter !== 'all' && (
-                            <button onClick={() => setStatusFilter('all')} className="text-xs text-[#8a7510] hover:text-[#1c1917] underline px-2 cursor-pointer font-medium">Clear</button>
-                        )}
-                    </div>
-                </CardHeader>
+            {/* Stat cards (also act as filters) */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                {([
+                    { key: 'all' as Tab, label: 'All', grad: 'from-violet-500 to-purple-900', sh: 'rgba(88,28,135,0.7)' },
+                    { key: 'preparing' as Tab, label: 'Preparing', grad: 'from-emerald-500 to-emerald-800', sh: 'rgba(6,95,70,0.7)' },
+                    { key: 'transit' as Tab, label: 'In Transit', grad: 'from-sky-500 to-sky-800', sh: 'rgba(3,105,161,0.7)' },
+                    { key: 'delivered' as Tab, label: 'Delivered', grad: 'from-rose-500 to-rose-800', sh: 'rgba(159,18,57,0.7)' },
+                ]).map(c => (
+                    <button
+                        key={c.key}
+                        onClick={() => setTab(c.key)}
+                        className={`text-left rounded-3xl p-6 bg-gradient-to-br ${c.grad} transition-all cursor-pointer hover:-translate-y-0.5 ${
+                            tab === c.key ? 'ring-4 ring-offset-2 ring-black/10' : 'opacity-90 hover:opacity-100'
+                        }`}
+                        style={{ boxShadow: `0 14px 30px -14px ${c.sh}` }}
+                    >
+                        <p className="text-xs font-medium tracking-wide" style={{ color: 'rgba(255,255,255,0.8)' }}>{c.label}</p>
+                        <p className="mt-3 text-3xl font-semibold tracking-tight tabular-nums" style={{ color: '#ffffff' }}>
+                            {loading && orders.length === 0 ? '–' : counts[c.key]}
+                        </p>
+                    </button>
+                ))}
+            </div>
 
-                <CardContent className="px-0 py-0">
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-left border-collapse text-xs">
-                            <thead>
-                                <tr className="border-b border-zinc-200 bg-[#faf7f2] text-zinc-500 uppercase text-[10px] tracking-wider font-semibold">
-                                    <th className="py-4 px-4 text-center">#</th>
-                                    <th className="py-4 px-5">Order #</th>
-                                    <th className="py-4 px-5">Customer &amp; Phone</th>
-                                    <th className="py-4 px-5">Delivery Location</th>
-                                    <th className="py-4 px-5">Items</th>
-                                    <th className="py-4 px-4 text-right">Amount</th>
-                                    {isDirector && <th className="py-4 px-5">Assign Store</th>}
-                                    <th className="py-4 px-5">Status</th>
-                                    <th className="py-4 px-5 text-center">Print Suite</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-zinc-100">
-                                {loading ? (
-                                    <tr><td colSpan={isDirector ? 9 : 8} className="py-12 text-center text-zinc-500">Loading orders...</td></tr>
-                                ) : filtered.length === 0 ? (
-                                    <tr><td colSpan={isDirector ? 9 : 8} className="py-12 text-center text-zinc-500">
-                                        {!isDirector && storeId !== 'director' ? 'No orders assigned to this store yet. The director will assign orders shortly.' : 'No orders found. Click "Add Manual Order" to create one.'}
-                                    </td></tr>
-                                ) : (
-                                    filtered.map((o, idx) => (
-                                        <tr key={o.id} className={`hover:bg-[#fefce8]/70 transition-colors ${
-                                            !o.assignedStore
-                                                ? 'bg-[#fefce8]'
-                                                : o.storeAcknowledged === false && o.assignedStore
-                                                    ? 'bg-rose-50/70'
-                                                    : ''
-                                        }`}>
-                                            <td className="py-4 px-4 text-center font-mono font-bold text-zinc-400">#{idx + 1}</td>
-                                            <td className="py-4 px-5 font-mono font-bold text-[#1c1917]">
-                                                <button onClick={() => setSelectedOrder(o)} className="hover:text-[#8a7510] hover:underline cursor-pointer">{o.orderNumber}</button>
-                                                <div className="mt-0.5">{getAssignedBadge(o)}</div>
-                                            </td>
-                                            <td className="py-4 px-5">
-                                                <p className="font-semibold text-[#1c1917]">{o.customer.name}</p>
-                                                <span className="flex items-center gap-1 text-[11px] text-zinc-500 font-mono"><Phone size={10} />{o.customer.phone}</span>
-                                            </td>
-                                            <td className="py-4 px-5 text-zinc-600">
-                                                <span className="flex items-center gap-1.5"><MapPin size={12} className="text-[#8a7510] flex-shrink-0" /><span className="truncate max-w-[180px]">{o.shippingAddress.line1}, {o.shippingAddress.city}</span></span>
-                                            </td>
-                                            <td className="py-4 px-5 text-zinc-600">
-                                                <div className="flex flex-col gap-0.5">
-                                                    {o.items.slice(0, 2).map((item, i) => <span key={i} className="truncate max-w-[200px]">{item.quantity}× {item.name}</span>)}
-                                                    {o.items.length > 2 && <span className="text-[10px] text-zinc-500">+{o.items.length - 2} more</span>}
-                                                </div>
-                                            </td>
-                                            <td className="py-4 px-4 text-right font-bold text-[#1c1917] tabular-nums">₹{o.total.toLocaleString('en-IN')}</td>
-                                            {isDirector && (
-                                                <td className="py-4 px-5">
-                                                    <select
-                                                        value={o.assignedStore || ''}
-                                                        onChange={e => handleAssign(o.id, (e.target.value || null) as any)}
-                                                        className={`px-2.5 py-1.5 rounded-xl text-xs focus:outline-none cursor-pointer transition-all border ${
-                                                            !o.assignedStore
-                                                                ? 'bg-[#fefce8] border-[#bfa81f] text-[#8a7510] font-semibold shadow-xs'
-                                                                : 'bg-white border-zinc-200 text-[#1c1917] focus:border-[#bfa81f]'
-                                                        }`}
-                                                    >
-                                                        <option value="">Assign Store...</option>
-                                                        <option value="tollygunge">Tollygunge</option>
-                                                        <option value="alipore">Alipore</option>
-                                                    </select>
-                                                </td>
-                                            )}
-                                            <td className="py-4 px-5">
-                                                <select
-                                                    value={o.status}
-                                                    onChange={e => handleUpdateStatus(o.id, e.target.value as any)}
-                                                    className={`px-2.5 py-1.5 rounded-xl text-xs focus:outline-none cursor-pointer border ${
-                                                        o.status === 'payment_failed'
-                                                            ? 'bg-rose-50 border-rose-200 text-rose-700'
-                                                            : o.status === 'paid'
-                                                            ? 'bg-emerald-50 border-emerald-200 text-emerald-700 font-semibold'
-                                                            : 'bg-white border-zinc-200 text-[#1c1917] focus:border-[#bfa81f]'
-                                                    }`}
+            {/* Secondary filters + search */}
+            <div className="flex items-center gap-3 flex-wrap">
+                {([
+                    { key: 'cancelled' as Tab, label: 'Cancelled' },
+                    ...(isDirector ? [{ key: 'payment' as Tab, label: 'Payments' }] : []),
+                ]).map(t => (
+                    <button
+                        key={t.key}
+                        onClick={() => setTab(tab === t.key ? 'all' : t.key)}
+                        className={`h-10 px-4 rounded-full border text-[13px] inline-flex items-center gap-2 transition-colors cursor-pointer ${
+                            tab === t.key ? 'bg-[#1c1917] border-[#1c1917]' : 'bg-white border-black/[0.08] hover:border-[#1c1917] text-[#1c1917]'
+                        }`}
+                        style={tab === t.key ? { color: '#ffffff' } : undefined}
+                    >
+                        {t.label}
+                        <span className={`text-[11px] tabular-nums ${tab === t.key ? 'opacity-70' : 'text-zinc-400'}`}>{counts[t.key]}</span>
+                    </button>
+                ))}
+                <div className="relative ml-auto w-full sm:w-72">
+                    <Search size={15} className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400" />
+                    <input
+                        value={search}
+                        onChange={e => setSearch(e.target.value)}
+                        placeholder="Search"
+                        className="w-full h-10 pl-11 pr-10 rounded-full bg-white border border-black/[0.08] focus:border-zinc-400 focus:ring-4 focus:ring-black/5 text-sm text-[#1c1917] placeholder:text-zinc-400 focus:outline-none transition-all"
+                    />
+                    {search && (
+                        <button onClick={() => setSearch('')} aria-label="Clear" className="absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full hover:bg-zinc-100 text-zinc-400 flex items-center justify-center cursor-pointer">
+                            <X size={13} />
+                        </button>
+                    )}
+                </div>
+            </div>
+
+            {/* Orders list */}
+            <div className="space-y-4">
+                <div className="flex items-baseline justify-between px-1">
+                    <h2 className="text-lg font-semibold tracking-tight text-[#1c1917]">
+                        {tab === 'all' ? 'Orders' : tabs.find(t => t.key === tab)?.label}
+                    </h2>
+                    <span className="text-sm text-zinc-400 tabular-nums">{filtered.length}</span>
+                </div>
+
+                {loading && orders.length === 0 ? (
+                    <div className="bg-white rounded-3xl border border-black/[0.06] py-16 text-center text-zinc-400">…</div>
+                ) : filtered.length === 0 ? (
+                    <div className="bg-white rounded-3xl border border-black/[0.06] py-16 text-center text-sm text-zinc-400">No orders</div>
+                ) : (
+                    filtered.slice(0, limit).map(o => {
+                        const p = parseSpecialNote(o.specialNote);
+                        const nx = nextStatus(o.status);
+                        const attention = isDirector ? !o.assignedStore : o.storeAcknowledged === false;
+                        const meta = STATUS_META[o.status];
+                        return (
+                            <div
+                                key={o.id}
+                                onClick={() => setSelectedId(o.id)}
+                                className="group relative bg-white rounded-3xl border border-black/[0.06] hover:border-black/[0.14] hover:shadow-[0_18px_40px_-20px_rgba(28,25,23,0.22)] transition-all cursor-pointer overflow-hidden"
+                            >
+                                <span className={`absolute left-0 top-6 bottom-6 w-[3px] rounded-r-full ${meta?.dot || 'bg-zinc-300'}`} />
+                                <div className="flex flex-wrap items-center gap-x-8 gap-y-5 p-6 pl-7">
+                                    {/* Product thumb */}
+                                    <div className="relative flex-shrink-0">
+                                        <ProductThumb item={o.items[0] || {}} candidates={o.items[0] ? candidates(o.items[0]) : []} size={76} />
+                                        {o.items.length > 1 && (
+                                            <span
+                                                className="absolute bottom-1 right-1 min-w-[20px] h-5 px-1.5 rounded-full bg-[#1c1917] text-[10px] font-medium flex items-center justify-center"
+                                                style={{ color: '#ffffff' }}
+                                            >
+                                                +{o.items.length - 1}
+                                            </span>
+                                        )}
+                                    </div>
+
+                                    {/* Info */}
+                                    <div className="flex-1 basis-[240px] min-w-0">
+                                        <div className="flex items-center gap-2.5">
+                                            {attention && <span className="relative flex w-2 h-2 flex-shrink-0"><span className="absolute inline-flex w-full h-full rounded-full bg-rose-400 opacity-60 animate-ping" /><span className="relative inline-flex w-2 h-2 rounded-full bg-rose-500" /></span>}
+                                            <span className="font-mono text-sm font-semibold text-[#1c1917] tracking-tight">{o.orderNumber}</span>
+                                            <span className="text-xs text-zinc-400">
+                                                {new Date(o.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                                            </span>
+                                        </div>
+                                        <p className="mt-1.5 text-[15px] font-medium text-[#1c1917] truncate">{o.customer.name}</p>
+                                        <p className="mt-1 text-[13px] text-zinc-500 truncate flex items-center gap-1.5">
+                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0 text-zinc-400"><path d="M12 21s-6.5-5.6-6.5-10.8a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21Z" /><circle cx="12" cy="10.2" r="2.2" /></svg>
+                                            <span className="truncate">{[o.shippingAddress?.line1, o.shippingAddress?.city].filter(Boolean).join(', ')}</span>
+                                        </p>
+                                        <p className="mt-1 text-[13px] text-zinc-400 truncate">
+                                            {o.items[0] ? `${o.items[0].quantity}× ${o.items[0].name}` : '—'}
+                                            {p['delivery_window'] ? ` · ${p['delivery_window']}` : ''}
+                                        </p>
+                                    </div>
+
+                                    {/* Controls */}
+                                    <div className="flex items-center gap-2 flex-wrap" onClick={e => e.stopPropagation()}>
+                                        {isDirector && (
+                                            <PopSelect value={o.assignedStore || ''} options={OUTLET_OPTS} placeholder="Assign" onChange={v => handleAssign(o.id, v)} />
+                                        )}
+                                        <PopSelect value={o.status} options={statusOpts} onChange={v => handleUpdateStatus(o.id, v as Status)} align="right" />
+                                    </div>
+
+                                    {/* Amount + actions */}
+                                    <div className="flex flex-col items-end gap-2.5 ml-auto" onClick={e => e.stopPropagation()}>
+                                        <p className="text-2xl font-semibold tracking-tight text-[#1c1917] tabular-nums">{inr(o.total)}</p>
+                                        <div className="flex items-center gap-1">
+                                            {nx && (
+                                                <button
+                                                    onClick={() => handleUpdateStatus(o.id, nx.to)}
+                                                    className="h-9 px-4 rounded-full bg-[#1c1917] hover:bg-[#3a3532] text-xs font-medium transition-colors cursor-pointer mr-1"
+                                                    style={{ color: '#ffffff' }}
                                                 >
-                                                    <option value="confirmed">Confirmed</option>
-                                                    <option value="paid">Paid (Verified)</option>
-                                                    <option value="processing">In Transit</option>
-                                                    <option value="delivered">Delivered</option>
-                                                    <option value="cancelled">Cancelled</option>
-                                                    <option value="payment_pending">Awaiting Payment</option>
-                                                    <option value="payment_failed">Payment Failed</option>
-                                                </select>
-                                            </td>
-                                            <td className="py-4 px-5 text-center">
-                                                <div className="flex items-center gap-1.5 justify-center">
-                                                    <button
-                                                        onClick={() => setSelectedOrder(o)}
-                                                        className="px-2.5 py-1.5 rounded-xl bg-[#faf7f2] hover:bg-[#fefce8] text-[#1c1917] text-xs font-semibold border border-zinc-200 hover:border-[#bfa81f]/50 transition-colors cursor-pointer"
-                                                    >
-                                                        Details
-                                                    </button>
-                                                    <button
-                                                        onClick={() => generateCourierShippingLabel(o, storeName)}
-                                                        title="Print Product Shipping Label (with QR Code)"
-                                                        className="p-1.5 rounded-lg bg-[#faf7f2] hover:bg-[#fefce8] text-[#8a7510] border border-zinc-200 hover:border-[#bfa81f]/50 cursor-pointer transition-colors"
-                                                    >
-                                                        <Tag size={12} />
-                                                    </button>
-                                                    <button
-                                                        onClick={() => generateProductManifest(o, storeName)}
-                                                        title="Print Product Manifest (Per-Bouquet Docket)"
-                                                        className="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 cursor-pointer transition-colors"
-                                                    >
-                                                        <FileText size={12} />
-                                                    </button>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    ))
-                                )}
-                            </tbody>
-                        </table>
-                    </div>
-                </CardContent>
-            </Card>
+                                                    {nx.label}
+                                                </button>
+                                            )}
+                                            <button onClick={() => setSelectedId(o.id)} title="Details" className={iconBtn}><Eye size={15} /></button>
+                                            <button onClick={() => generateCourierShippingLabel(o, printName(o))} title="Shipping label" className={iconBtn}><Tag size={15} /></button>
+                                            <button onClick={() => generateProductManifest(o, printName(o))} title="Product manifest" className={iconBtn}><FileText size={15} /></button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        );
+                    })
+                )}
 
-            {/* ── Order Detail Modal ────────────────────────── */}
+                {filtered.length > limit && (
+                    <div className="pt-2 text-center">
+                        <button onClick={() => setLimit(l => l + PAGE_SIZE)} className={lightBtn}>
+                            <span>More</span>
+                            <span className="text-zinc-400 text-xs tabular-nums">{filtered.length - limit}</span>
+                        </button>
+                    </div>
+                )}
+            </div>
+
+            {/* Detail modal */}
             {selectedOrder && (() => {
-                const note = selectedOrder.specialNote || '';
-                const parsedNote = parseSpecialNote(note);
-                const isPaid = selectedOrder.status === 'paid' || selectedOrder.paymentStatus === 'captured';
-                const isFailed = selectedOrder.status === 'payment_failed';
-                const isPending = selectedOrder.status === 'payment_pending';
+                const o = selectedOrder;
+                const p = parseSpecialNote(o.specialNote);
+                const isPaid = o.status === 'paid' || o.paymentStatus === 'captured';
+                const isFailed = o.status === 'payment_failed';
+                const isPending = o.status === 'payment_pending';
+                const unverified = !isPaid && !isFailed && !isPending && o.paymentMethod?.toLowerCase() === 'online' && !o.paymentId;
+                const msg = p['message'] || o.specialNote || '';
+                const CopyBtn = ({ text, k }: { text: string; k: string }) => (
+                    <button onClick={() => copy(text, k)} title="Copy" className="w-6 h-6 rounded-full hover:bg-zinc-100 text-zinc-400 hover:text-[#1c1917] flex items-center justify-center cursor-pointer">
+                        {copied === k ? <Check size={12} className="text-emerald-600" /> : <Copy size={12} />}
+                    </button>
+                );
 
                 return (
-                    <div
-                        className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 lg:p-8 bg-black/50 backdrop-blur-md overflow-y-auto animate-in fade-in duration-200"
-                        onClick={() => setSelectedOrder(null)}
-                    >
-                        <div
-                            className="relative w-full max-w-4xl lg:max-w-5xl bg-white text-[#1c1917] border border-[#bfa81f]/30 rounded-3xl shadow-2xl flex flex-col max-h-[92vh] overflow-hidden my-auto"
-                            onClick={e => e.stopPropagation()}
-                        >
-                            {/* Modal Header Bar */}
-                            <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-200 bg-[#faf7f2] flex-shrink-0">
-                                <div className="flex items-center gap-3.5 min-w-0">
-                                    <div className="w-10 h-10 rounded-2xl bg-white border border-[#bfa81f]/30 flex items-center justify-center flex-shrink-0 p-1.5 overflow-hidden shadow-xs">
-                                        <img src="/favicon_io/android-chrome-192x192.png" alt="Atelier Logo" className="w-full h-full object-contain" />
-                                    </div>
+                    <div className="fixed inset-0 z-[250] flex items-center justify-center p-3 sm:p-6 bg-black/40 backdrop-blur-sm" onClick={() => setSelectedId(null)}>
+                        <div className="w-full max-w-3xl max-h-[92vh] flex flex-col bg-white rounded-3xl shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
+                            {/* Header */}
+                            <div className="flex items-center justify-between gap-4 px-6 py-5 border-b border-zinc-100">
+                                <div className="flex items-center gap-3 min-w-0 flex-wrap">
+                                    <img src="/favicon_io/android-chrome-192x192.png" alt="" className="w-9 h-9 rounded-full ring-1 ring-black/[0.08] p-0.5 bg-white" />
                                     <div className="min-w-0">
-                                        <div className="flex items-center gap-2 flex-wrap">
-                                            <h3 className="text-base font-extrabold text-[#1c1917] tracking-tight">
-                                                Order #{selectedOrder.orderNumber}
-                                            </h3>
-                                            {getStatusBadge(selectedOrder.status)}
-                                            {getAssignedBadge(selectedOrder)}
+                                        <div className="flex items-center gap-2.5 flex-wrap">
+                                            <h3 className="font-mono text-base font-semibold text-[#1c1917]">{o.orderNumber}</h3>
+                                            <StatusPill status={o.status} />
+                                            {o.assignedStore && <OutletPill store={o.assignedStore} />}
                                         </div>
-                                        <p className="text-xs text-zinc-500 mt-0.5">
-                                            Placed on {new Date(selectedOrder.createdAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
+                                        <p className="text-xs text-zinc-400 mt-0.5">
+                                            {new Date(o.createdAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
                                         </p>
                                     </div>
                                 </div>
-                                <div className="flex items-center gap-3">
-                                    <div className="hidden sm:flex flex-col items-end px-3.5 py-1.5 rounded-xl bg-white border border-[#bfa81f]/30">
-                                        <span className="text-[10px] text-[#8a7510] uppercase font-semibold tracking-wider">Total Value</span>
-                                        <span className="text-sm font-extrabold text-[#1c1917] tabular-nums">₹{selectedOrder.total.toLocaleString('en-IN')}</span>
-                                    </div>
-                                    <button
-                                        onClick={() => handleDeleteOrder(selectedOrder.id, selectedOrder.orderNumber)}
-                                        title="Delete Order Permanently"
-                                        className="text-zinc-500 hover:text-rose-600 hover:bg-rose-50 p-2 rounded-xl border border-zinc-200 hover:border-rose-200 transition-all cursor-pointer"
-                                    >
-                                        <Trash2 size={16} />
-                                    </button>
-                                    <button
-                                        onClick={() => setSelectedOrder(null)}
-                                        className="text-zinc-500 hover:text-[#1c1917] hover:bg-zinc-100 p-2 rounded-xl border border-zinc-200 transition-all cursor-pointer"
-                                    >
+                                <div className="flex items-center gap-1 flex-shrink-0">
+                                    {isDirector && (
+                                        <button onClick={() => handleDeleteOrder(o.id, o.orderNumber)} title="Delete" className="w-9 h-9 rounded-full hover:bg-rose-50 text-zinc-400 hover:text-rose-600 flex items-center justify-center transition-colors cursor-pointer">
+                                            <Trash2 size={16} />
+                                        </button>
+                                    )}
+                                    <button onClick={() => setSelectedId(null)} aria-label="Close" className="w-9 h-9 rounded-full hover:bg-zinc-100 text-zinc-500 flex items-center justify-center cursor-pointer">
                                         <X size={18} />
                                     </button>
                                 </div>
                             </div>
 
-                            {/* Modal Two-Column Grid Body */}
-                            <div className="p-6 overflow-y-auto flex-1">
-                                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-                                    {/* ── Left Column: Logistics & Payment Security (col-span-6) ── */}
-                                    <div className="lg:col-span-6 space-y-4">
-                                        {/* Recipient & Delivery Logistics */}
-                                        <div className="p-4 rounded-2xl bg-[#faf7f2] border border-zinc-200 space-y-3.5">
-                                            <div className="flex items-center justify-between pb-2 border-b border-zinc-200">
-                                                <span className="font-bold text-xs text-[#1c1917] flex items-center gap-2">
-                                                    <LuxuryVanSvg className="w-4 h-4 text-[#8a7510]" />
-                                                    <span>Recipient &amp; Delivery Destination</span>
-                                                </span>
-                                                {parsedNote['occasion'] && (
-                                                    <span className="px-2 py-0.5 rounded-md bg-[#fefce8] text-[#8a7510] text-[10px] font-semibold uppercase tracking-wider border border-[#bfa81f]/30">
-                                                        {parsedNote['occasion']}
-                                                    </span>
-                                                )}
-                                            </div>
-
-                                            <div className="space-y-2.5 text-xs">
-                                                <div className="flex items-start gap-2.5">
-                                                    <Phone size={14} className="text-[#8a7510] mt-0.5 flex-shrink-0" />
-                                                    <div>
-                                                        <p className="font-bold text-[#1c1917] text-sm">
-                                                            {selectedOrder.customer.name}
-                                                        </p>
-                                                        <p className="font-mono text-zinc-600 text-xs mt-0.5">
-                                                            Primary: +91 {selectedOrder.customer.phone}
-                                                            {parsedNote['alternate_mobile'] && (
-                                                                <span className="text-zinc-500 ml-2">| Alt: {parsedNote['alternate_mobile']}</span>
-                                                            )}
-                                                        </p>
-                                                        {parsedNote['recipient'] && (
-                                                            <p className="text-zinc-700 text-xs mt-1">
-                                                                <span className="text-zinc-500">Recipient:</span> {parsedNote['recipient']}
-                                                            </p>
-                                                        )}
-                                                    </div>
-                                                </div>
-
-                                                <div className="flex items-start gap-2.5 pt-2 border-t border-zinc-200/80">
-                                                    <MapPin size={14} className="text-[#8a7510] mt-0.5 flex-shrink-0" />
-                                                    <div className="leading-relaxed text-zinc-700">
-                                                        <p className="font-medium text-[#1c1917]">
-                                                            {selectedOrder.shippingAddress.line1}
-                                                            {selectedOrder.shippingAddress.line2 ? `, ${selectedOrder.shippingAddress.line2}` : ''}
-                                                        </p>
-                                                        <p className="text-zinc-500 text-[11px] mt-0.5">
-                                                            {selectedOrder.shippingAddress.city}, {selectedOrder.shippingAddress.state} – <span className="font-mono text-[#1c1917] font-semibold">{selectedOrder.shippingAddress.postalCode}</span>
-                                                        </p>
-                                                    </div>
-                                                </div>
-
-                                                {parsedNote['delivery_window'] && (
-                                                    <div className="flex items-center gap-2 pt-2 border-t border-zinc-200/80 text-[11px]">
-                                                        <Clock size={13} className="text-emerald-600 flex-shrink-0" />
-                                                        <span className="text-zinc-500">Delivery Window:</span>
-                                                        <span className="font-semibold text-emerald-700">{parsedNote['delivery_window']}</span>
-                                                    </div>
-                                                )}
-
-                                                {/* Gift Message / Special Note */}
-                                                {(parsedNote['message'] || selectedOrder.specialNote) && (
-                                                    <div className="mt-2 p-3 rounded-xl bg-[#fefce8] border border-[#bfa81f]/30 text-xs">
-                                                        <p className="text-[10px] uppercase font-bold tracking-wider text-[#8a7510] mb-1 flex items-center gap-1.5">
-                                                            <Gift size={12} />
-                                                            <span>Calligraphy Message Card Note</span>
-                                                        </p>
-                                                        <p className="text-[#1c1917] italic leading-relaxed text-[11px]">
-                                                            &ldquo;{parsedNote['message'] || selectedOrder.specialNote}&rdquo;
-                                                        </p>
-                                                    </div>
-                                                )}
-                                            </div>
-                                        </div>
-
-                                        {/* Payment Security & Gateway Proof */}
-                                        <div className={`p-4 rounded-2xl border text-xs space-y-3 ${
-                                            isPaid
-                                                ? 'bg-emerald-50/70 border-emerald-200'
-                                                : isFailed
-                                                ? 'bg-rose-50/70 border-rose-200'
-                                                : isPending
-                                                ? 'bg-[#fefce8] border-[#bfa81f]/40'
-                                                : selectedOrder.paymentMethod?.toLowerCase() === 'online' && !selectedOrder.paymentId
-                                                ? 'bg-orange-50/70 border-orange-200'
-                                                : 'bg-[#faf7f2] border-zinc-200'
-                                        }`}>
-                                            <div className="flex items-center justify-between pb-2 border-b border-zinc-200/80 gap-2 flex-wrap">
-                                                <span className="font-bold flex items-center gap-2 text-[#1c1917]">
-                                                    <ShieldVerifiedSvg className={`w-4 h-4 ${isPaid ? 'text-emerald-600' : isFailed ? 'text-rose-600' : isPending ? 'text-[#8a7510]' : 'text-zinc-500'}`} />
-                                                    <span>Payment Security &amp; Transaction Details</span>
-                                                </span>
-                                                <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider ${
-                                                    isPaid
-                                                        ? 'bg-emerald-100 text-emerald-700 border border-emerald-200'
-                                                        : isFailed
-                                                        ? 'bg-rose-100 text-rose-700 border border-rose-200'
-                                                        : isPending
-                                                        ? 'bg-[#fefce8] text-[#8a7510] border border-[#bfa81f]/40 animate-pulse'
-                                                        : selectedOrder.paymentMethod?.toLowerCase() === 'online'
-                                                        ? 'bg-sky-50 text-sky-700 border border-sky-200'
-                                                        : 'bg-zinc-100 text-zinc-600 border border-zinc-200'
-                                                }`}>
-                                                    {isPaid
-                                                        ? '✓ Payment Captured'
-                                                        : isFailed
-                                                        ? '✕ Payment Failed'
-                                                        : isPending
-                                                        ? '⏳ Awaiting Payment'
-                                                        : selectedOrder.paymentMethod?.toLowerCase() === 'online'
-                                                        ? 'ONLINE'
-                                                        : selectedOrder.paymentMethod || 'Manual'}
-                                                </span>
-                                            </div>
-
-                                            {/* Paid success banner */}
-                                            {isPaid && selectedOrder.paymentId && (
-                                                <div className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-white border border-emerald-200 text-emerald-700">
-                                                    <ShieldCheck size={15} className="text-emerald-600 flex-shrink-0" />
-                                                    <div className="min-w-0 flex-1">
-                                                        <p className="font-bold text-[11px] text-emerald-800">Payment Completed &amp; Verified</p>
-                                                        <p className="text-[10px] text-emerald-600 mt-0.5">Razorpay HMAC-SHA256 signature verified. Funds captured.</p>
-                                                    </div>
-                                                </div>
-                                            )}
-
-                                            <div className="grid grid-cols-2 gap-3 pt-1 text-[11px]">
-                                                <div>
-                                                    <span className="text-zinc-500 block text-[10px] mb-0.5">Payment Method</span>
-                                                    <span className="font-semibold text-[#1c1917] capitalize">{selectedOrder.paymentMethod || 'Online Razorpay'}</span>
-                                                </div>
-                                                <div>
-                                                    <span className="text-zinc-500 block text-[10px] mb-0.5">Transaction ID (Razorpay)</span>
-                                                    <div className="flex items-center gap-1.5">
-                                                        <span className={`font-mono font-bold truncate block ${selectedOrder.paymentId ? 'text-emerald-700' : 'text-zinc-500 italic'}`}>
-                                                            {selectedOrder.paymentId || (isPaid ? 'Verified' : 'Not captured')}
-                                                        </span>
-                                                        {selectedOrder.paymentId && (
-                                                            <button
-                                                                onClick={() => navigator.clipboard.writeText(selectedOrder.paymentId!)}
-                                                                title="Copy Transaction ID"
-                                                                className="p-1 rounded-md bg-white hover:bg-[#fefce8] border border-zinc-200 text-zinc-500 hover:text-[#1c1917] transition-all cursor-pointer flex-shrink-0"
-                                                            >
-                                                                <Download size={10} />
-                                                            </button>
-                                                        )}
-                                                    </div>
-                                                </div>
-                                                {selectedOrder.razorpayOrderId && (
-                                                    <div>
-                                                        <span className="text-zinc-500 block text-[10px] mb-0.5">Gateway Order ID</span>
-                                                        <div className="flex items-center gap-1.5">
-                                                            <span className="font-mono text-zinc-700 text-[10px] block truncate">{selectedOrder.razorpayOrderId}</span>
-                                                            <button
-                                                                onClick={() => navigator.clipboard.writeText(selectedOrder.razorpayOrderId!)}
-                                                                title="Copy Gateway Order ID"
-                                                                className="p-1 rounded-md bg-white hover:bg-[#fefce8] border border-zinc-200 text-zinc-500 hover:text-[#1c1917] transition-all cursor-pointer flex-shrink-0"
-                                                            >
-                                                                <Download size={10} />
-                                                            </button>
-                                                        </div>
-                                                    </div>
-                                                )}
-                                                {selectedOrder.paymentVerifiedAt && (
-                                                    <div>
-                                                        <span className="text-zinc-500 block text-[10px] mb-0.5">Verified At</span>
-                                                        <span className="text-emerald-700 text-[10px] block font-mono">{new Date(selectedOrder.paymentVerifiedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</span>
-                                                    </div>
-                                                )}
-                                            </div>
-
-                                            {/* Unresolved online payment warning */}
-                                            {!isPaid && !isFailed && !isPending && selectedOrder.paymentMethod?.toLowerCase() === 'online' && !selectedOrder.paymentId && (
-                                                <div className="p-3 rounded-xl bg-white border border-orange-200 text-[11px] text-orange-800 space-y-1">
-                                                    <p className="font-bold flex items-center gap-1.5 text-orange-700">
-                                                        <AlertCircle size={13} />
-                                                        Transaction ID not on record
-                                                    </p>
-                                                    <p className="text-orange-700/80 leading-snug">
-                                                        Order was placed via Razorpay but payment confirmation was not received. Verify on the Razorpay dashboard before dispatching.
-                                                    </p>
-                                                </div>
-                                            )}
-
-                                            {isFailed && (
-                                                <div className="p-3 rounded-xl bg-white border border-rose-200 text-[11px] text-rose-800 space-y-1">
-                                                    <p className="font-bold flex items-center gap-1.5 text-rose-700">
-                                                        <AlertCircle size={14} />
-                                                        DO NOT DISPATCH — Payment Not Captured
-                                                    </p>
-                                                    <p className="text-rose-700/80 leading-snug">
-                                                        Customer dropped or Razorpay rejected. Zero funds captured.
-                                                    </p>
-                                                </div>
-                                            )}
-
-                                            {isPending && (
-                                                <div className="p-3 rounded-xl bg-white border border-[#bfa81f]/40 text-[11px] text-[#8a7510] space-y-1">
-                                                    <p className="font-bold flex items-center gap-1.5 text-[#8a7510]">
-                                                        <Clock size={14} />
-                                                        Awaiting Payment Confirmation
-                                                    </p>
-                                                    <p className="text-zinc-600 leading-snug">
-                                                        Waiting for Razorpay webhook or customer payment callback before fulfillment.
-                                                    </p>
-                                                </div>
-                                            )}
-                                        </div>
+                            <div className="overflow-y-auto px-6 py-6 space-y-7">
+                                {/* Warnings */}
+                                {(isFailed || unverified || isPending) && (
+                                    <div className={`rounded-2xl p-4 text-sm ${isFailed ? 'bg-rose-50 text-rose-700' : 'bg-orange-50 text-orange-700'}`}>
+                                        {isFailed ? 'Payment failed — do not dispatch.' : isPending ? 'Waiting for payment confirmation.' : 'No transaction ID on record — verify payment before dispatch.'}
                                     </div>
+                                )}
 
-                                    {/* ── Right Column: Items, Assembly & Print Hub (col-span-6) ── */}
-                                    <div className="lg:col-span-6 space-y-4">
-                                        {/* Items to Prepare & Pack */}
-                                        <div className="p-4 rounded-2xl bg-[#faf7f2] border border-zinc-200 space-y-3">
-                                            <div className="flex items-center justify-between pb-2 border-b border-zinc-200">
-                                                <span className="font-bold text-xs text-[#1c1917] flex items-center gap-2">
-                                                    <FlowerCrownSvg className="w-4 h-4 text-[#8a7510]" />
-                                                    <span>Arrangements to Prepare &amp; Pack ({selectedOrder.items.length})</span>
-                                                </span>
-                                                <span className="text-xs font-extrabold text-[#1c1917] tabular-nums">
-                                                    ₹{selectedOrder.total.toLocaleString('en-IN')}
-                                                </span>
+                                {/* Products */}
+                                <div className="space-y-3">
+                                    {o.items.map((it, i) => (
+                                        <div key={`${it.id}-${i}`} className="flex items-center gap-4">
+                                            <ProductThumb item={it} candidates={candidates(it)} size={64} />
+                                            <div className="flex-1 min-w-0">
+                                                <p className="text-sm font-medium text-[#1c1917] truncate">{it.name}</p>
+                                                <p className="text-xs text-zinc-500 tabular-nums">{inr(it.price)} × {it.quantity}</p>
                                             </div>
-
-                                            <div className="space-y-2">
-                                                {selectedOrder.items.map((item, i) => (
-                                                    <div key={i} className="flex items-center justify-between p-2.5 rounded-xl bg-white border border-zinc-200 text-xs">
-                                                        <div className="flex items-center gap-3 min-w-0">
-                                                            <div className="w-9 h-9 rounded-xl bg-[#fefce8] border border-[#bfa81f]/30 flex items-center justify-center font-bold text-[#8a7510] text-xs flex-shrink-0">
-                                                                {item.quantity}×
-                                                            </div>
-                                                            <div className="min-w-0">
-                                                                <span className="font-semibold text-[#1c1917] block truncate">{item.name}</span>
-                                                                <button
-                                                                    onClick={() => generateProductManifest(selectedOrder, storeName, i)}
-                                                                    className="text-[10px] text-emerald-700 hover:text-emerald-800 inline-flex items-center gap-1 mt-0.5 cursor-pointer font-medium"
-                                                                >
-                                                                    <ManifestSvg className="w-3 h-3 text-emerald-600" />
-                                                                    <span>Print Product #{i + 1} Docket</span>
-                                                                </button>
-                                                            </div>
-                                                        </div>
-                                                        <span className="font-bold text-[#1c1917] tabular-nums flex-shrink-0 ml-3">
-                                                            ₹{(item.price * item.quantity).toLocaleString('en-IN')}
-                                                        </span>
-                                                    </div>
-                                                ))}
-                                            </div>
-
-                                            {/* Subtotal & Discount Breakdown */}
-                                            <div className="pt-2 border-t border-zinc-200 flex items-center justify-between text-xs text-zinc-600">
-                                                <span>Subtotal: ₹{selectedOrder.subtotal.toLocaleString('en-IN')}</span>
-                                                {selectedOrder.discountAmount > 0 && (
-                                                    <span className="text-emerald-700 font-semibold">
-                                                        Discount: −₹{selectedOrder.discountAmount.toLocaleString('en-IN')} ({selectedOrder.discountCode || 'Promo'})
-                                                    </span>
-                                                )}
-                                                <span className="font-bold text-[#1c1917] text-sm">
-                                                    Total: ₹{selectedOrder.total.toLocaleString('en-IN')}
-                                                </span>
-                                            </div>
+                                            <LiveLink url={liveUrl(it)} className="text-zinc-500 hover:text-[#1c1917] hover:bg-zinc-100" />
+                                            <button onClick={() => generateProductManifest(o, printName(o), i)} title="Print docket" className={iconBtn}><FileText size={14} /></button>
+                                            <p className="w-20 text-right text-sm font-medium text-[#1c1917] tabular-nums">{inr(it.price * it.quantity)}</p>
                                         </div>
+                                    ))}
+                                </div>
 
-                                        {/* Florist Assembly Quality Pass */}
-                                        <div className="p-4 rounded-2xl bg-[#faf7f2] border border-zinc-200 space-y-2.5">
-                                            <p className="text-xs font-bold text-[#1c1917] flex items-center gap-1.5">
-                                                <Sparkles size={13} className="text-[#8a7510]" />
-                                                <span>Florist Handcrafted Assembly Quality Pass</span>
-                                            </p>
-                                            <div className="grid grid-cols-2 gap-2">
-                                                {ASSEMBLY_CHECKLIST.map(item => {
-                                                    const key = `${selectedOrder.id}_${item.id}`;
-                                                    const checked = checklist[key] || false;
-                                                    return (
-                                                        <button
-                                                            key={item.id}
-                                                            onClick={() => setChecklist(prev => ({ ...prev, [key]: !checked }))}
-                                                            className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer text-left ${
-                                                                checked
-                                                                    ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
-                                                                    : 'bg-white border-zinc-200 text-zinc-600 hover:border-[#bfa81f]/50'
-                                                            }`}
-                                                        >
-                                                            {checked ? <CheckSquare size={13} className="text-emerald-600 flex-shrink-0" /> : <Square size={13} className="flex-shrink-0" />}
-                                                            <span className="truncate">{item.label}</span>
-                                                        </button>
-                                                    );
-                                                })}
-                                            </div>
-                                        </div>
-
-                                        {/* Store Assignment (Director only) */}
-                                        {isDirector && (
-                                            <div className="p-4 rounded-2xl bg-[#faf7f2] border border-zinc-200 space-y-2">
-                                                <p className="text-xs font-bold text-[#1c1917] flex items-center gap-1.5">
-                                                    <Store size={13} className="text-[#8a7510]" />
-                                                    <span>Assign Outlet Store Branch:</span>
-                                                </p>
-                                                <div className="flex gap-2">
-                                                    {[
-                                                        { val: null, label: 'Unassigned', color: 'bg-zinc-100 border-zinc-300 text-[#1c1917]' },
-                                                        { val: 'tollygunge', label: 'Tollygunge Store', color: 'bg-emerald-50 border-emerald-300 text-emerald-700' },
-                                                        { val: 'alipore', label: 'Alipore Store', color: 'bg-sky-50 border-sky-300 text-sky-700' },
-                                                    ].map(opt => (
-                                                        <button
-                                                            key={String(opt.val)}
-                                                            onClick={() => handleAssign(selectedOrder.id, opt.val as any)}
-                                                            className={`flex-1 py-2 px-2.5 rounded-xl text-xs font-bold border transition-all cursor-pointer text-center ${
-                                                                (selectedOrder.assignedStore ?? null) === opt.val
-                                                                    ? opt.color + ' ring-1 ring-offset-0'
-                                                                    : 'bg-white border-zinc-200 text-zinc-600 hover:border-[#bfa81f]/50'
-                                                            }`}
-                                                        >
-                                                            {opt.label}
-                                                        </button>
-                                                    ))}
-                                                </div>
-                                            </div>
+                                {/* Customer / address */}
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                                    <div className="rounded-2xl bg-[#faf7f2] p-4 space-y-1">
+                                        <p className="font-medium text-[#1c1917]">{o.customer.name}</p>
+                                        <p className="text-xs text-zinc-500 font-mono">+91 {o.customer.phone}</p>
+                                        {p['alt_phone'] && <p className="text-xs text-zinc-500 font-mono">+91 {p['alt_phone']}</p>}
+                                        {o.customer.email && <p className="text-xs text-zinc-500 break-all">{o.customer.email}</p>}
+                                        {p['recipient_name'] && p['recipient_name'] !== o.customer.name && (
+                                            <p className="text-xs text-zinc-600 pt-1">→ {p['recipient_name']}{p['recipient_phone'] ? ` · ${p['recipient_phone']}` : ''}</p>
                                         )}
-
-                                        {/* Status Update & Print Stations */}
-                                        <div className="p-4 rounded-2xl bg-[#faf7f2] border border-zinc-200 space-y-3">
-                                            <div className="space-y-1.5">
-                                                <p className="text-xs font-bold text-[#1c1917]">Delivery Status Switcher:</p>
-                                                <div className="grid grid-cols-3 gap-2">
-                                                    {(['confirmed', 'processing', 'delivered'] as const).map(s => (
-                                                        <button
-                                                            key={s}
-                                                            onClick={() => handleUpdateStatus(selectedOrder.id, s)}
-                                                            className={`py-2 px-3 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
-                                                                selectedOrder.status === s
-                                                                    ? 'bg-[#bfa81f] text-white border-[#a89216] shadow-xs'
-                                                                    : 'bg-white text-zinc-700 border-zinc-200 hover:bg-[#fefce8] hover:border-[#bfa81f]/50'
-                                                            }`}
-                                                        >
-                                                            {s === 'confirmed' ? 'Confirmed' : s === 'processing' ? 'In Transit' : 'Delivered'}
-                                                        </button>
-                                                    ))}
-                                                </div>
-                                            </div>
-
-                                            {/* Atelier Print Hub */}
-                                            <div className="pt-2 border-t border-zinc-200 space-y-2">
-                                                <p className="text-[11px] font-bold text-zinc-500 uppercase tracking-wider">
-                                                    Atelier Printing Station
-                                                </p>
-                                                <div className="grid grid-cols-2 gap-2">
-                                                    <button
-                                                        onClick={() => generateCourierShippingLabel(selectedOrder, storeName)}
-                                                        className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl bg-white hover:bg-[#fefce8] text-[#1c1917] text-xs font-semibold border border-zinc-200 hover:border-[#bfa81f]/50 transition-all cursor-pointer shadow-xs"
-                                                    >
-                                                        <Printer size={13} className="text-[#8a7510]" />
-                                                        <span>Shipping Label (QR)</span>
-                                                    </button>
-                                                    <button
-                                                        onClick={() => generateLuxuryDeliverySlip(selectedOrder, storeName)}
-                                                        className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl bg-[#fefce8] hover:bg-[#fef9c3] text-[#8a7510] text-xs font-semibold border border-[#bfa81f]/40 transition-all cursor-pointer shadow-xs"
-                                                    >
-                                                        <Sparkles size={13} />
-                                                        <span>Delivery Slip</span>
-                                                    </button>
-                                                    <button
-                                                        onClick={() => generateProductManifest(selectedOrder, storeName)}
-                                                        className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold border border-emerald-200 transition-all cursor-pointer shadow-xs"
-                                                    >
-                                                        <ManifestSvg className="w-3.5 h-3.5 text-emerald-600" />
-                                                        <span>Product Manifest</span>
-                                                    </button>
-                                                    <button
-                                                        onClick={() => generateBatchManifest(todayOrders.length > 0 ? todayOrders : filtered, storeName)}
-                                                        className="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl bg-white hover:bg-[#fefce8] text-[#1c1917] text-xs font-semibold border border-zinc-200 hover:border-[#bfa81f]/50 transition-all cursor-pointer shadow-xs"
-                                                    >
-                                                        <FileText size={13} className="text-[#8a7510]" />
-                                                        <span>Daily Batch Sheet</span>
-                                                    </button>
-                                                </div>
-
-                                                <LuxuryStartButton
-                                                    onClick={() => {
-                                                        const note = selectedOrder.specialNote || '';
-                                                        const p = parseSpecialNote(note);
-                                                        generateGiftCard({
-                                                            recipientName: p['recipient_name'] || selectedOrder.customer.name,
-                                                            senderName: p['sender_name'] || '',
-                                                            message: p['message'] || note,
-                                                            occasion: p['occasion'] || '',
-                                                            orderNumber: selectedOrder.orderNumber,
-                                                        });
-                                                    }}
-                                                    variant="amber"
-                                                    size="sm"
-                                                    className="w-full justify-center mt-1"
-                                                    text="Print Calligraphy Gift Message Card (5×7″)"
-                                                    icon={<Gift size={13} />}
-                                                />
-                                            </div>
-                                        </div>
+                                    </div>
+                                    <div className="rounded-2xl bg-[#faf7f2] p-4 text-xs text-zinc-600 leading-relaxed">
+                                        <p className="text-[#1c1917] text-sm">{o.shippingAddress?.line1}{o.shippingAddress?.line2 ? `, ${o.shippingAddress.line2}` : ''}</p>
+                                        <p>{o.shippingAddress?.city}, {o.shippingAddress?.state} {o.shippingAddress?.postalCode}</p>
+                                        {(p['delivery_window'] || p['occasion']) && (
+                                            <p className="pt-1.5 text-zinc-500">{[p['occasion'], p['delivery_window']].filter(Boolean).join(' · ')}</p>
+                                        )}
                                     </div>
                                 </div>
+
+                                {msg && (
+                                    <p className="rounded-2xl bg-[#faf7f2] p-4 text-sm italic text-zinc-700 leading-relaxed">“{msg}”</p>
+                                )}
+
+                                {/* Payment */}
+                                <div className="rounded-2xl border border-zinc-100 p-4 space-y-2.5 text-sm">
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-zinc-500">Payment</span>
+                                        <span className="text-[#1c1917] capitalize">{o.paymentMethod || '—'}{isPaid ? ' · captured' : ''}</span>
+                                    </div>
+                                    {o.paymentId && (
+                                        <div className="flex items-center justify-between gap-3">
+                                            <span className="text-zinc-500">Transaction</span>
+                                            <span className="flex items-center gap-1 min-w-0"><span className="font-mono text-xs text-[#1c1917] truncate">{o.paymentId}</span><CopyBtn text={o.paymentId} k="pid" /></span>
+                                        </div>
+                                    )}
+                                    {o.razorpayOrderId && (
+                                        <div className="flex items-center justify-between gap-3">
+                                            <span className="text-zinc-500">Gateway order</span>
+                                            <span className="flex items-center gap-1 min-w-0"><span className="font-mono text-xs text-[#1c1917] truncate">{o.razorpayOrderId}</span><CopyBtn text={o.razorpayOrderId} k="rid" /></span>
+                                        </div>
+                                    )}
+                                    <div className="pt-2.5 mt-1 border-t border-zinc-100 space-y-1.5 tabular-nums">
+                                        <div className="flex justify-between text-zinc-500"><span>Subtotal</span><span>{inr(o.subtotal)}</span></div>
+                                        {o.discountAmount > 0 && <div className="flex justify-between text-emerald-700"><span>Discount{o.discountCode ? ` · ${o.discountCode}` : ''}</span><span>−{inr(o.discountAmount)}</span></div>}
+                                        <div className="flex justify-between text-zinc-500"><span>Delivery</span><span>{inr(o.shippingCost)}</span></div>
+                                        <div className="flex justify-between pt-1.5 text-base font-semibold text-[#1c1917]"><span>Total</span><span>{inr(o.total)}</span></div>
+                                    </div>
+                                </div>
+
+                                {/* Checklist */}
+                                <div className="flex flex-wrap gap-2">
+                                    {ASSEMBLY_CHECKLIST.map(c => {
+                                        const key = `${o.id}_${c.id}`;
+                                        const on = !!checklist[key];
+                                        return (
+                                            <button
+                                                key={c.id}
+                                                onClick={() => toggleCheck(key)}
+                                                className={`h-9 px-4 rounded-full border text-[13px] inline-flex items-center gap-2 transition-colors cursor-pointer ${
+                                                    on ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-white border-zinc-200 text-zinc-600 hover:border-zinc-400'
+                                                }`}
+                                            >
+                                                <span className={`w-4 h-4 rounded-full border flex items-center justify-center ${on ? 'bg-emerald-500 border-emerald-500' : 'border-zinc-300'}`}>
+                                                    {on && <Check size={10} style={{ color: '#ffffff' }} />}
+                                                </span>
+                                                {c.label}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+
+                                {/* Controls */}
+                                <div className="flex items-center gap-3 flex-wrap">
+                                    <PopSelect value={o.status} options={statusOpts} onChange={v => handleUpdateStatus(o.id, v as Status)} />
+                                    {isDirector && <PopSelect value={o.assignedStore || ''} options={OUTLET_OPTS} placeholder="Assign" onChange={v => handleAssign(o.id, v)} />}
+                                </div>
+                            </div>
+
+                            {/* Footer */}
+                            <div className="flex items-center gap-2 px-6 py-4 border-t border-zinc-100 flex-wrap">
+                                <button onClick={() => generateCourierShippingLabel(o, printName(o))} className={lightBtn}><Tag size={14} /><span>Label</span></button>
+                                <button onClick={() => generateProductManifest(o, printName(o))} className={lightBtn}><FileText size={14} /><span>Manifest</span></button>
+                                <button onClick={() => generateLuxuryDeliverySlip(o, printName(o))} className={lightBtn}><Printer size={14} /><span>Slip</span></button>
+                                <button onClick={() => giftCard(o)} className={lightBtn}><Gift size={14} /><span>Card</span></button>
                             </div>
                         </div>
                     </div>
                 );
             })()}
 
-            {/* Add Order Modal */}
-            <AddOrderModal
-                open={addOrderOpen}
-                onClose={() => setAddOrderOpen(false)}
-                onOrderCreated={() => fetchOrders()}
-            />
+            <AddOrderModal open={addOrderOpen} onClose={() => setAddOrderOpen(false)} onOrderCreated={() => fetchOrders(true)} />
         </div>
     );
 }

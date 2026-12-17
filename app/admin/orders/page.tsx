@@ -11,8 +11,10 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Badge } from '@/components/admin/ui/badge';
 import { SavedOrder } from '@/lib/order-cache';
 import { AddOrderModal } from '@/components/admin/add-order-modal';
+import { useProductImages, ProductThumb, LiveLink } from '@/lib/order-images';
 
 export default function AdminOrdersPage() {
+    const { candidates, liveUrl } = useProductImages();
     const [orders, setOrders] = useState<SavedOrder[]>([]);
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
@@ -276,11 +278,14 @@ export default function AdminOrdersPage() {
 
                                             {/* Items */}
                                             <td className="py-4 px-5 text-zinc-300">
-                                                <div className="flex flex-col gap-0.5">
+                                                <div className="flex flex-col gap-1.5">
                                                     {order.items.slice(0, 2).map((item, i) => (
-                                                        <span key={i} className="truncate max-w-[210px]">
-                                                            {item.quantity}x {item.name}
-                                                        </span>
+                                                        <div key={i} className="flex items-center gap-2.5">
+                                                            <ProductThumb item={item} candidates={candidates(item)} size={40} rounded="rounded-lg" />
+                                                            <span className="truncate max-w-[170px]">
+                                                                {item.quantity}x {item.name}
+                                                            </span>
+                                                        </div>
                                                     ))}
                                                     {order.items.length > 2 && (
                                                         <span className="text-[10px] text-zinc-500">+{order.items.length - 2} more</span>
@@ -385,15 +390,19 @@ export default function AdminOrdersPage() {
                                         key={i}
                                         className="flex items-center justify-between p-2.5 rounded-xl bg-zinc-900/60 border border-zinc-800/80 text-xs"
                                     >
-                                        <div className="flex items-center gap-2.5">
-                                            <div className="w-8 h-8 rounded-lg bg-zinc-800 border border-zinc-700 flex items-center justify-center font-bold text-white text-[11px]">
-                                                {item.quantity}x
+                                        <div className="flex items-center gap-3 min-w-0">
+                                            <ProductThumb item={item} candidates={candidates(item)} size={64} rounded="rounded-xl" />
+                                            <div className="min-w-0">
+                                                <span className="font-semibold text-zinc-200 block truncate">{item.name}</span>
+                                                <span className="text-zinc-500 text-[11px]">Qty {item.quantity}</span>
                                             </div>
-                                            <span className="font-semibold text-zinc-200">{item.name}</span>
                                         </div>
-                                        <span className="font-bold text-white tabular-nums">
-                                            ₹{(item.price * item.quantity).toLocaleString('en-IN')}
-                                        </span>
+                                        <div className="flex items-center gap-2 flex-shrink-0">
+                                            <LiveLink url={liveUrl(item)} className="text-zinc-400 hover:text-white hover:bg-zinc-800" />
+                                            <span className="font-bold text-white tabular-nums">
+                                                ₹{(item.price * item.quantity).toLocaleString('en-IN')}
+                                            </span>
+                                        </div>
                                     </div>
                                 ))}
                             </div>

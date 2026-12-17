@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import Image from 'next/image';
 import {
     Search,
@@ -31,9 +31,6 @@ import {
     Star,
     Gift,
 } from 'lucide-react';
-import { PageHeader } from '@/components/admin/ui/page-header';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/admin/ui/card';
-import { Badge } from '@/components/admin/ui/badge';
 import { resolveProductPricing } from '@/lib/pricing-utils';
 import { ADDON_CATEGORIES, ADDON_ITEMS, addonHasImage, type AddonItem } from '@/lib/addons';
 import { getStaffCache, setStaffCache, enqueueStaffMutation } from '@/lib/staff-cache';
@@ -66,6 +63,11 @@ interface ProductItem {
     item_count?: number | null;
     pre_order?: boolean;
     same_day_delivery?: boolean;
+    prep_hours?: number;
+    same_day_cutoff?: string;
+    delivery_lead_days?: number;
+    preorder_days?: number;
+    delivery_note?: string;
     variants?: ProductVariant[];
     relationships?: string[];
     celebrations?: string[];
@@ -183,8 +185,104 @@ interface EditModalProps {
     saving: boolean;
 }
 
+// ─── Edit modal building blocks (module-level so inputs never lose focus) ───
+
+const EDIT_INPUT =
+    'w-full h-11 px-4 bg-[#faf7f2] border border-transparent rounded-2xl text-[13px] text-[#1c1917] placeholder:text-zinc-400 focus:outline-none focus:bg-white focus:border-[#1c1917] transition-colors';
+const WHITE_TXT = { color: '#ffffff' } as const;
+
+function EditSection({ icon, title, hint, children }: { icon: React.ReactNode; title: string; hint?: React.ReactNode; children: React.ReactNode }) {
+    return (
+        <section className="bg-white rounded-3xl border border-black/[0.06] shadow-[0_1px_2px_rgba(28,25,23,0.04)] p-5 sm:p-6 space-y-5">
+            <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                    <span className="w-9 h-9 rounded-full bg-[#1c1917] flex items-center justify-center flex-shrink-0">
+                        <span className="flex" style={WHITE_TXT}>{icon}</span>
+                    </span>
+                    <h3 className="text-[15px] font-semibold text-[#1c1917] tracking-tight">{title}</h3>
+                </div>
+                {hint}
+            </div>
+            {children}
+        </section>
+    );
+}
+
+function EditField({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+    return (
+        <div>
+            <div className="flex items-baseline justify-between mb-2 px-1">
+                <label className="text-[11px] uppercase tracking-[0.14em] font-semibold text-zinc-500">{label}</label>
+                {hint && <span className="text-[11px] text-zinc-400">{hint}</span>}
+            </div>
+            {children}
+        </div>
+    );
+}
+
+function ToggleRow({ on, onChange, icon, title, desc }: { on: boolean; onChange: (v: boolean) => void; icon: React.ReactNode; title: string; desc: string }) {
+    return (
+        <button
+            type="button"
+            role="switch"
+            aria-checked={on}
+            onClick={() => onChange(!on)}
+            className={`w-full flex items-center gap-4 p-4 rounded-2xl border text-left transition-all duration-300 cursor-pointer ${on ? 'border-[#1c1917] bg-white shadow-[0_10px_24px_-16px_rgba(28,25,23,0.5)]' : 'border-black/[0.08] bg-[#faf7f2]/60 hover:border-black/20'}`}
+        >
+            <span className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 transition-colors ${on ? 'bg-[#1c1917]' : 'bg-white border border-black/[0.08] text-zinc-400'}`}>
+                <span className="flex" style={on ? WHITE_TXT : undefined}>{icon}</span>
+            </span>
+            <span className="flex-1 min-w-0">
+                <span className="block text-[13px] font-semibold text-[#1c1917]">{title}</span>
+                <span className="block text-[11.5px] text-zinc-500 mt-0.5">{desc}</span>
+            </span>
+            <span className={`relative w-11 h-6 rounded-full flex-shrink-0 transition-colors duration-300 ${on ? 'bg-emerald-500' : 'bg-zinc-300'}`}>
+                <span className={`absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform duration-300 ${on ? 'translate-x-5' : 'translate-x-0'}`} />
+            </span>
+        </button>
+    );
+}
+
+function ChipSelect<T extends string | number>({ options, value, onChange }: { options: { value: T; label: string }[]; value: T; onChange: (v: T) => void }) {
+    return (
+        <div className="flex flex-wrap gap-2">
+            {options.map(o => {
+                const active = o.value === value;
+                return (
+                    <button
+                        key={String(o.value)}
+                        type="button"
+                        onClick={() => onChange(o.value)}
+                        className={`px-4 h-9 rounded-full text-[12px] font-semibold border transition-all duration-300 cursor-pointer ${active ? 'bg-[#1c1917] border-[#1c1917]' : 'bg-white border-black/10 text-zinc-600 hover:border-[#1c1917] hover:text-[#1c1917]'}`}
+                        style={active ? WHITE_TXT : undefined}
+                    >
+                        {o.label}
+                    </button>
+                );
+            })}
+        </div>
+    );
+}
+
+const CUTOFF_OPTIONS = ['10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00'];
+const PREP_OPTIONS = [2, 3, 4, 6, 8, 12].map(h => ({ value: h, label: `${h} hrs` }));
+const LEAD_OPTIONS = [
+    { value: 1, label: 'Next day' },
+    { value: 2, label: '2 days' },
+    { value: 3, label: '3 days' },
+    { value: 5, label: '5 days' },
+    { value: 7, label: '1 week' },
+];
+const PREORDER_OPTIONS = [1, 2, 3, 5, 7, 14, 21].map(d => ({ value: d, label: d === 7 ? '1 week' : d === 14 ? '2 weeks' : d === 21 ? '3 weeks' : `${d} day${d > 1 ? 's' : ''}` }));
+
+function fmt12(t: string): string {
+    const [h, m] = t.split(':').map(Number);
+    const ap = h >= 12 ? 'PM' : 'AM';
+    const hh = h % 12 === 0 ? 12 : h % 12;
+    return `${hh}:${String(m).padStart(2, '0')} ${ap}`;
+}
+
 function ProductEditModal({ product, collections, onSave, onClose, saving }: EditModalProps) {
-    // Local form state — all fields
     const [name, setName] = useState(product.name);
     const [description, setDescription] = useState(product.description || '');
     const [price, setPrice] = useState(String(product.price || ''));
@@ -199,11 +297,15 @@ function ProductEditModal({ product, collections, onSave, onClose, saving }: Edi
     const [itemCount, setItemCount] = useState(String(product.item_count ?? ''));
     const [preOrder, setPreOrder] = useState(product.pre_order ?? false);
     const [sameDayDelivery, setSameDayDelivery] = useState(product.same_day_delivery ?? true);
+    const [prepHours, setPrepHours] = useState<number>(product.prep_hours ?? 3);
+    const [cutoff, setCutoff] = useState<string>(product.same_day_cutoff ?? '16:00');
+    const [leadDays, setLeadDays] = useState<number>(product.delivery_lead_days ?? 1);
+    const [preorderDays, setPreorderDays] = useState<number>(product.preorder_days ?? 2);
+    const [deliveryNote, setDeliveryNote] = useState(product.delivery_note ?? '');
     const [variants, setVariants] = useState<ProductVariant[]>(product.variants || []);
     const [selectedRelationships, setSelectedRelationships] = useState<string[]>(product.relationships || []);
     const [selectedCelebrations, setSelectedCelebrations] = useState<string[]>(product.celebrations || []);
 
-    // Variant helpers
     const addVariant = () => setVariants(v => [...v, { label: '', price: 0 }]);
     const removeVariant = (i: number) => setVariants(v => v.filter((_, idx) => idx !== i));
     const updateVariant = (i: number, field: keyof ProductVariant, val: string) => {
@@ -212,28 +314,20 @@ function ProductEditModal({ product, collections, onSave, onClose, saving }: Edi
         ));
     };
 
-    // Auto-populate collection slug when name is chosen from dropdown
-    const handleCollectionChange = (name: string) => {
-        setCollectionName(name);
-        const col = collections.find(c => c.name === name);
+    const handleCollectionChange = (n: string) => {
+        setCollectionName(n);
+        const col = collections.find(c => c.name === n);
         if (col) setCollectionSlug(col.slug);
     };
 
-    const toggleRelationship = (r: string) => {
-        setSelectedRelationships(prev =>
-            prev.includes(r) ? prev.filter(x => x !== r) : [...prev, r]
-        );
-    };
-
-    const toggleCelebration = (c: string) => {
-        setSelectedCelebrations(prev =>
-            prev.includes(c) ? prev.filter(x => x !== c) : [...prev, c]
-        );
-    };
+    const toggleRelationship = (r: string) =>
+        setSelectedRelationships(prev => prev.includes(r) ? prev.filter(x => x !== r) : [...prev, r]);
+    const toggleCelebration = (c: string) =>
+        setSelectedCelebrations(prev => prev.includes(c) ? prev.filter(x => x !== c) : [...prev, c]);
 
     const countLabel = getItemCountLabel(name, collectionSlug);
 
-    const handleSubmit = () => {
+    const buildUpdates = (): Partial<ProductItem> => {
         const updates: Partial<ProductItem> = {};
         const trimmedName = name.trim();
         const trimmedDesc = description.trim();
@@ -256,75 +350,65 @@ function ProductEditModal({ product, collections, onSave, onClose, saving }: Edi
         if (parsedSort !== Number(product.sort_order ?? 0)) updates.sort_order = parsedSort;
         if (preOrder !== (product.pre_order ?? false)) updates.pre_order = preOrder;
         if (sameDayDelivery !== (product.same_day_delivery ?? true)) updates.same_day_delivery = sameDayDelivery;
-        if (JSON.stringify(cleanVariants) !== JSON.stringify(product.variants || [])) {
-            updates.variants = cleanVariants;
-        }
-        if (JSON.stringify(selectedRelationships) !== JSON.stringify(product.relationships || [])) {
-            updates.relationships = selectedRelationships;
-        }
-        if (JSON.stringify(selectedCelebrations) !== JSON.stringify(product.celebrations || [])) {
-            updates.celebrations = selectedCelebrations;
-        }
-        if (countLabel && itemCount && Number(itemCount) !== Number(product.item_count ?? 0)) {
-            updates.item_count = Number(itemCount);
-        }
-
-        onSave(updates);
+        if (prepHours !== (product.prep_hours ?? 3)) updates.prep_hours = prepHours;
+        if (cutoff !== (product.same_day_cutoff ?? '16:00')) updates.same_day_cutoff = cutoff;
+        if (leadDays !== (product.delivery_lead_days ?? 1)) updates.delivery_lead_days = leadDays;
+        if (preorderDays !== (product.preorder_days ?? 2)) updates.preorder_days = preorderDays;
+        if (deliveryNote.trim() !== (product.delivery_note ?? '').trim()) updates.delivery_note = deliveryNote.trim();
+        if (JSON.stringify(cleanVariants) !== JSON.stringify(product.variants || [])) updates.variants = cleanVariants;
+        if (JSON.stringify(selectedRelationships) !== JSON.stringify(product.relationships || [])) updates.relationships = selectedRelationships;
+        if (JSON.stringify(selectedCelebrations) !== JSON.stringify(product.celebrations || [])) updates.celebrations = selectedCelebrations;
+        if (countLabel && itemCount && Number(itemCount) !== Number(product.item_count ?? 0)) updates.item_count = Number(itemCount);
+        return updates;
     };
 
-    // Discount calculation preview
+    const dirty = Object.keys(buildUpdates()).length > 0;
+    const handleSubmit = () => onSave(buildUpdates());
+
     const calculatedDiscount = useMemo(() => {
         const p = Number(price);
         const op = Number(originalPrice);
-        if (p > 0 && op > p) {
-            return Math.round(((op - p) / op) * 100);
-        }
-        return null;
+        return p > 0 && op > p ? Math.round(((op - p) / op) * 100) : null;
     }, [price, originalPrice]);
+
+    const stockNum = Number(stock) || 0;
+    const stepStock = (d: number) => setStock(String(Math.max(0, stockNum + d)));
+
+    const deliverySummary: string[] = sameDayDelivery
+        ? [`Same-day delivery · order before ${fmt12(cutoff)} · ready in ${prepHours} hrs`]
+        : preOrder
+            ? [`Pre-order only · book ${preorderDays >= 7 && preorderDays % 7 === 0 ? `${preorderDays / 7} week${preorderDays > 7 ? 's' : ''}` : `${preorderDays} day${preorderDays > 1 ? 's' : ''}`}+ ahead`]
+            : [`Delivered in ${LEAD_OPTIONS.find(o => o.value === leadDays)?.label.toLowerCase() ?? `${leadDays} days`} · no same-day`];
 
     return (
         <div
-            className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/75 backdrop-blur-sm overflow-y-auto"
+            className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-5 bg-black/60 backdrop-blur-md"
             onClick={onClose}
         >
             <div
-                className="relative w-full max-w-3xl bg-white dark:bg-[#11131a] text-zinc-900 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-2xl my-auto flex flex-col max-h-[90vh] overflow-hidden"
+                className="relative w-full max-w-6xl bg-[#faf7f2] sm:rounded-[32px] shadow-[0_40px_90px_-30px_rgba(0,0,0,0.6)] flex flex-col h-full sm:h-[92vh] overflow-hidden"
                 onClick={e => e.stopPropagation()}
             >
-                {/* ── Modal Header ── */}
-                <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-200 dark:border-zinc-800/80 bg-zinc-50/80 dark:bg-zinc-900/50 flex-shrink-0">
-                    <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-8 h-8 rounded-lg bg-zinc-900 dark:bg-white text-white dark:text-zinc-950 flex items-center justify-center flex-shrink-0">
-                            <Edit3 size={14} />
-                        </div>
-                        <div className="min-w-0">
-                            <div className="flex items-center gap-2">
-                                <h2 className="text-sm font-bold text-zinc-950 dark:text-white tracking-tight">Product Details &amp; Settings</h2>
-                                <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
-                                    isVisible 
-                                        ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' 
-                                        : 'bg-zinc-500/10 text-zinc-400 border-zinc-500/20'
-                                }`}>
-                                    {isVisible ? 'Live on Store' : 'Hidden'}
-                                </span>
-                            </div>
-                            <p className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate mt-0.5">{product.name}</p>
-                        </div>
+                {/* Header */}
+                <div className="flex items-center justify-between gap-4 px-5 sm:px-8 py-4 sm:py-5 bg-white border-b border-black/[0.06] flex-shrink-0">
+                    <div className="min-w-0">
+                        <p className="text-[10px] uppercase tracking-[0.26em] font-bold text-zinc-400">Edit Product</p>
+                        <h2 className="text-lg sm:text-xl font-semibold text-[#1c1917] tracking-tight truncate mt-0.5">{product.name}</h2>
                     </div>
                     <button
                         onClick={onClose}
-                        className="text-zinc-400 hover:text-zinc-900 dark:hover:text-white p-1.5 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer flex-shrink-0"
+                        aria-label="Close"
+                        className="w-10 h-10 rounded-full border border-black/[0.08] bg-white hover:border-[#1c1917] flex items-center justify-center text-zinc-600 hover:text-[#1c1917] transition-colors cursor-pointer flex-shrink-0"
                     >
-                        <X size={18} />
+                        <X size={17} />
                     </button>
                 </div>
 
-                {/* ── Modal Body ── */}
-                <div className="p-6 space-y-6 overflow-y-auto flex-1">
-
-                    {/* ── Product Summary Banner ── */}
-                    <div className="flex items-center gap-4 p-4 rounded-xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200/80 dark:border-zinc-800">
-                        <div className="relative w-16 h-16 rounded-xl overflow-hidden bg-zinc-200 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700/80 flex-shrink-0">
+                {/* Body */}
+                <div className="flex-1 min-h-0 grid lg:grid-cols-[300px_1fr]">
+                    {/* Preview panel */}
+                    <aside className="hidden lg:flex flex-col gap-5 p-6 bg-white border-r border-black/[0.06] overflow-y-auto">
+                        <div className="relative aspect-[4/5] rounded-3xl overflow-hidden bg-[#faf7f2] border border-black/[0.06]">
                             {product.image_url ? (
                                 <img
                                     src={product.image_url}
@@ -333,444 +417,342 @@ function ProductEditModal({ product, collections, onSave, onClose, saving }: Edi
                                     onError={e => { (e.currentTarget as HTMLImageElement).src = '/images/placeholder.webp'; }}
                                 />
                             ) : (
-                                <div className="w-full h-full flex items-center justify-center text-zinc-500"><Package size={20} /></div>
+                                <div className="w-full h-full flex items-center justify-center text-zinc-300"><Package size={30} /></div>
+                            )}
+                            <span className={`absolute top-3 left-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider backdrop-blur-md ${isVisible ? 'bg-emerald-500/90' : 'bg-zinc-700/80'}`} style={WHITE_TXT}>
+                                <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                                {isVisible ? 'Live' : 'Hidden'}
+                            </span>
+                        </div>
+
+                        <div>
+                            <p className="text-[15px] font-semibold text-[#1c1917] leading-snug">{name || product.name}</p>
+                            <p className="text-[12px] text-zinc-400 mt-1">{collectionName || 'General'}{tag && tag !== 'Standard' ? ` · ${tag}` : ''}</p>
+                        </div>
+
+                        <div className="flex items-end justify-between">
+                            <div>
+                                <p className="text-2xl font-semibold text-[#1c1917] tabular-nums tracking-tight">{Number(price) > 0 ? `₹${Number(price).toLocaleString('en-IN')}` : '—'}</p>
+                                {Number(originalPrice) > Number(price) && Number(price) > 0 && (
+                                    <p className="text-[12px] text-zinc-400 line-through tabular-nums">₹{Number(originalPrice).toLocaleString('en-IN')}</p>
+                                )}
+                            </div>
+                            {calculatedDiscount !== null && (
+                                <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">{calculatedDiscount}% off</span>
                             )}
                         </div>
-                        <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2 flex-wrap">
-                                <span className="text-xs font-bold text-zinc-900 dark:text-white truncate">{product.name}</span>
-                                {collectionName && (
-                                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-zinc-200/70 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300">
-                                        {collectionName}
-                                    </span>
-                                )}
-                                {tag && (
-                                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-zinc-900 text-white dark:bg-white dark:text-zinc-900">
-                                        {tag}
-                                    </span>
-                                )}
-                            </div>
-                            <div className="flex items-center gap-3 mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
-                                <span className="font-mono text-[11px] truncate">{product.slug}</span>
-                                <span>•</span>
-                                <span className="text-zinc-900 dark:text-zinc-200 font-semibold">Stock: {stock} units</span>
-                                <span>•</span>
-                                <a
-                                    href={`/product/${product.slug}`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="inline-flex items-center gap-1 text-[11px] text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white font-medium hover:underline"
-                                >
-                                    <span>Storefront Preview</span>
-                                    <ExternalLink size={10} />
-                                </a>
-                            </div>
-                        </div>
-                    </div>
 
-                    {/* ── SECTION: Basic Info ── */}
-                    <section className="space-y-4">
-                        <div className="flex items-center justify-between pb-2 border-b border-zinc-200 dark:border-zinc-800/80">
-                            <h3 className="text-xs font-bold text-zinc-900 dark:text-zinc-200 uppercase tracking-wider">
-                                Product Details
-                            </h3>
-                            <span className="text-[11px] text-zinc-400">Title &amp; Floral Story</span>
-                        </div>
-                        <div className="space-y-3">
-                            <div>
-                                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Product Title</label>
-                                <input
-                                    type="text"
-                                    value={name}
-                                    onChange={e => setName(e.target.value)}
-                                    placeholder="Enter bouquet or arrangement name"
-                                    className="w-full px-3.5 py-2.5 bg-zinc-50 dark:bg-zinc-900/80 border border-zinc-200 dark:border-zinc-800 rounded-xl text-xs text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-600 transition-colors"
-                                />
+                        <div className="space-y-2 pt-4 border-t border-black/[0.06]">
+                            <div className="flex items-center justify-between text-[12px]">
+                                <span className="text-zinc-400">Stock</span>
+                                <span className={`inline-flex items-center gap-1.5 font-semibold ${stockNum > 5 ? 'text-emerald-700' : stockNum > 0 ? 'text-orange-600' : 'text-rose-600'}`}>
+                                    <span className={`w-1.5 h-1.5 rounded-full ${stockNum > 5 ? 'bg-emerald-500' : stockNum > 0 ? 'bg-orange-500' : 'bg-rose-500'}`} />
+                                    {stockNum}
+                                </span>
                             </div>
-                            <div>
-                                <div className="flex items-center justify-between mb-1.5">
-                                    <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300">Product Story &amp; Details</label>
-                                    <span className="text-[11px] text-zinc-400 font-mono">{description.length} chars</span>
-                                </div>
+                            {deliverySummary.map(line => (
+                                <p key={line} className="flex items-start gap-2 text-[12px] text-zinc-600 leading-snug">
+                                    <Truck size={13} className="mt-0.5 text-zinc-400 flex-shrink-0" />
+                                    <span>{line}</span>
+                                </p>
+                            ))}
+                        </div>
+
+                        <a
+                            href={`/product/${product.slug}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="mt-auto inline-flex items-center justify-center gap-2 h-10 rounded-full border border-black/10 hover:border-[#1c1917] text-[12px] font-semibold text-[#1c1917] transition-colors"
+                        >
+                            <ExternalLink size={13} />
+                            <span>View on website</span>
+                        </a>
+                    </aside>
+
+                    {/* Form */}
+                    <div className="overflow-y-auto p-4 sm:p-7 space-y-5">
+                        {/* Details */}
+                        <EditSection icon={<Edit3 size={15} />} title="Details">
+                            <EditField label="Title">
+                                <input type="text" value={name} onChange={e => setName(e.target.value)} placeholder="Product name" className={EDIT_INPUT} />
+                            </EditField>
+                            <EditField label="Description" hint={`${description.length}`}>
                                 <textarea
                                     rows={4}
                                     value={description}
                                     onChange={e => setDescription(e.target.value)}
-                                    placeholder="Write a clear, luxury floral arrangement description..."
-                                    className="w-full px-3.5 py-2.5 bg-zinc-50 dark:bg-zinc-900/80 border border-zinc-200 dark:border-zinc-800 rounded-xl text-xs text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-600 transition-colors resize-none leading-relaxed"
+                                    placeholder="Describe this arrangement"
+                                    className="w-full px-4 py-3 bg-[#faf7f2] border border-transparent rounded-2xl text-[13px] text-[#1c1917] placeholder:text-zinc-400 focus:outline-none focus:bg-white focus:border-[#1c1917] transition-colors resize-none leading-relaxed"
                                 />
-                            </div>
-                        </div>
-                    </section>
+                            </EditField>
+                        </EditSection>
 
-                    {/* ── SECTION: Pricing ── */}
-                    <section className="space-y-4">
-                        <div className="flex items-center justify-between pb-2 border-b border-zinc-200 dark:border-zinc-800/80">
-                            <h3 className="text-xs font-bold text-zinc-900 dark:text-zinc-200 uppercase tracking-wider">
-                                Pricing &amp; Sizing Variants
-                            </h3>
-                            {calculatedDiscount !== null && (
-                                <span className="text-[11px] font-semibold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                                    {calculatedDiscount}% Discount Live
-                                </span>
-                            )}
-                        </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div>
-                                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Selling Price (₹)</label>
-                                <div className="relative">
-                                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500 text-xs font-mono">₹</span>
-                                    <input
-                                        type="number"
-                                        min="0"
-                                        value={price}
-                                        onChange={e => setPrice(e.target.value)}
-                                        placeholder="0"
-                                        className="w-full pl-8 pr-3.5 py-2.5 bg-zinc-50 dark:bg-zinc-900/80 border border-zinc-200 dark:border-zinc-800 rounded-xl text-xs text-zinc-900 dark:text-white tabular-nums focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-600 transition-colors"
-                                    />
-                                </div>
+                        {/* Pricing */}
+                        <EditSection
+                            icon={<Tag size={15} />}
+                            title="Pricing"
+                            hint={calculatedDiscount !== null ? <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">{calculatedDiscount}% off</span> : undefined}
+                        >
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <EditField label="Selling price">
+                                    <div className="relative">
+                                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 text-sm">₹</span>
+                                        <input type="number" min="0" value={price} onChange={e => setPrice(e.target.value)} placeholder="0" className={`${EDIT_INPUT} pl-8 tabular-nums`} />
+                                    </div>
+                                </EditField>
+                                <EditField label="MRP" hint="optional">
+                                    <div className="relative">
+                                        <span className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 text-sm">₹</span>
+                                        <input type="number" min="0" value={originalPrice} onChange={e => setOriginalPrice(e.target.value)} placeholder="Auto" className={`${EDIT_INPUT} pl-8 tabular-nums`} />
+                                    </div>
+                                </EditField>
                             </div>
-                            <div>
-                                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
-                                    MRP / Original Price (₹) <span className="font-normal text-zinc-400">(optional)</span>
-                                </label>
-                                <div className="relative">
-                                    <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500 text-xs font-mono">₹</span>
-                                    <input
-                                        type="number"
-                                        min="0"
-                                        value={originalPrice}
-                                        onChange={e => setOriginalPrice(e.target.value)}
-                                        placeholder="Auto-calculated if blank"
-                                        className="w-full pl-8 pr-3.5 py-2.5 bg-zinc-50 dark:bg-zinc-900/80 border border-zinc-200 dark:border-zinc-800 rounded-xl text-xs text-zinc-900 dark:text-white tabular-nums focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-600 transition-colors"
-                                    />
-                                </div>
-                            </div>
-                        </div>
 
-                        {/* Quantity / Stem Variants */}
-                        <div className="pt-2">
-                            <div className="flex items-center justify-between mb-2.5">
-                                <div>
-                                    <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300">Quantity / Stem Variants</label>
-                                    <p className="text-[11px] text-zinc-400">Offer multiple bouquet sizes (e.g. 6 Roses ₹899, 12 Roses ₹1,499)</p>
-                                </div>
-                                <div className="flex items-center gap-2">
+                            <div className="pt-1">
+                                <div className="flex items-center justify-between mb-3 px-1">
+                                    <label className="text-[11px] uppercase tracking-[0.14em] font-semibold text-zinc-500">Size variants</label>
                                     <button
                                         type="button"
                                         onClick={addVariant}
-                                        className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer"
+                                        className="inline-flex items-center gap-1.5 px-3.5 h-8 rounded-full bg-[#1c1917] text-[11px] font-semibold cursor-pointer"
+                                        style={WHITE_TXT}
                                     >
-                                        <Plus size={11} />
-                                        <span>Add Variant</span>
+                                        <Plus size={12} style={WHITE_TXT} />
+                                        <span style={WHITE_TXT}>Add</span>
                                     </button>
                                 </div>
-                            </div>
-
-                            {variants.length === 0 ? (
-                                <div className="p-3.5 rounded-xl border border-dashed border-zinc-200 dark:border-zinc-800 text-center text-xs text-zinc-400">
-                                    No variants configured — standard single selling price applies.
-                                </div>
-                            ) : (
-                                <div className="space-y-2">
-                                    {variants.map((v, i) => (
-                                        <div key={i} className="flex items-center gap-2.5">
-                                            <input
-                                                type="text"
-                                                value={v.label}
-                                                onChange={e => updateVariant(i, 'label', e.target.value)}
-                                                placeholder="Variant size (e.g. 6 Roses)"
-                                                className="flex-1 px-3 py-2 bg-zinc-50 dark:bg-zinc-900/80 border border-zinc-200 dark:border-zinc-800 rounded-xl text-xs text-zinc-900 dark:text-white focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-600 transition-colors"
-                                            />
-                                            <div className="relative w-36">
-                                                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-500 text-xs font-mono">₹</span>
-                                                <input
-                                                    type="number"
-                                                    value={v.price || ''}
-                                                    onChange={e => updateVariant(i, 'price', e.target.value)}
-                                                    placeholder="Price"
-                                                    className="w-full pl-6 pr-2.5 py-2 bg-zinc-50 dark:bg-zinc-900/80 border border-zinc-200 dark:border-zinc-800 rounded-xl text-xs text-zinc-900 dark:text-white tabular-nums focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-600 transition-colors"
-                                                />
-                                            </div>
-                                            <button
-                                                type="button"
-                                                onClick={() => removeVariant(i)}
-                                                className="p-2 rounded-lg text-zinc-400 hover:text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer"
-                                                title="Delete Variant"
-                                            >
-                                                <Trash2 size={13} />
-                                            </button>
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
-                        </div>
-                    </section>
-
-                    {/* ── SECTION: Inventory & Delivery ── */}
-                    <section className="space-y-4">
-                        <div className="flex items-center justify-between pb-2 border-b border-zinc-200 dark:border-zinc-800/80">
-                            <h3 className="text-xs font-bold text-zinc-900 dark:text-zinc-200 uppercase tracking-wider">
-                                Inventory &amp; Delivery Fulfilment
-                            </h3>
-                            <span className="text-[11px] text-zinc-400">Stock &amp; Dispatch Rules</span>
-                        </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div>
-                                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Stock Level (Units)</label>
-                                <input
-                                    type="number"
-                                    min="0"
-                                    value={stock}
-                                    onChange={e => setStock(e.target.value)}
-                                    className="w-full px-3.5 py-2.5 bg-zinc-50 dark:bg-zinc-900/80 border border-zinc-200 dark:border-zinc-800 rounded-xl text-xs text-zinc-900 dark:text-white tabular-nums focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-600 transition-colors"
-                                />
-                            </div>
-                            {countLabel && (
-                                <div>
-                                    <div className="flex items-center justify-between mb-1.5">
-                                        <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">{countLabel}</label>
+                                {variants.length === 0 ? (
+                                    <div className="py-5 rounded-2xl border border-dashed border-black/15 text-center text-[12px] text-zinc-400">
+                                        Single price
                                     </div>
-                                    <input
-                                        type="number"
-                                        min="1"
-                                        value={itemCount}
-                                        onChange={e => setItemCount(e.target.value)}
-                                        placeholder="Enter count (optional)"
-                                        className="w-full px-3.5 py-2.5 bg-zinc-50 dark:bg-zinc-900/80 border border-zinc-200 dark:border-zinc-800 rounded-xl text-xs text-zinc-900 dark:text-white tabular-nums focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-600 transition-colors"
-                                    />
+                                ) : (
+                                    <div className="space-y-2.5">
+                                        {variants.map((v, i) => (
+                                            <div key={i} className="flex items-center gap-2.5">
+                                                <input
+                                                    type="text"
+                                                    value={v.label}
+                                                    onChange={e => updateVariant(i, 'label', e.target.value)}
+                                                    placeholder="e.g. 12 Roses"
+                                                    className={`${EDIT_INPUT} flex-1`}
+                                                />
+                                                <div className="relative w-36 flex-shrink-0">
+                                                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 text-sm">₹</span>
+                                                    <input
+                                                        type="number"
+                                                        value={v.price || ''}
+                                                        onChange={e => updateVariant(i, 'price', e.target.value)}
+                                                        placeholder="Price"
+                                                        className={`${EDIT_INPUT} pl-8 tabular-nums`}
+                                                    />
+                                                </div>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => removeVariant(i)}
+                                                    aria-label="Remove variant"
+                                                    className="w-10 h-10 rounded-full flex items-center justify-center text-zinc-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer flex-shrink-0"
+                                                >
+                                                    <Trash2 size={14} />
+                                                </button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        </EditSection>
+
+                        {/* Inventory */}
+                        <EditSection icon={<Package size={15} />} title="Inventory">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <EditField label="Units in stock">
+                                    <div className="flex items-center gap-2">
+                                        <button type="button" onClick={() => stepStock(-1)} aria-label="Decrease" className="w-11 h-11 rounded-full border border-black/10 hover:border-[#1c1917] flex items-center justify-center text-lg text-zinc-600 cursor-pointer flex-shrink-0">−</button>
+                                        <input type="number" min="0" value={stock} onChange={e => setStock(e.target.value)} className={`${EDIT_INPUT} text-center tabular-nums font-semibold`} />
+                                        <button type="button" onClick={() => stepStock(1)} aria-label="Increase" className="w-11 h-11 rounded-full border border-black/10 hover:border-[#1c1917] flex items-center justify-center text-lg text-zinc-600 cursor-pointer flex-shrink-0">+</button>
+                                    </div>
+                                </EditField>
+                                {countLabel && (
+                                    <EditField label={countLabel} hint="optional">
+                                        <input type="number" min="1" value={itemCount} onChange={e => setItemCount(e.target.value)} placeholder="Count" className={`${EDIT_INPUT} tabular-nums`} />
+                                    </EditField>
+                                )}
+                            </div>
+                        </EditSection>
+
+                        {/* Delivery & availability */}
+                        <EditSection icon={<Truck size={15} />} title="Delivery & Availability">
+                            <ToggleRow
+                                on={sameDayDelivery}
+                                onChange={v => { setSameDayDelivery(v); if (v) setPreOrder(false); }}
+                                icon={<Clock size={16} />}
+                                title="Same-day delivery"
+                                desc={sameDayDelivery ? 'Can be delivered today' : preOrder ? 'Off while pre-order is on' : 'Cannot be delivered the same day'}
+                            />
+
+                            {sameDayDelivery ? (
+                                <div className="rounded-2xl bg-[#faf7f2] p-4 sm:p-5 space-y-4">
+                                    <EditField label="Ready in">
+                                        <ChipSelect options={PREP_OPTIONS} value={prepHours} onChange={setPrepHours} />
+                                    </EditField>
+                                    <EditField label="Last order time for same-day">
+                                        <div className="relative max-w-[220px]">
+                                            <select
+                                                value={cutoff}
+                                                onChange={e => setCutoff(e.target.value)}
+                                                className={`${EDIT_INPUT} appearance-none pr-10 cursor-pointer !bg-white !border-black/10`}
+                                            >
+                                                {CUTOFF_OPTIONS.map(t => <option key={t} value={t}>{fmt12(t)}</option>)}
+                                            </select>
+                                            <ChevronDown size={15} className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
+                                        </div>
+                                    </EditField>
+                                </div>
+                            ) : !preOrder && (
+                                <div className="rounded-2xl bg-[#faf7f2] p-4 sm:p-5">
+                                    <EditField label="Delivery time">
+                                        <ChipSelect options={LEAD_OPTIONS} value={leadDays} onChange={setLeadDays} />
+                                    </EditField>
                                 </div>
                             )}
-                        </div>
 
-                        {/* Delivery Option Cards */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                            {/* Same-Day Delivery */}
-                            <label className={`flex items-center gap-3 p-3.5 rounded-xl border cursor-pointer transition-all ${
-                                sameDayDelivery
-                                    ? 'border-zinc-950 dark:border-white bg-zinc-50 dark:bg-white/[0.04]'
-                                    : 'border-zinc-200 dark:border-zinc-800 bg-transparent opacity-75'
-                            }`}>
-                                <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${
-                                    sameDayDelivery ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-950' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-400'
-                                }`}>
-                                    <Clock size={15} />
+                            <ToggleRow
+                                on={preOrder}
+                                onChange={v => { setPreOrder(v); if (v) setSameDayDelivery(false); }}
+                                icon={<ShoppingBag size={16} />}
+                                title="Pre-order"
+                                desc={preOrder ? 'Customers book in advance' : sameDayDelivery ? 'Off while same-day is on' : 'Ordered and delivered as normal'}
+                            />
+
+                            {preOrder && (
+                                <div className="rounded-2xl bg-[#faf7f2] p-4 sm:p-5">
+                                    <EditField label="Book at least">
+                                        <ChipSelect options={PREORDER_OPTIONS} value={preorderDays} onChange={setPreorderDays} />
+                                    </EditField>
                                 </div>
-                                <div className="flex-1 min-w-0">
-                                    <p className="text-xs font-semibold text-zinc-900 dark:text-white">Same-Day Delivery</p>
-                                    <p className="text-[10px] text-zinc-500">Available for immediate booking today</p>
-                                </div>
+                            )}
+
+                            <EditField label="Note for customers" hint="optional">
                                 <input
-                                    type="checkbox"
-                                    checked={sameDayDelivery}
-                                    onChange={e => setSameDayDelivery(e.target.checked)}
-                                    className="sr-only"
+                                    type="text"
+                                    maxLength={160}
+                                    value={deliveryNote}
+                                    onChange={e => setDeliveryNote(e.target.value)}
+                                    placeholder="e.g. Made fresh to order"
+                                    className={EDIT_INPUT}
                                 />
-                                <div className={`w-8 h-4 rounded-full flex items-center transition-colors flex-shrink-0 ${
-                                    sameDayDelivery ? 'bg-emerald-500 justify-end' : 'bg-zinc-300 dark:bg-zinc-700 justify-start'
-                                } px-0.5`}>
-                                    <div className="w-3 h-3 rounded-full bg-white shadow-xs" />
-                                </div>
-                            </label>
+                            </EditField>
 
-                            {/* Pre-Order */}
-                            <label className={`flex items-center gap-3 p-3.5 rounded-xl border cursor-pointer transition-all ${
-                                preOrder
-                                    ? 'border-zinc-950 dark:border-white bg-zinc-50 dark:bg-white/[0.04]'
-                                    : 'border-zinc-200 dark:border-zinc-800 bg-transparent opacity-75'
-                            }`}>
-                                <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${
-                                    preOrder ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-950' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-400'
-                                }`}>
-                                    <ShoppingBag size={15} />
-                                </div>
-                                <div className="flex-1 min-w-0">
-                                    <p className="text-xs font-semibold text-zinc-900 dark:text-white">Pre-Order Booking</p>
-                                    <p className="text-[10px] text-zinc-500">Allow advance dates selection</p>
-                                </div>
-                                <input
-                                    type="checkbox"
-                                    checked={preOrder}
-                                    onChange={e => setPreOrder(e.target.checked)}
-                                    className="sr-only"
-                                />
-                                <div className={`w-8 h-4 rounded-full flex items-center transition-colors flex-shrink-0 ${
-                                    preOrder ? 'bg-emerald-500 justify-end' : 'bg-zinc-300 dark:bg-zinc-700 justify-start'
-                                } px-0.5`}>
-                                    <div className="w-3 h-3 rounded-full bg-white shadow-xs" />
-                                </div>
-                            </label>
-                        </div>
-                    </section>
-
-                    {/* ── SECTION: Catalog Settings & Storefront Display ── */}
-                    <section className="space-y-4">
-                        <div className="flex items-center justify-between pb-2 border-b border-zinc-200 dark:border-zinc-800/80">
-                            <h3 className="text-xs font-bold text-zinc-900 dark:text-zinc-200 uppercase tracking-wider">
-                                Catalog Categorization &amp; Storefront Controls
-                            </h3>
-                            <span className="text-[11px] text-zinc-400">Visibility &amp; Merchandising</span>
-                        </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                            <div>
-                                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Collection Category</label>
-                                <select
-                                    value={collectionName}
-                                    onChange={e => handleCollectionChange(e.target.value)}
-                                    className="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-900/80 border border-zinc-200 dark:border-zinc-800 rounded-xl text-xs text-zinc-900 dark:text-white focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-600 cursor-pointer"
-                                >
-                                    {collections.map(col => (
-                                        <option key={col.slug} value={col.name}>{col.name}</option>
-                                    ))}
-                                </select>
-                            </div>
-                            <div>
-                                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Merchandise Tag</label>
-                                <select
-                                    value={tag}
-                                    onChange={e => setTag(e.target.value)}
-                                    className="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-900/80 border border-zinc-200 dark:border-zinc-800 rounded-xl text-xs text-zinc-900 dark:text-white focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-600 cursor-pointer"
-                                >
-                                    {AVAILABLE_TAGS.map(t => (
-                                        <option key={t} value={t}>{t}</option>
-                                    ))}
-                                </select>
-                            </div>
-                            <div>
-                                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">Display Priority (Sort)</label>
-                                <input
-                                    type="number"
-                                    value={sortOrder}
-                                    onChange={e => setSortOrder(e.target.value)}
-                                    className="w-full px-3 py-2 bg-zinc-50 dark:bg-zinc-900/80 border border-zinc-200 dark:border-zinc-800 rounded-xl text-xs text-zinc-900 dark:text-white tabular-nums focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-600"
-                                />
-                            </div>
-                        </div>
-
-                        {/* Storefront Toggles */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                            <label className={`flex items-center gap-3 p-3.5 rounded-xl border cursor-pointer transition-all ${
-                                isVisible
-                                    ? 'border-zinc-950 dark:border-white bg-zinc-50 dark:bg-white/[0.04]'
-                                    : 'border-zinc-200 dark:border-zinc-800 bg-transparent opacity-75'
-                            }`}>
-                                <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${
-                                    isVisible ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-950' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-400'
-                                }`}>
-                                    {isVisible ? <Eye size={15} /> : <EyeOff size={15} />}
-                                </div>
-                                <div className="flex-1 min-w-0">
-                                    <p className="text-xs font-semibold text-zinc-900 dark:text-white">Live on Website</p>
-                                    <p className="text-[10px] text-zinc-500">{isVisible ? 'Visible to online customers' : 'Hidden from public storefront'}</p>
-                                </div>
-                                <input type="checkbox" checked={isVisible} onChange={e => setIsVisible(e.target.checked)} className="sr-only" />
-                                <div className={`w-8 h-4 rounded-full flex items-center transition-colors flex-shrink-0 ${
-                                    isVisible ? 'bg-emerald-500 justify-end' : 'bg-zinc-300 dark:bg-zinc-700 justify-start'
-                                } px-0.5`}>
-                                    <div className="w-3 h-3 rounded-full bg-white shadow-xs" />
-                                </div>
-                            </label>
-
-                            <label className={`flex items-center gap-3 p-3.5 rounded-xl border cursor-pointer transition-all ${
-                                isFeatured
-                                    ? 'border-zinc-950 dark:border-white bg-zinc-50 dark:bg-white/[0.04]'
-                                    : 'border-zinc-200 dark:border-zinc-800 bg-transparent opacity-75'
-                            }`}>
-                                <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${
-                                    isFeatured ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-950' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-400'
-                                }`}>
-                                    <BestPicksIcon size={15} />
-                                </div>
-                                <div className="flex-1 min-w-0">
-                                    <p className="text-xs font-semibold text-zinc-900 dark:text-white">Feature in Best Picks</p>
-                                    <p className="text-[10px] text-zinc-500">{isFeatured ? 'Occupies a Best Picks showcase slot' : 'Standard catalog listing'}</p>
-                                </div>
-                                <input type="checkbox" checked={isFeatured} onChange={e => setIsFeatured(e.target.checked)} className="sr-only" />
-                                <div className={`w-8 h-4 rounded-full flex items-center transition-colors flex-shrink-0 ${
-                                    isFeatured ? 'bg-emerald-500 justify-end' : 'bg-zinc-300 dark:bg-zinc-700 justify-start'
-                                } px-0.5`}>
-                                    <div className="w-3 h-3 rounded-full bg-white shadow-xs" />
-                                </div>
-                            </label>
-                        </div>
-                    </section>
-
-                    {/* ── SECTION: Gifting Context ── */}
-                    <section className="space-y-4">
-                        <div className="flex items-center justify-between pb-2 border-b border-zinc-200 dark:border-zinc-800/80">
-                            <h3 className="text-xs font-bold text-zinc-900 dark:text-zinc-200 uppercase tracking-wider">
-                                Gifting Context &amp; Intent
-                            </h3>
-                            <span className="text-[11px] text-zinc-400">Target Audience &amp; Occasions</span>
-                        </div>
-                        {/* Relationships */}
-                        <div>
-                            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-2">Target Audience / Recipient</label>
-                            <div className="flex flex-wrap gap-1.5">
-                                {RELATIONSHIP_OPTIONS.map(r => (
-                                    <button
-                                        key={r}
-                                        type="button"
-                                        onClick={() => toggleRelationship(r)}
-                                        className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
-                                            selectedRelationships.includes(r)
-                                                ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-zinc-900 dark:border-white shadow-xs'
-                                                : 'bg-zinc-50 dark:bg-zinc-900/60 text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-600'
-                                        }`}
-                                    >
-                                        {r}
-                                    </button>
+                            <div className="rounded-2xl bg-[#1c1917] px-5 py-4 space-y-1.5">
+                                {deliverySummary.map(line => (
+                                    <p key={line} className="flex items-start gap-2.5 text-[12.5px] leading-snug" style={WHITE_TXT}>
+                                        <Check size={14} className="mt-0.5 flex-shrink-0" style={WHITE_TXT} />
+                                        <span style={WHITE_TXT}>{line}</span>
+                                    </p>
                                 ))}
+                                {deliveryNote.trim() && (
+                                    <p className="flex items-start gap-2.5 text-[12.5px] leading-snug" style={{ color: 'rgba(255,255,255,0.65)' }}>
+                                        <Info size={14} className="mt-0.5 flex-shrink-0" />
+                                        <span>{deliveryNote.trim()}</span>
+                                    </p>
+                                )}
                             </div>
-                        </div>
-                        {/* Celebrations */}
-                        <div>
-                            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-2">Occasions &amp; Celebrations</label>
-                            <div className="flex flex-wrap gap-1.5">
-                                {CELEBRATION_OPTIONS.map(c => (
-                                    <button
-                                        key={c}
-                                        type="button"
-                                        onClick={() => toggleCelebration(c)}
-                                        className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
-                                            selectedCelebrations.includes(c)
-                                                ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-zinc-900 dark:border-white shadow-xs'
-                                                : 'bg-zinc-50 dark:bg-zinc-900/60 text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-600'
-                                        }`}
-                                    >
-                                        {c}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-                    </section>
+                        </EditSection>
 
+                        {/* Storefront */}
+                        <EditSection icon={<Layers size={15} />} title="Storefront">
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                <EditField label="Collection">
+                                    <div className="relative">
+                                        <select value={collectionName} onChange={e => handleCollectionChange(e.target.value)} className={`${EDIT_INPUT} appearance-none pr-10 cursor-pointer`}>
+                                            {collections.map(col => <option key={col.slug} value={col.name}>{col.name}</option>)}
+                                        </select>
+                                        <ChevronDown size={15} className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
+                                    </div>
+                                </EditField>
+                                <EditField label="Tag">
+                                    <div className="relative">
+                                        <select value={tag} onChange={e => setTag(e.target.value)} className={`${EDIT_INPUT} appearance-none pr-10 cursor-pointer`}>
+                                            {AVAILABLE_TAGS.map(t => <option key={t} value={t}>{t}</option>)}
+                                        </select>
+                                        <ChevronDown size={15} className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
+                                    </div>
+                                </EditField>
+                                <EditField label="Priority">
+                                    <input type="number" value={sortOrder} onChange={e => setSortOrder(e.target.value)} className={`${EDIT_INPUT} tabular-nums`} />
+                                </EditField>
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <ToggleRow
+                                    on={isVisible}
+                                    onChange={setIsVisible}
+                                    icon={isVisible ? <Eye size={16} /> : <EyeOff size={16} />}
+                                    title="Live on website"
+                                    desc={isVisible ? 'Visible to customers' : 'Hidden from the store'}
+                                />
+                                <ToggleRow
+                                    on={isFeatured}
+                                    onChange={setIsFeatured}
+                                    icon={<BestPicksIcon size={16} />}
+                                    title="Best Picks"
+                                    desc={isFeatured ? 'Shown in the showcase' : 'Standard listing'}
+                                />
+                            </div>
+                        </EditSection>
+
+                        {/* Gifting */}
+                        <EditSection icon={<Gift size={15} />} title="Gifting">
+                            <EditField label="For">
+                                <div className="flex flex-wrap gap-2">
+                                    {RELATIONSHIP_OPTIONS.map(r => {
+                                        const active = selectedRelationships.includes(r);
+                                        return (
+                                            <button key={r} type="button" onClick={() => toggleRelationship(r)}
+                                                className={`px-4 h-9 rounded-full text-[12px] font-semibold border transition-all duration-300 cursor-pointer ${active ? 'bg-[#1c1917] border-[#1c1917]' : 'bg-white border-black/10 text-zinc-600 hover:border-[#1c1917] hover:text-[#1c1917]'}`}
+                                                style={active ? WHITE_TXT : undefined}
+                                            >{r}</button>
+                                        );
+                                    })}
+                                </div>
+                            </EditField>
+                            <EditField label="Occasions">
+                                <div className="flex flex-wrap gap-2">
+                                    {CELEBRATION_OPTIONS.map(c => {
+                                        const active = selectedCelebrations.includes(c);
+                                        return (
+                                            <button key={c} type="button" onClick={() => toggleCelebration(c)}
+                                                className={`px-4 h-9 rounded-full text-[12px] font-semibold border transition-all duration-300 cursor-pointer ${active ? 'bg-[#1c1917] border-[#1c1917]' : 'bg-white border-black/10 text-zinc-600 hover:border-[#1c1917] hover:text-[#1c1917]'}`}
+                                                style={active ? WHITE_TXT : undefined}
+                                            >{c}</button>
+                                        );
+                                    })}
+                                </div>
+                            </EditField>
+                        </EditSection>
+                    </div>
                 </div>
 
-                {/* ── Modal Footer ── */}
-                <div className="flex items-center justify-between gap-3 px-6 py-4 border-t border-zinc-200 dark:border-zinc-800/80 bg-zinc-50/80 dark:bg-zinc-900/50 flex-shrink-0">
-                    <span className="text-[11px] text-zinc-400 hidden sm:inline">
-                        Updates save directly to the live atelier catalog.
+                {/* Footer */}
+                <div className="flex items-center justify-between gap-3 px-5 sm:px-8 py-4 bg-white border-t border-black/[0.06] flex-shrink-0">
+                    <span className={`inline-flex items-center gap-2 text-[12px] font-medium transition-opacity ${dirty ? 'opacity-100 text-zinc-600' : 'opacity-0'}`}>
+                        <span className="w-2 h-2 rounded-full bg-orange-500" />
+                        Unsaved changes
                     </span>
-                    <div className="flex items-center gap-2.5 ml-auto">
+                    <div className="flex items-center gap-2.5">
                         <button
                             onClick={onClose}
                             disabled={saving}
-                            className="px-4 py-2 rounded-xl text-xs font-semibold text-zinc-700 dark:text-zinc-300 bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors cursor-pointer disabled:opacity-50"
+                            className="px-6 h-11 rounded-full text-[13px] font-semibold text-zinc-600 border border-black/10 hover:border-[#1c1917] hover:text-[#1c1917] transition-colors cursor-pointer disabled:opacity-50"
                         >
                             Cancel
                         </button>
                         <button
                             onClick={handleSubmit}
-                            disabled={saving || !name.trim()}
-                            className="inline-flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-bold bg-[#bfa81f] hover:bg-[#a89216] text-white transition-colors cursor-pointer disabled:opacity-50 shadow-sm"
+                            disabled={saving || !name.trim() || !dirty}
+                            className="inline-flex items-center gap-2 px-7 h-11 rounded-full text-[13px] font-semibold bg-[#1c1917] hover:bg-black transition-all disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer shadow-[0_10px_22px_-10px_rgba(28,25,23,0.7)]"
+                            style={WHITE_TXT}
                         >
-                            {saving ? (
-                                <RefreshCw size={13} className="animate-spin" />
-                            ) : (
-                                <Save size={13} />
-                            )}
-                            <span>{saving ? 'Saving...' : 'Save Changes'}</span>
+                            {saving ? <RefreshCw size={14} className="animate-spin" style={WHITE_TXT} /> : <Save size={14} style={WHITE_TXT} />}
+                            <span style={WHITE_TXT}>{saving ? 'Saving' : 'Save changes'}</span>
                         </button>
                     </div>
                 </div>
@@ -1356,640 +1338,514 @@ export default function StaffProductsPage() {
         }));
     }, [products, bestPicksSearch, replacingItem]);
 
+    const WHITE = { color: '#ffffff' } as const;
+    const pageTitle = activeTab === 'all' ? 'Catalog Products' : activeTab === 'best-picks' ? 'Our Best Picks' : 'Gift Add-Ons';
+    const cardShell = 'bg-white rounded-3xl border border-black/[0.06] shadow-[0_1px_2px_rgba(28,25,23,0.04)] overflow-hidden';
+    const pillInput = 'h-10 bg-[#faf7f2] border border-transparent rounded-full text-[12px] text-[#1c1917] placeholder:text-zinc-400 focus:outline-none focus:bg-white focus:border-[#1c1917] transition-colors';
+    const iconBtn = 'w-9 h-9 rounded-full flex items-center justify-center border border-black/[0.08] bg-white text-zinc-600 hover:text-[#1c1917] hover:border-[#1c1917] transition-colors cursor-pointer flex-shrink-0';
+    const tabs = [
+        { id: 'all' as const, label: 'All Products', icon: <Package size={14} />, count: String(products.length) },
+        { id: 'best-picks' as const, label: 'Our Best Picks', icon: <BestPicksIcon size={14} />, count: `${bestPicksProducts.length}/12` },
+        { id: 'add-ons' as const, label: 'Add-Ons', icon: <Gift size={14} />, count: `${activeAddonsCount}/${addons.length}` },
+    ];
+
+    const Switch = ({ on, onClick, label }: { on: boolean; onClick: () => void; label: string }) => (
+        <button
+            type="button"
+            role="switch"
+            aria-checked={on}
+            aria-label={label}
+            title={on ? 'Live — click to hide' : 'Hidden — click to show'}
+            onClick={onClick}
+            className={`relative inline-flex items-center w-11 h-6 rounded-full transition-colors duration-300 cursor-pointer flex-shrink-0 ${on ? 'bg-emerald-500' : 'bg-zinc-300'}`}
+        >
+            <span className={`absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform duration-300 ${on ? 'translate-x-5' : 'translate-x-0'}`} />
+        </button>
+    );
+
+    const saveBtn = 'w-7 h-7 rounded-full bg-[#1c1917] flex items-center justify-center cursor-pointer flex-shrink-0';
+    const cancelBtn = 'w-7 h-7 rounded-full flex items-center justify-center text-zinc-400 hover:text-[#1c1917] hover:bg-zinc-100 cursor-pointer flex-shrink-0';
+
     return (
-        <div className="space-y-6">
-            <PageHeader
-                title={
-                    activeTab === 'all'
-                        ? 'Catalog Products'
-                        : activeTab === 'best-picks'
-                            ? 'Our Best Picks'
-                            : 'Gift Add-Ons'
-                }
-                description={
-                    activeTab === 'all'
-                        ? 'Manage bouquet pricing, toggle online visibility and curate the storefront'
-                        : activeTab === 'best-picks'
-                            ? 'Feature your top 12 bouquet arrangements in the curated Best Picks showcase'
-                            : 'Edit add-on product names, pricing, or turn items off / hide them from the website'
-                }
-                tag="Catalog Operations"
-            >
-                {syncingCount > 0 && (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#fefce8] border border-[#bfa81f]/30 text-[11px] font-semibold text-[#8a7510]">
-                        <RefreshCw size={11} className="animate-spin" />
-                        <span>Syncing</span>
-                    </span>
-                )}
-                <button
-                    onClick={() => loadProducts(false)}
-                    disabled={loading}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-[#fefce8] text-[#1c1917] text-xs font-semibold border border-zinc-200 hover:border-[#bfa81f]/50 transition-colors cursor-pointer shadow-xs"
-                >
-                    <RefreshCw size={13} className={loading ? 'animate-spin text-[#8a7510]' : 'text-[#8a7510]'} />
-                    <span>Refresh</span>
-                </button>
-            </PageHeader>
+        <div className="space-y-6 max-w-[1400px]">
+            {/* Header */}
+            <div className="flex items-end justify-between gap-4 flex-wrap">
+                <div>
+                    <p className="text-[10px] uppercase tracking-[0.26em] font-bold text-zinc-400">Catalog Operations</p>
+                    <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#1c1917] mt-1">{pageTitle}</h1>
+                </div>
+                <div className="flex items-center gap-2">
+                    {syncingCount > 0 && (
+                        <span className="inline-flex items-center gap-1.5 px-3 h-9 rounded-full bg-white border border-black/[0.08] text-[11px] font-semibold text-zinc-600">
+                            <RefreshCw size={11} className="animate-spin" />
+                            <span>Syncing</span>
+                        </span>
+                    )}
+                    <button
+                        onClick={() => loadProducts(false)}
+                        disabled={loading}
+                        aria-label="Refresh"
+                        title="Refresh"
+                        className={iconBtn}
+                    >
+                        <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+                    </button>
+                </div>
+            </div>
 
             {notification && (
-                <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl text-xs font-semibold text-emerald-700 flex items-center gap-2 animate-in fade-in duration-200">
+                <div className="px-4 py-3 bg-emerald-50 border border-emerald-200 rounded-full text-xs font-semibold text-emerald-700 inline-flex items-center gap-2">
                     <CheckCircle2 size={15} className="text-emerald-600" />
                     <span>{notification}</span>
                 </div>
             )}
 
-            {/* Navigation Tabs */}
-            <div className="flex flex-wrap items-center gap-3 border-b border-zinc-200 pb-4">
-                <button
-                    onClick={() => setActiveTab('all')}
-                    className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
-                        activeTab === 'all'
-                            ? 'bg-[#bfa81f] text-white shadow-sm shadow-[#bfa81f]/20'
-                            : 'bg-white border border-zinc-200 text-zinc-600 hover:text-[#1c1917] hover:border-[#bfa81f]/40'
-                    }`}
-                >
-                    <Package size={14} />
-                    <span>All Products</span>
-                    <span className={`text-[10px] px-1.5 py-0.5 rounded-md font-bold ${
-                        activeTab === 'all' ? 'bg-white/20 text-white' : 'bg-[#fefce8] text-[#8a7510]'
-                    }`}>{products.length}</span>
-                </button>
-                <button
-                    onClick={() => setActiveTab('best-picks')}
-                    className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
-                        activeTab === 'best-picks'
-                            ? 'bg-[#bfa81f] text-white shadow-sm shadow-[#bfa81f]/20'
-                            : 'bg-white border border-zinc-200 text-zinc-600 hover:text-[#1c1917] hover:border-[#bfa81f]/40'
-                    }`}
-                >
-                    <BestPicksIcon size={14} />
-                    <span>Our Best Picks</span>
-                    <span className={`text-[10px] px-1.5 py-0.5 rounded-md font-bold ${
-                        activeTab === 'best-picks' ? 'bg-white/20 text-white' : 'bg-[#fefce8] text-[#8a7510]'
-                    }`}>{bestPicksProducts.length}/12</span>
-                </button>
-                <button
-                    onClick={() => setActiveTab('add-ons')}
-                    className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
-                        activeTab === 'add-ons'
-                            ? 'bg-[#bfa81f] text-white shadow-sm shadow-[#bfa81f]/20'
-                            : 'bg-white border border-zinc-200 text-zinc-600 hover:text-[#1c1917] hover:border-[#bfa81f]/40'
-                    }`}
-                >
-                    <Gift size={14} />
-                    <span>Add-Ons</span>
-                    <span className={`text-[10px] px-1.5 py-0.5 rounded-md font-bold ${
-                        activeTab === 'add-ons' ? 'bg-white/20 text-white' : 'bg-[#fefce8] text-[#8a7510]'
-                    }`}>{activeAddonsCount}/{addons.length}</span>
-                </button>
+            {/* Tabs */}
+            <div className="inline-flex max-w-full overflow-x-auto p-1 rounded-full bg-white border border-black/[0.06] shadow-[0_1px_2px_rgba(28,25,23,0.04)]">
+                {tabs.map(t => {
+                    const active = activeTab === t.id;
+                    return (
+                        <button
+                            key={t.id}
+                            onClick={() => setActiveTab(t.id)}
+                            className={`flex items-center gap-2 px-4 h-9 rounded-full text-xs font-semibold whitespace-nowrap transition-all duration-300 cursor-pointer ${active ? 'bg-[#1c1917]' : 'text-zinc-500 hover:text-[#1c1917]'}`}
+                            style={active ? WHITE : undefined}
+                        >
+                            <span style={active ? WHITE : undefined} className="flex items-center">{t.icon}</span>
+                            <span style={active ? WHITE : undefined}>{t.label}</span>
+                            <span
+                                className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold tabular-nums ${active ? '' : 'bg-zinc-100 text-zinc-500'}`}
+                                style={active ? { color: '#ffffff', backgroundColor: 'rgba(255,255,255,0.18)' } : undefined}
+                            >{t.count}</span>
+                        </button>
+                    );
+                })}
             </div>
 
             {/* ── TAB 1: ALL PRODUCTS ── */}
             {activeTab === 'all' && (
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between flex-wrap gap-4 pb-4">
-                        <div>
-                            <CardTitle>Catalog Inventory &amp; Live Controls</CardTitle>
-                            <CardDescription>
-                                Click <strong>Edit</strong> for the full detail editor, or click price/stock to edit inline
-                            </CardDescription>
+                <div className={cardShell}>
+                    <div className="flex items-center gap-2.5 flex-wrap px-5 py-4 border-b border-black/[0.05]">
+                        <div className="relative flex-1 min-w-[200px] max-w-sm">
+                            <Search size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400" />
+                            <input
+                                type="text"
+                                placeholder="Search"
+                                value={search}
+                                onChange={e => setSearch(e.target.value)}
+                                className={`${pillInput} w-full pl-10 pr-4`}
+                            />
                         </div>
-                        <div className="flex items-center gap-3 flex-wrap">
-                            <div className="relative">
-                                <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400" />
-                                <input
-                                    type="text"
-                                    placeholder="Search products, collections..."
-                                    value={search}
-                                    onChange={e => setSearch(e.target.value)}
-                                    className="pl-9 pr-4 py-2 bg-[#faf7f2] border border-zinc-200 rounded-xl text-xs text-[#1c1917] placeholder:text-zinc-400 focus:outline-none focus:border-[#bfa81f] w-64"
-                                />
-                            </div>
-                            <select
-                                value={filterCollection}
-                                onChange={e => setFilterCollection(e.target.value)}
-                                className="px-3.5 py-2 bg-[#faf7f2] border border-zinc-200 rounded-xl text-xs text-[#1c1917] focus:outline-none focus:border-[#bfa81f]"
-                            >
-                                <option value="All">All Collections</option>
-                                {collectionNames.map(col => (
-                                    <option key={col} value={col}>{col}</option>
-                                ))}
-                            </select>
-                            <select
-                                value={filterPrice}
-                                onChange={e => setFilterPrice(e.target.value as 'all' | 'unpriced' | 'priced')}
-                                className="px-3.5 py-2 bg-[#faf7f2] border border-zinc-200 rounded-xl text-xs text-[#1c1917] focus:outline-none focus:border-[#bfa81f]"
-                            >
-                                <option value="all">All Prices</option>
-                                <option value="unpriced">Needs Price ({unpricedCount})</option>
-                                <option value="priced">Priced</option>
-                            </select>
-                        </div>
-                    </CardHeader>
+                        <select
+                            value={filterCollection}
+                            onChange={e => setFilterCollection(e.target.value)}
+                            className={`${pillInput} px-4 cursor-pointer`}
+                        >
+                            <option value="All">All Collections</option>
+                            {collectionNames.map(col => (
+                                <option key={col} value={col}>{col}</option>
+                            ))}
+                        </select>
+                        <select
+                            value={filterPrice}
+                            onChange={e => setFilterPrice(e.target.value as 'all' | 'unpriced' | 'priced')}
+                            className={`${pillInput} px-4 cursor-pointer`}
+                        >
+                            <option value="all">All Prices</option>
+                            <option value="unpriced">Needs Price ({unpricedCount})</option>
+                            <option value="priced">Priced</option>
+                        </select>
+                        <span className="ml-auto text-[11px] text-zinc-400 tabular-nums">{filtered.length}</span>
+                    </div>
 
-                    <CardContent className="px-0 py-0">
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-left border-collapse text-xs">
-                                <thead>
-                                    <tr className="border-b border-zinc-200 bg-[#faf7f2] text-zinc-500 uppercase text-[10px] tracking-wider font-semibold">
-                                        <th className="py-4 px-5 text-center w-14">#</th>
-                                        <th className="py-4 px-6">Product</th>
-                                        <th className="py-4 px-5">Collection</th>
-                                        <th className="py-4 px-5 text-right">Price</th>
-                                        <th className="py-4 px-5 text-center">Stock</th>
-                                        <th className="py-4 px-5 text-center">Visible</th>
-                                        <th className="py-4 px-5 text-center">Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-zinc-100">
-                                    {loading ? (
-                                        <tr>
-                                            <td colSpan={7} className="py-16 text-center text-zinc-500">Loading arrangements...</td>
-                                        </tr>
-                                    ) : filtered.length === 0 ? (
-                                        <tr>
-                                            <td colSpan={7} className="py-16 text-center text-zinc-500">No products found matching &ldquo;{search}&rdquo;.</td>
-                                        </tr>
-                                    ) : (
-                                        filtered.map((p, idx) => {
-                                            const countLabel = getItemCountLabel(p.name, p.collection_slug);
-                                            return (
-                                                <tr key={p.id} className="hover:bg-[#fefce8]/70 transition-colors">
-                                                    {/* # */}
-                                                    <td className="py-4 px-5 text-center font-mono font-bold text-zinc-400 text-xs">#{idx + 1}</td>
-
-                                                    {/* Product Info */}
-                                                    <td className="py-4 px-6">
-                                                        <div className="flex items-center gap-3.5">
-                                                            <div className="relative w-12 h-12 rounded-2xl overflow-hidden bg-[#faf7f2] border border-zinc-200 flex-shrink-0">
-                                                                {p.image_url ? (
-                                                                    <img src={p.image_url} alt={p.name} className="w-full h-full object-cover"
-                                                                        onError={e => { (e.currentTarget as HTMLImageElement).src = '/images/placeholder.webp'; }} />
-                                                                ) : (
-                                                                    <div className="w-full h-full flex items-center justify-center text-zinc-400"><Package size={18} /></div>
-                                                                )}
-                                                            </div>
-                                                            <div className="min-w-0 max-w-xs">
-                                                                <p className="font-semibold text-[#1c1917] text-xs leading-snug">{p.name}</p>
-                                                                <div className="flex items-center gap-2 mt-1 flex-wrap">
-                                                                    <span className="text-[10px] text-zinc-500 font-mono truncate">{p.slug}</span>
-                                                                    <a href={`/product/${p.slug}`} target="_blank" rel="noopener noreferrer"
-                                                                        className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#8a7510] hover:text-[#1c1917] bg-[#fefce8] hover:bg-[#fef9c3] px-1.5 py-0.5 rounded border border-[#bfa81f]/30 flex-shrink-0">
-                                                                        <ExternalLink size={10} /><span>View</span>
-                                                                    </a>
-                                                                </div>
-                                                                {/* Smart item count badge */}
-                                                                {countLabel && p.item_count && (
-                                                                    <span className="inline-flex items-center gap-1 mt-1 text-[10px] text-zinc-600 bg-[#faf7f2] border border-zinc-200 px-2 py-0.5 rounded-full">
-                                                                        <Flower2 size={9} className="text-[#8a7510]" />
-                                                                        {countLabel}: {p.item_count}
-                                                                    </span>
-                                                                )}
-                                                                {/* Delivery badges */}
-                                                                <div className="flex items-center gap-1 mt-1">
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr className="border-b border-black/[0.05] text-zinc-400 uppercase text-[10px] tracking-[0.16em] font-semibold">
+                                    <th className="py-3.5 pl-6 pr-3">Product</th>
+                                    <th className="py-3.5 px-4 text-right">Price</th>
+                                    <th className="py-3.5 px-4 text-center">Stock</th>
+                                    <th className="py-3.5 px-4 text-center">Live</th>
+                                    <th className="py-3.5 pl-4 pr-6 text-right"></th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-black/[0.04]">
+                                {loading ? (
+                                    <tr><td colSpan={5} className="py-20 text-center text-zinc-400">
+                                        <RefreshCw size={18} className="animate-spin mx-auto" />
+                                    </td></tr>
+                                ) : filtered.length === 0 ? (
+                                    <tr><td colSpan={5} className="py-20 text-center text-zinc-400">
+                                        <Search size={20} className="mx-auto mb-2" />
+                                        {search ? <span>&ldquo;{search}&rdquo;</span> : null}
+                                    </td></tr>
+                                ) : (
+                                    filtered.map(p => {
+                                        const countLabel = getItemCountLabel(p.name, p.collection_slug);
+                                        return (
+                                            <tr key={p.id} className={`hover:bg-[#faf7f2]/70 transition-colors ${!p.is_visible ? 'opacity-60' : ''}`}>
+                                                {/* Product */}
+                                                <td className="py-3.5 pl-6 pr-3">
+                                                    <div className="flex items-center gap-4">
+                                                        <div className="relative w-14 h-14 rounded-2xl overflow-hidden bg-[#faf7f2] border border-black/[0.06] flex-shrink-0">
+                                                            {p.image_url ? (
+                                                                <img src={p.image_url} alt={p.name} className="w-full h-full object-cover"
+                                                                    onError={e => { (e.currentTarget as HTMLImageElement).src = '/images/placeholder.webp'; }} />
+                                                            ) : (
+                                                                <div className="w-full h-full flex items-center justify-center text-zinc-300"><Package size={18} /></div>
+                                                            )}
+                                                        </div>
+                                                        <div className="min-w-0 max-w-[320px]">
+                                                            <p className="font-medium text-[#1c1917] text-[13px] leading-snug truncate">{p.name}</p>
+                                                            <p className="text-[11px] text-zinc-400 mt-0.5 truncate">
+                                                                {p.collection_name || 'General'}
+                                                                {countLabel && p.item_count ? ` · ${countLabel} ${p.item_count}` : ''}
+                                                            </p>
+                                                            {(p.same_day_delivery || p.pre_order || (p.variants && p.variants.length > 0)) && (
+                                                                <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
                                                                     {p.same_day_delivery && (
-                                                                        <span className="text-[9px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-full flex items-center gap-0.5">
-                                                                            <Clock size={8} />Same-Day
-                                                                        </span>
+                                                                        <span className="inline-flex items-center gap-1 text-[9.5px] font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded-full"><Clock size={8} />Same-day</span>
                                                                     )}
                                                                     {p.pre_order && (
-                                                                        <span className="text-[9px] font-bold text-blue-700 bg-blue-50 border border-blue-200 px-1.5 py-0.5 rounded-full flex items-center gap-0.5">
-                                                                            <ShoppingBag size={8} />Pre-Order
-                                                                        </span>
+                                                                        <span className="inline-flex items-center gap-1 text-[9.5px] font-semibold text-sky-700 bg-sky-50 px-1.5 py-0.5 rounded-full"><ShoppingBag size={8} />Pre-order</span>
                                                                     )}
                                                                     {p.variants && p.variants.length > 0 && (
-                                                                        <span className="text-[9px] font-bold text-purple-700 bg-purple-50 border border-purple-200 px-1.5 py-0.5 rounded-full">
-                                                                            {p.variants.length} Variants
-                                                                        </span>
+                                                                        <span className="text-[9.5px] font-semibold text-violet-700 bg-violet-50 px-1.5 py-0.5 rounded-full">{p.variants.length} variants</span>
                                                                     )}
                                                                 </div>
-                                                            </div>
+                                                            )}
                                                         </div>
-                                                    </td>
+                                                    </div>
+                                                </td>
 
-                                                    {/* Collection */}
-                                                    <td className="py-4 px-5 text-zinc-600">{p.collection_name || 'General'}</td>
-
-                                                    {/* Editable Price */}
-                                                    <td className="py-4 px-5 text-right">
-                                                        {editingPriceId === p.id ? (
-                                                            <div className="flex items-center justify-end gap-1.5">
-                                                                <div className="relative w-24">
-                                                                    <span className="absolute left-2 top-1/2 -translate-y-1/2 text-zinc-500 text-xs font-mono">₹</span>
-                                                                    <input
-                                                                        autoFocus type="number" value={newPrice}
-                                                                        onChange={e => setNewPrice(e.target.value)}
-                                                                        onKeyDown={e => { if (e.key === 'Enter') handleSavePrice(p); if (e.key === 'Escape') setEditingPriceId(null); }}
-                                                                        className="w-full pl-5 pr-2 py-1 bg-white border border-[#bfa81f] rounded-lg text-xs text-[#1c1917] tabular-nums focus:outline-none"
-                                                                    />
-                                                                </div>
-                                                                <button onClick={() => handleSavePrice(p)} className="p-1 rounded bg-[#bfa81f] text-white font-bold hover:bg-[#a89216] cursor-pointer"><Check size={12} /></button>
-                                                                <button onClick={() => setEditingPriceId(null)} className="p-1 text-zinc-500 hover:text-[#1c1917] cursor-pointer"><X size={12} /></button>
-                                                            </div>
-                                                        ) : (
-                                                            <div className="flex flex-col items-end">
-                                                                <button
-                                                                    onClick={() => { setEditingPriceId(p.id); setNewPrice(p.price && p.price > 0 ? String(p.price) : ''); }}
-                                                                    className="font-bold text-[#1c1917] tabular-nums hover:underline hover:text-[#8a7510] cursor-pointer inline-flex items-center gap-1 group"
-                                                                >
-                                                                    {p.price && p.price > 0 ? (
-                                                                        <>
-                                                                            <span>₹{p.price.toLocaleString('en-IN')}</span>
-                                                                            <Edit3 size={11} className="opacity-0 group-hover:opacity-100 text-[#8a7510]" />
-                                                                        </>
-                                                                    ) : (
-                                                                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 text-[11px] font-bold">
-                                                                            <Edit3 size={10} />
-                                                                            <span>Set Price</span>
-                                                                        </span>
-                                                                    )}
-                                                                </button>
-                                                                {p.price && p.price > 0 ? (() => {
-                                                                    const pr = resolveProductPricing(p.price, p.original_price, p.slug || p.id || p.name);
-                                                                    return <span className="text-[10px] text-zinc-500 tabular-nums">MRP ₹{pr.originalPrice} ({pr.discountPercent}% OFF)</span>;
-                                                                })() : null}
-                                                            </div>
-                                                        )}
-                                                    </td>
-
-                                                    {/* Editable Stock */}
-                                                    <td className="py-4 px-5 text-center">
-                                                        {editingStockId === p.id ? (
-                                                            <div className="flex items-center justify-center gap-1.5">
+                                                {/* Price */}
+                                                <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                                                    {editingPriceId === p.id ? (
+                                                        <div className="flex items-center justify-end gap-1.5">
+                                                            <div className="relative w-24">
+                                                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 text-xs">₹</span>
                                                                 <input
-                                                                    autoFocus type="number" min="0" value={newStock}
-                                                                    onChange={e => setNewStock(e.target.value)}
-                                                                    onKeyDown={e => { if (e.key === 'Enter') handleSaveStock(p); if (e.key === 'Escape') setEditingStockId(null); }}
-                                                                    className="w-16 px-2 py-1 bg-white border border-[#bfa81f] rounded-lg text-xs text-[#1c1917] text-center tabular-nums focus:outline-none"
+                                                                    autoFocus type="number" value={newPrice}
+                                                                    onChange={e => setNewPrice(e.target.value)}
+                                                                    onKeyDown={e => { if (e.key === 'Enter') handleSavePrice(p); if (e.key === 'Escape') setEditingPriceId(null); }}
+                                                                    className="w-full h-8 pl-6 pr-2 bg-white border border-[#1c1917] rounded-full text-xs text-[#1c1917] tabular-nums focus:outline-none"
                                                                 />
-                                                                <button onClick={() => handleSaveStock(p)} className="p-1 rounded bg-[#bfa81f] text-white font-bold hover:bg-[#a89216] cursor-pointer"><Check size={12} /></button>
-                                                                <button onClick={() => setEditingStockId(null)} className="p-1 text-zinc-500 hover:text-[#1c1917] cursor-pointer"><X size={12} /></button>
                                                             </div>
-                                                        ) : (
+                                                            <button onClick={() => handleSavePrice(p)} className={saveBtn} aria-label="Save price"><Check size={13} style={WHITE} /></button>
+                                                            <button onClick={() => setEditingPriceId(null)} className={cancelBtn} aria-label="Cancel"><X size={13} /></button>
+                                                        </div>
+                                                    ) : (
+                                                        <div className="flex flex-col items-end">
                                                             <button
-                                                                onClick={() => { setEditingStockId(p.id); setNewStock(String(p.stock ?? 0)); }}
-                                                                className="inline-flex items-center gap-1.5 cursor-pointer group"
+                                                                onClick={() => { setEditingPriceId(p.id); setNewPrice(p.price && p.price > 0 ? String(p.price) : ''); }}
+                                                                className="cursor-pointer inline-flex items-center gap-1.5 group"
+                                                                title="Edit price"
                                                             >
-                                                                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold tabular-nums transition-all group-hover:ring-1 group-hover:ring-[#bfa81f]/40 ${
-                                                                    p.stock > 5 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                                                    : p.stock > 0 ? 'bg-[#fefce8] text-[#8a7510] border border-[#bfa81f]/30'
-                                                                    : 'bg-rose-50 text-rose-700 border border-rose-200'
-                                                                }`}>{p.stock} units</span>
-                                                                <Edit3 size={11} className="opacity-0 group-hover:opacity-100 text-[#8a7510] transition-opacity" />
+                                                                {p.price && p.price > 0 ? (
+                                                                    <>
+                                                                        <Edit3 size={11} className="opacity-0 group-hover:opacity-100 text-zinc-400 transition-opacity" />
+                                                                        <span className="text-[14px] font-semibold text-[#1c1917] tabular-nums">₹{p.price.toLocaleString('en-IN')}</span>
+                                                                    </>
+                                                                ) : (
+                                                                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-orange-50 text-orange-700 border border-orange-200 text-[11px] font-semibold">
+                                                                        <Plus size={10} />Price
+                                                                    </span>
+                                                                )}
                                                             </button>
-                                                        )}
-                                                    </td>
+                                                            {p.price && p.price > 0 ? (() => {
+                                                                const pr = resolveProductPricing(p.price, p.original_price, p.slug || p.id || p.name);
+                                                                return <span className="text-[10px] text-zinc-400 tabular-nums mt-0.5">₹{pr.originalPrice} · {pr.discountPercent}% off</span>;
+                                                            })() : null}
+                                                        </div>
+                                                    )}
+                                                </td>
 
-                                                    {/* Visibility Toggle */}
-                                                    <td className="py-4 px-5 text-center">
+                                                {/* Stock */}
+                                                <td className="py-3.5 px-4 text-center whitespace-nowrap">
+                                                    {editingStockId === p.id ? (
+                                                        <div className="flex items-center justify-center gap-1.5">
+                                                            <input
+                                                                autoFocus type="number" min="0" value={newStock}
+                                                                onChange={e => setNewStock(e.target.value)}
+                                                                onKeyDown={e => { if (e.key === 'Enter') handleSaveStock(p); if (e.key === 'Escape') setEditingStockId(null); }}
+                                                                className="w-16 h-8 px-2 bg-white border border-[#1c1917] rounded-full text-xs text-[#1c1917] text-center tabular-nums focus:outline-none"
+                                                            />
+                                                            <button onClick={() => handleSaveStock(p)} className={saveBtn} aria-label="Save stock"><Check size={13} style={WHITE} /></button>
+                                                            <button onClick={() => setEditingStockId(null)} className={cancelBtn} aria-label="Cancel"><X size={13} /></button>
+                                                        </div>
+                                                    ) : (
                                                         <button
-                                                            onClick={() => handleToggleVisibility(p)}
-                                                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
-                                                                p.is_visible
-                                                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200'
-                                                                    : 'bg-zinc-100 text-zinc-600 border-zinc-200 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200'
-                                                            }`}
+                                                            onClick={() => { setEditingStockId(p.id); setNewStock(String(p.stock ?? 0)); }}
+                                                            className="cursor-pointer"
+                                                            title="Edit stock"
                                                         >
-                                                            {p.is_visible ? <><Eye size={13} /><span>Live</span></> : <><EyeOff size={13} /><span>Hidden</span></>}
+                                                            <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-semibold tabular-nums hover:ring-1 hover:ring-black/20 transition-all ${
+                                                                p.stock > 5 ? 'bg-emerald-50 text-emerald-700'
+                                                                : p.stock > 0 ? 'bg-orange-50 text-orange-700'
+                                                                : 'bg-rose-50 text-rose-700'
+                                                            }`}>
+                                                                <span className={`w-1.5 h-1.5 rounded-full ${p.stock > 5 ? 'bg-emerald-500' : p.stock > 0 ? 'bg-orange-500' : 'bg-rose-500'}`} />
+                                                                {p.stock}
+                                                            </span>
                                                         </button>
-                                                    </td>
+                                                    )}
+                                                </td>
 
-                                                    {/* Edit Button */}
-                                                    <td className="py-4 px-5 text-center">
+                                                {/* Live */}
+                                                <td className="py-3.5 px-4 text-center">
+                                                    <Switch on={p.is_visible} onClick={() => handleToggleVisibility(p)} label={p.is_visible ? 'Hide product' : 'Show product'} />
+                                                </td>
+
+                                                {/* Actions */}
+                                                <td className="py-3.5 pl-4 pr-6">
+                                                    <div className="flex items-center justify-end gap-2">
+                                                        <a href={`/product/${p.slug}`} target="_blank" rel="noopener noreferrer" title="View on website" aria-label="View on website" className={iconBtn}>
+                                                            <ExternalLink size={14} />
+                                                        </a>
                                                         <button
                                                             onClick={() => setEditingProduct(p)}
-                                                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-[#bfa81f] hover:bg-[#a89216] text-white transition-colors cursor-pointer shadow-xs"
+                                                            title="Edit"
+                                                            aria-label="Edit"
+                                                            className="w-9 h-9 rounded-full bg-[#1c1917] hover:bg-black flex items-center justify-center transition-colors cursor-pointer flex-shrink-0"
                                                         >
-                                                            <Edit3 size={12} />
-                                                            <span>Edit</span>
+                                                            <Edit3 size={14} style={WHITE} />
                                                         </button>
-                                                    </td>
-                                                </tr>
-                                            );
-                                        })
-                                    )}
-                                </tbody>
-                            </table>
-                        </div>
-                    </CardContent>
-                </Card>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
             )}
 
             {/* ── TAB 2: OUR BEST PICKS ── */}
             {activeTab === 'best-picks' && (
                 <div className="space-y-5">
-                    <div className="flex items-start justify-between gap-4">
-                        <div className="flex items-start gap-3">
-                            <div className="w-10 h-10 rounded-2xl bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-950 dark:text-white flex items-center justify-center flex-shrink-0 mt-0.5">
-                                <BestPicksIcon size={18} />
-                            </div>
-                            <div>
-                                <h2 className="text-base font-bold text-zinc-950 dark:text-white">Our Best Picks Showcase</h2>
-                                <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-                                    {bestPicksProducts.length} of 12 slots filled — Click <strong className="text-zinc-800 dark:text-zinc-200">Change</strong> to swap any arrangement, or click an empty slot to fill it
-                                </p>
-                            </div>
+                    <div className="flex items-center gap-4">
+                        <div className="flex-1 h-1.5 rounded-full bg-black/[0.06] overflow-hidden max-w-xs">
+                            <div className="h-full rounded-full bg-[#1c1917] transition-all duration-500" style={{ width: `${(bestPicksProducts.length / 12) * 100}%` }} />
                         </div>
-                        <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-white text-xs font-bold flex-shrink-0">
-                            <BestPicksIcon size={12} />
-                            {bestPicksProducts.length}/12 Slots
-                        </div>
+                        <span className="text-xs font-semibold text-[#1c1917] tabular-nums">{bestPicksProducts.length}<span className="text-zinc-400">/12</span></span>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                    <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-5">
                         {bestPicksSlots.map((item, index) => {
                             const slotNumber = index + 1;
                             if (item) {
                                 return (
-                                    <div key={item.id} className="relative rounded-3xl bg-white dark:bg-[#12141c]/90 border border-zinc-200 dark:border-white/[0.08] hover:border-zinc-400 dark:hover:border-zinc-700 transition-all group flex flex-col overflow-hidden shadow-xs">
-                                        <div className="flex items-center justify-between px-4 pt-4 pb-2 gap-2">
-                                            <span className="text-[10px] font-black uppercase tracking-widest text-zinc-900 dark:text-white bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 px-2.5 py-0.5 rounded-full flex-shrink-0">Slot #{slotNumber}</span>
-                                            <div className="flex items-center gap-1.5 flex-wrap justify-end">
-                                                <a href={`/product/${item.slug}`} target="_blank" rel="noopener noreferrer"
-                                                    className="text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white text-xs flex items-center gap-1 px-2 py-1 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-white/5 hover:bg-zinc-100 dark:hover:bg-white/10 transition-colors">
-                                                    <ExternalLink size={11} /><span>View</span>
-                                                </a>
-                                                <button
-                                                    onClick={() => { setPickingSlotIndex(slotNumber); setReplacingItem(item); setBestPicksSearch(''); }}
-                                                    className="text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white text-xs flex items-center gap-1 px-2 py-1 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-white/5 hover:bg-zinc-100 dark:hover:bg-white/10 transition-colors cursor-pointer">
-                                                    <RefreshCcw size={11} /><span>Change</span>
-                                                </button>
-                                                <button
-                                                    onClick={() => setEditingProduct(item)}
-                                                    className="text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white text-xs flex items-center gap-1 px-2 py-1 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-white/5 hover:bg-zinc-100 dark:hover:bg-white/10 transition-colors cursor-pointer">
-                                                    <Edit3 size={11} /><span>Edit</span>
-                                                </button>
-                                                <button
-                                                    onClick={() => handleFeature(item, false)}
-                                                    className="text-zinc-500 hover:text-rose-500 text-xs flex items-center gap-1 p-1 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-white/5 hover:bg-rose-500/10 transition-colors cursor-pointer">
-                                                    <X size={12} />
-                                                </button>
-                                            </div>
-                                        </div>
-                                        <div className="relative mx-4 h-44 rounded-2xl overflow-hidden bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700/60">
+                                    <div key={item.id} className="group relative rounded-3xl bg-white border border-black/[0.06] hover:shadow-[0_18px_40px_-20px_rgba(28,25,23,0.3)] hover:-translate-y-0.5 transition-all duration-300 flex flex-col overflow-hidden shadow-[0_1px_2px_rgba(28,25,23,0.04)]">
+                                        <div className="relative aspect-[4/3] bg-[#faf7f2] overflow-hidden">
                                             {item.image_url ? (
-                                                <img src={item.image_url} alt={item.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                                <img src={item.image_url} alt={item.name} className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-700"
                                                     onError={e => { (e.currentTarget as HTMLImageElement).src = '/images/placeholder.webp'; }} />
                                             ) : (
-                                                <div className="w-full h-full flex items-center justify-center text-zinc-400 dark:text-zinc-600"><Package size={24} /></div>
+                                                <div className="w-full h-full flex items-center justify-center text-zinc-300"><Package size={26} /></div>
                                             )}
-                                        </div>
-                                        <div className="px-4 pb-4 pt-3 flex flex-col gap-2 flex-1">
-                                            <div>
-                                                <p className="font-bold text-zinc-950 dark:text-white text-sm line-clamp-1">{item.name}</p>
-                                                <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">{item.collection_name || 'Bouquet'}</p>
+                                            <span className="absolute top-3 left-3 w-7 h-7 rounded-full bg-white/90 backdrop-blur-md text-[11px] font-bold text-[#1c1917] flex items-center justify-center shadow-sm tabular-nums">{slotNumber}</span>
+                                            <div className="absolute top-3 right-3 flex items-center gap-1.5 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-300">
+                                                <a href={`/product/${item.slug}`} target="_blank" rel="noopener noreferrer" title="View" aria-label="View"
+                                                    className="w-8 h-8 rounded-full bg-white/90 backdrop-blur-md hover:bg-white text-zinc-700 flex items-center justify-center shadow-sm"><ExternalLink size={13} /></a>
+                                                <button onClick={() => { setPickingSlotIndex(slotNumber); setReplacingItem(item); setBestPicksSearch(''); }} title="Change" aria-label="Change"
+                                                    className="w-8 h-8 rounded-full bg-white/90 backdrop-blur-md hover:bg-white text-zinc-700 flex items-center justify-center shadow-sm cursor-pointer"><RefreshCcw size={13} /></button>
+                                                <button onClick={() => setEditingProduct(item)} title="Edit" aria-label="Edit"
+                                                    className="w-8 h-8 rounded-full bg-white/90 backdrop-blur-md hover:bg-white text-zinc-700 flex items-center justify-center shadow-sm cursor-pointer"><Edit3 size={13} /></button>
+                                                <button onClick={() => handleFeature(item, false)} title="Remove" aria-label="Remove"
+                                                    className="w-8 h-8 rounded-full bg-white/90 backdrop-blur-md hover:bg-rose-50 text-zinc-700 hover:text-rose-600 flex items-center justify-center shadow-sm cursor-pointer"><X size={14} /></button>
                                             </div>
-                                            <div className="flex items-center justify-between pt-2 border-t border-zinc-100 dark:border-white/[0.06]">
-                                                <span className="text-base font-extrabold text-zinc-950 dark:text-white tabular-nums">₹{(item.price || 0).toLocaleString('en-IN')}</span>
-                                                <Badge variant={item.stock > 0 ? 'success' : 'destructive'}>
-                                                    {item.stock > 0 ? `${item.stock} in stock` : 'Out of stock'}
-                                                </Badge>
+                                        </div>
+                                        <div className="px-4 py-3.5 flex flex-col gap-2.5 flex-1">
+                                            <div>
+                                                <p className="font-medium text-[#1c1917] text-[13px] line-clamp-1">{item.name}</p>
+                                                <p className="text-[11px] text-zinc-400 mt-0.5 truncate">{item.collection_name || 'Bouquet'}</p>
+                                            </div>
+                                            <div className="flex items-center justify-between mt-auto">
+                                                <span className="text-[15px] font-semibold text-[#1c1917] tabular-nums">₹{(item.price || 0).toLocaleString('en-IN')}</span>
+                                                <span className={`inline-flex items-center gap-1.5 text-[11px] font-semibold ${item.stock > 0 ? 'text-emerald-700' : 'text-rose-600'}`}>
+                                                    <span className={`w-1.5 h-1.5 rounded-full ${item.stock > 0 ? 'bg-emerald-500' : 'bg-rose-500'}`} />
+                                                    {item.stock > 0 ? item.stock : 'Out'}
+                                                </span>
                                             </div>
                                         </div>
                                     </div>
                                 );
                             }
-                            // Empty slot
                             return (
-                                <div
+                                <button
+                                    type="button"
                                     key={`empty-${slotNumber}`}
                                     onClick={() => { setPickingSlotIndex(slotNumber); setReplacingItem(null); setBestPicksSearch(''); }}
-                                    className="rounded-3xl border border-dashed border-zinc-300 hover:border-[#bfa81f] bg-[#faf7f2] hover:bg-[#fefce8] transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-3 min-h-[260px] p-6 group"
+                                    className="rounded-3xl border border-dashed border-zinc-300 hover:border-[#1c1917] bg-white/60 hover:bg-white transition-all duration-300 cursor-pointer flex flex-col items-center justify-center gap-3 min-h-[230px] p-6 group"
                                 >
-                                    <span className="text-[10px] font-bold text-[#8a7510] uppercase tracking-wider">Slot #{slotNumber}</span>
-                                    <div className="w-12 h-12 rounded-2xl bg-white border border-zinc-200 flex items-center justify-center text-zinc-500 group-hover:text-[#8a7510] group-hover:scale-110 group-hover:border-[#bfa81f] transition-all">
+                                    <div className="w-12 h-12 rounded-full border border-black/10 bg-white flex items-center justify-center text-zinc-400 group-hover:text-[#1c1917] group-hover:border-[#1c1917] group-hover:scale-105 transition-all">
                                         <Plus size={20} />
                                     </div>
-                                    <div>
-                                        <p className="text-xs font-bold text-zinc-700 group-hover:text-[#1c1917] transition-colors">Empty Slot</p>
-                                        <p className="text-[11px] text-zinc-500 mt-0.5 group-hover:text-[#8a7510] transition-colors">Click to feature an arrangement</p>
-                                    </div>
-                                </div>
+                                    <span className="text-[11px] font-semibold text-zinc-400 group-hover:text-[#1c1917] tabular-nums transition-colors">{slotNumber}</span>
+                                </button>
                             );
                         })}
                     </div>
                 </div>
             )}
 
-            {/* ── TAB 3: ADD-ONS MANAGEMENT ── */}
+            {/* ── TAB 3: ADD-ONS ── */}
             {activeTab === 'add-ons' && (
-                <Card>
-                    <CardHeader className="flex flex-row items-center justify-between flex-wrap gap-4 pb-4">
-                        <div>
-                            <CardTitle>Add-On Catalog &amp; Controls</CardTitle>
-                            <CardDescription>
-                                Click any add-on <strong>Name</strong> or <strong>Price</strong> to update instantly, or toggle <strong>Live / Hidden</strong> to turn it off from the website
-                            </CardDescription>
+                <div className={cardShell}>
+                    <div className="flex items-center gap-2.5 flex-wrap px-5 py-4 border-b border-black/[0.05]">
+                        <div className="relative flex-1 min-w-[200px] max-w-sm">
+                            <Search size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400" />
+                            <input
+                                type="text"
+                                placeholder="Search"
+                                value={addonSearch}
+                                onChange={e => setAddonSearch(e.target.value)}
+                                className={`${pillInput} w-full pl-10 pr-4`}
+                            />
                         </div>
-                        <div className="flex items-center gap-2.5 flex-wrap">
-                            <div className="relative">
-                                <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400" />
-                                <input
-                                    type="text"
-                                    placeholder="Search add-ons..."
-                                    value={addonSearch}
-                                    onChange={e => setAddonSearch(e.target.value)}
-                                    className="pl-9 pr-4 py-2 bg-[#faf7f2] border border-zinc-200 rounded-xl text-xs text-[#1c1917] placeholder:text-zinc-400 focus:outline-none focus:border-[#bfa81f] w-56"
-                                />
-                            </div>
-                            <select
-                                value={addonCategoryFilter}
-                                onChange={e => setAddonCategoryFilter(e.target.value)}
-                                className="px-3.5 py-2 bg-[#faf7f2] border border-zinc-200 rounded-xl text-xs text-[#1c1917] focus:outline-none focus:border-[#bfa81f]"
-                            >
-                                <option value="all">All Categories</option>
-                                {ADDON_CATEGORIES.filter(c => c.id !== 'all').map(cat => (
-                                    <option key={cat.id} value={cat.id}>{cat.label}</option>
-                                ))}
-                            </select>
-                            <select
-                                value={addonStatusFilter}
-                                onChange={e => setAddonStatusFilter(e.target.value as 'all' | 'active' | 'hidden')}
-                                className="px-3.5 py-2 bg-[#faf7f2] border border-zinc-200 rounded-xl text-xs text-[#1c1917] focus:outline-none focus:border-[#bfa81f]"
-                            >
-                                <option value="all">All ({addons.length})</option>
-                                <option value="active">Live ({activeAddonsCount})</option>
-                                <option value="hidden">Hidden ({addons.length - activeAddonsCount})</option>
-                            </select>
-                        </div>
-                    </CardHeader>
+                        <select
+                            value={addonCategoryFilter}
+                            onChange={e => setAddonCategoryFilter(e.target.value)}
+                            className={`${pillInput} px-4 cursor-pointer`}
+                        >
+                            <option value="all">All Categories</option>
+                            {ADDON_CATEGORIES.filter(c => c.id !== 'all').map(cat => (
+                                <option key={cat.id} value={cat.id}>{cat.label}</option>
+                            ))}
+                        </select>
+                        <select
+                            value={addonStatusFilter}
+                            onChange={e => setAddonStatusFilter(e.target.value as 'all' | 'active' | 'hidden')}
+                            className={`${pillInput} px-4 cursor-pointer`}
+                        >
+                            <option value="all">All ({addons.length})</option>
+                            <option value="active">Live ({activeAddonsCount})</option>
+                            <option value="hidden">Hidden ({addons.length - activeAddonsCount})</option>
+                        </select>
+                        <span className="ml-auto text-[11px] text-zinc-400 tabular-nums">{filteredAddons.length}</span>
+                    </div>
 
-                    <CardContent className="px-0 py-0">
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-left border-collapse text-xs">
-                                <thead>
-                                    <tr className="border-b border-zinc-200 bg-[#faf7f2] text-zinc-500 uppercase text-[10px] tracking-wider font-semibold">
-                                        <th className="py-4 px-5 text-center w-14">#</th>
-                                        <th className="py-4 px-6">Add-On Product &amp; Name</th>
-                                        <th className="py-4 px-5">Category</th>
-                                        <th className="py-4 px-5 text-right">Price</th>
-                                        <th className="py-4 px-5 text-center">Status (Website)</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-zinc-100">
-                                    {filteredAddons.length === 0 ? (
-                                        <tr>
-                                            <td colSpan={5} className="py-16 text-center text-zinc-500">
-                                                No add-on products match the current filter.
-                                            </td>
-                                        </tr>
-                                    ) : (
-                                        filteredAddons.map((addon, idx) => {
-                                            const isLive = addon.isActive !== false;
-                                            return (
-                                                <tr
-                                                    key={addon.id}
-                                                    className={`hover:bg-[#fefce8]/70 transition-colors ${!isLive ? 'opacity-70 bg-zinc-50/60' : ''}`}
-                                                >
-                                                    <td className="py-3.5 px-5 text-center font-mono font-bold text-zinc-400 text-xs">
-                                                        #{idx + 1}
-                                                    </td>
-
-                                                    {/* Add-On Picture + Editable Name */}
-                                                    <td className="py-3.5 px-6">
-                                                        <div className="flex items-center gap-3.5">
-                                                            <div className="relative w-12 h-12 rounded-2xl overflow-hidden bg-[#faf7f2] border border-zinc-200 flex-shrink-0">
-                                                                <img
-                                                                    src={addon.image_url || '/images/placeholder.webp'}
-                                                                    alt={addon.name}
-                                                                    className="w-full h-full object-cover"
-                                                                    onError={e => { (e.currentTarget as HTMLImageElement).src = '/images/placeholder.webp'; }}
-                                                                />
-                                                            </div>
-                                                            <div className="min-w-0 flex-1 max-w-sm">
-                                                                {editingAddonNameId === addon.id ? (
-                                                                    <div className="flex items-center gap-1.5">
-                                                                        <input
-                                                                            autoFocus
-                                                                            type="text"
-                                                                            value={newAddonName}
-                                                                            onChange={e => setNewAddonName(e.target.value)}
-                                                                            onKeyDown={e => {
-                                                                                if (e.key === 'Enter') handleSaveAddonName(addon);
-                                                                                if (e.key === 'Escape') setEditingAddonNameId(null);
-                                                                            }}
-                                                                            className="w-full px-2.5 py-1 bg-white border border-[#bfa81f] rounded-lg text-xs text-[#1c1917] font-semibold focus:outline-none"
-                                                                        />
-                                                                        <button
-                                                                            onClick={() => handleSaveAddonName(addon)}
-                                                                            className="p-1.5 rounded bg-[#bfa81f] text-white hover:bg-[#a89216] cursor-pointer flex-shrink-0"
-                                                                            title="Save Name"
-                                                                        >
-                                                                            <Check size={12} />
-                                                                        </button>
-                                                                        <button
-                                                                            onClick={() => setEditingAddonNameId(null)}
-                                                                            className="p-1 text-zinc-500 hover:text-[#1c1917] cursor-pointer flex-shrink-0"
-                                                                            title="Cancel"
-                                                                        >
-                                                                            <X size={12} />
-                                                                        </button>
-                                                                    </div>
-                                                                ) : (
-                                                                    <button
-                                                                        onClick={() => {
-                                                                            setEditingAddonNameId(addon.id);
-                                                                            setNewAddonName(addon.name);
-                                                                        }}
-                                                                        className="font-semibold text-[#1c1917] hover:text-[#8a7510] text-xs leading-snug text-left inline-flex items-center gap-1.5 group cursor-pointer"
-                                                                        title="Click to edit add-on name"
-                                                                    >
-                                                                        <span>{addon.name}</span>
-                                                                        <Edit3 size={11} className="opacity-40 group-hover:opacity-100 text-[#8a7510] flex-shrink-0 transition-opacity" />
-                                                                    </button>
-                                                                )}
-                                                                {addon.description && (
-                                                                    <p className="text-[11px] text-zinc-500 truncate mt-0.5">{addon.description}</p>
-                                                                )}
-                                                            </div>
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr className="border-b border-black/[0.05] text-zinc-400 uppercase text-[10px] tracking-[0.16em] font-semibold">
+                                    <th className="py-3.5 pl-6 pr-3">Add-On</th>
+                                    <th className="py-3.5 px-4">Category</th>
+                                    <th className="py-3.5 px-4 text-right">Price</th>
+                                    <th className="py-3.5 pl-4 pr-6 text-center">Live</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-black/[0.04]">
+                                {filteredAddons.length === 0 ? (
+                                    <tr><td colSpan={4} className="py-20 text-center text-zinc-400"><Search size={20} className="mx-auto" /></td></tr>
+                                ) : (
+                                    filteredAddons.map(addon => {
+                                        const isLive = addon.isActive !== false;
+                                        return (
+                                            <tr key={addon.id} className={`hover:bg-[#faf7f2]/70 transition-colors ${!isLive ? 'opacity-60' : ''}`}>
+                                                <td className="py-3 pl-6 pr-3">
+                                                    <div className="flex items-center gap-4">
+                                                        <div className="relative w-12 h-12 rounded-2xl overflow-hidden bg-[#faf7f2] border border-black/[0.06] flex-shrink-0">
+                                                            <img
+                                                                src={addon.image_url || '/images/placeholder.webp'}
+                                                                alt={addon.name}
+                                                                className="w-full h-full object-cover"
+                                                                onError={e => { (e.currentTarget as HTMLImageElement).src = '/images/placeholder.webp'; }}
+                                                            />
                                                         </div>
-                                                    </td>
-
-                                                    {/* Category */}
-                                                    <td className="py-3.5 px-5">
-                                                        <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#fefce8] text-[#8a7510] border border-[#bfa81f]/30">
-                                                            {addonCategoryLabelMap[addon.category] || addon.category}
-                                                        </span>
-                                                    </td>
-
-                                                    {/* Inline Price */}
-                                                    <td className="py-3.5 px-5 text-right">
-                                                        {editingAddonPriceId === addon.id ? (
-                                                            <div className="flex items-center justify-end gap-1.5">
-                                                                <div className="relative w-24">
-                                                                    <span className="absolute left-2 top-1/2 -translate-y-1/2 text-zinc-500 text-xs font-mono">₹</span>
+                                                        <div className="min-w-0 max-w-sm">
+                                                            {editingAddonNameId === addon.id ? (
+                                                                <div className="flex items-center gap-1.5">
                                                                     <input
                                                                         autoFocus
-                                                                        type="number"
-                                                                        min="1"
-                                                                        value={newAddonPrice}
-                                                                        onChange={e => setNewAddonPrice(e.target.value)}
+                                                                        type="text"
+                                                                        value={newAddonName}
+                                                                        onChange={e => setNewAddonName(e.target.value)}
                                                                         onKeyDown={e => {
-                                                                            if (e.key === 'Enter') handleSaveAddonPrice(addon);
-                                                                            if (e.key === 'Escape') setEditingAddonPriceId(null);
+                                                                            if (e.key === 'Enter') handleSaveAddonName(addon);
+                                                                            if (e.key === 'Escape') setEditingAddonNameId(null);
                                                                         }}
-                                                                        className="w-full pl-5 pr-2 py-1 bg-white border border-[#bfa81f] rounded-lg text-xs text-[#1c1917] tabular-nums focus:outline-none"
+                                                                        className="w-full h-8 px-3 bg-white border border-[#1c1917] rounded-full text-xs text-[#1c1917] font-medium focus:outline-none"
                                                                     />
+                                                                    <button onClick={() => handleSaveAddonName(addon)} className={saveBtn} aria-label="Save name"><Check size={13} style={WHITE} /></button>
+                                                                    <button onClick={() => setEditingAddonNameId(null)} className={cancelBtn} aria-label="Cancel"><X size={13} /></button>
                                                                 </div>
+                                                            ) : (
                                                                 <button
-                                                                    onClick={() => handleSaveAddonPrice(addon)}
-                                                                    className="p-1.5 rounded bg-[#bfa81f] text-white font-bold hover:bg-[#a89216] cursor-pointer"
-                                                                    title="Save Price"
+                                                                    onClick={() => { setEditingAddonNameId(addon.id); setNewAddonName(addon.name); }}
+                                                                    className="font-medium text-[#1c1917] text-[13px] leading-snug text-left inline-flex items-center gap-1.5 group cursor-pointer"
+                                                                    title="Edit name"
                                                                 >
-                                                                    <Check size={12} />
+                                                                    <span>{addon.name}</span>
+                                                                    <Edit3 size={11} className="opacity-0 group-hover:opacity-100 text-zinc-400 flex-shrink-0 transition-opacity" />
                                                                 </button>
-                                                                <button
-                                                                    onClick={() => setEditingAddonPriceId(null)}
-                                                                    className="p-1 text-zinc-500 hover:text-[#1c1917] cursor-pointer"
-                                                                    title="Cancel"
-                                                                >
-                                                                    <X size={12} />
-                                                                </button>
-                                                            </div>
-                                                        ) : (
-                                                            <div className="flex flex-col items-end">
-                                                                <button
-                                                                    onClick={() => {
-                                                                        setEditingAddonPriceId(addon.id);
-                                                                        setNewAddonPrice(String(addon.price));
-                                                                    }}
-                                                                    className="font-bold text-[#1c1917] tabular-nums hover:underline hover:text-[#8a7510] cursor-pointer inline-flex items-center gap-1 group"
-                                                                    title="Click to edit price"
-                                                                >
-                                                                    <span>₹{addon.price.toLocaleString('en-IN')}</span>
-                                                                    <Edit3 size={11} className="opacity-40 group-hover:opacity-100 text-[#8a7510] transition-opacity" />
-                                                                </button>
-                                                                {addon.originalPrice && addon.originalPrice > addon.price && (
-                                                                    <span className="text-[10px] text-zinc-400 line-through tabular-nums">
-                                                                        ₹{addon.originalPrice.toLocaleString('en-IN')}
-                                                                    </span>
-                                                                )}
-                                                            </div>
-                                                        )}
-                                                    </td>
+                                                            )}
+                                                            {addon.description && (
+                                                                <p className="text-[11px] text-zinc-400 truncate mt-0.5">{addon.description}</p>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                </td>
 
-                                                    {/* Turn Off / Hide Toggle */}
-                                                    <td className="py-3.5 px-5 text-center">
-                                                        <button
-                                                            onClick={() => handleToggleAddonVisibility(addon)}
-                                                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
-                                                                isLive
-                                                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200'
-                                                                    : 'bg-zinc-100 text-zinc-600 border-zinc-200 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200'
-                                                            }`}
-                                                        >
-                                                            {isLive ? <><Eye size={13} /><span>Live</span></> : <><EyeOff size={13} /><span>Hidden</span></>}
-                                                        </button>
-                                                    </td>
-                                                </tr>
-                                            );
-                                        })
-                                    )}
-                                </tbody>
-                            </table>
-                        </div>
-                    </CardContent>
-                </Card>
+                                                <td className="py-3 px-4">
+                                                    <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-medium bg-[#faf7f2] text-zinc-600 border border-black/[0.05] whitespace-nowrap">
+                                                        {addonCategoryLabelMap[addon.category] || addon.category}
+                                                    </span>
+                                                </td>
+
+                                                <td className="py-3 px-4 text-right whitespace-nowrap">
+                                                    {editingAddonPriceId === addon.id ? (
+                                                        <div className="flex items-center justify-end gap-1.5">
+                                                            <div className="relative w-24">
+                                                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 text-xs">₹</span>
+                                                                <input
+                                                                    autoFocus
+                                                                    type="number"
+                                                                    min="1"
+                                                                    value={newAddonPrice}
+                                                                    onChange={e => setNewAddonPrice(e.target.value)}
+                                                                    onKeyDown={e => {
+                                                                        if (e.key === 'Enter') handleSaveAddonPrice(addon);
+                                                                        if (e.key === 'Escape') setEditingAddonPriceId(null);
+                                                                    }}
+                                                                    className="w-full h-8 pl-6 pr-2 bg-white border border-[#1c1917] rounded-full text-xs text-[#1c1917] tabular-nums focus:outline-none"
+                                                                />
+                                                            </div>
+                                                            <button onClick={() => handleSaveAddonPrice(addon)} className={saveBtn} aria-label="Save price"><Check size={13} style={WHITE} /></button>
+                                                            <button onClick={() => setEditingAddonPriceId(null)} className={cancelBtn} aria-label="Cancel"><X size={13} /></button>
+                                                        </div>
+                                                    ) : (
+                                                        <div className="flex flex-col items-end">
+                                                            <button
+                                                                onClick={() => { setEditingAddonPriceId(addon.id); setNewAddonPrice(String(addon.price)); }}
+                                                                className="inline-flex items-center gap-1.5 cursor-pointer group"
+                                                                title="Edit price"
+                                                            >
+                                                                <Edit3 size={11} className="opacity-0 group-hover:opacity-100 text-zinc-400 transition-opacity" />
+                                                                <span className="text-[14px] font-semibold text-[#1c1917] tabular-nums">₹{addon.price.toLocaleString('en-IN')}</span>
+                                                            </button>
+                                                            {addon.originalPrice && addon.originalPrice > addon.price && (
+                                                                <span className="text-[10px] text-zinc-400 line-through tabular-nums">
+                                                                    ₹{addon.originalPrice.toLocaleString('en-IN')}
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                    )}
+                                                </td>
+
+                                                <td className="py-3 pl-4 pr-6 text-center">
+                                                    <Switch on={isLive} onClick={() => handleToggleAddonVisibility(addon)} label={isLive ? 'Hide add-on' : 'Show add-on'} />
+                                                </td>
+                                            </tr>
+                                        );
+                                    })
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
             )}
 
             {/* ── Slot Picker Modal (Big 1:1 Grid + Instant Apply) ── */}

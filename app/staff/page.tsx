@@ -1,38 +1,8 @@
 'use client';
 
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import Link from 'next/link';
-import {
-    ShoppingBag,
-    DollarSign,
-    Package,
-    Users,
-    RefreshCw,
-    Plus,
-    Clock,
-    Truck,
-    CheckCircle2,
-    ArrowUpRight,
-    Search,
-    MapPin,
-    Phone,
-    Store,
-    Crown,
-    FileText,
-    Tag,
-    Gift,
-    Printer,
-    AlertTriangle,
-    Bell,
-    Check,
-    CheckSquare,
-    ChevronRight,
-    Sparkles
-} from 'lucide-react';
-import { PageHeader } from '@/components/admin/ui/page-header';
-import { StatCard } from '@/components/admin/ui/stat-card';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardAction } from '@/components/admin/ui/card';
-import { Badge } from '@/components/admin/ui/badge';
+import { RefreshCw, Plus, Tag, FileText, Gift, Search, X, Eye, ChevronDown, Check } from 'lucide-react';
 import { SavedOrder } from '@/lib/order-cache';
 import { AddCustomerModal } from '@/components/admin/add-customer-modal';
 import {
@@ -43,6 +13,7 @@ import {
     generateGiftCard,
     parseSpecialNote,
 } from '@/lib/print-utils';
+import { useProductImages, ProductThumb, LiveLink } from '@/lib/order-images';
 import { getStaffCache, setStaffCache, enqueueStaffMutation } from '@/lib/staff-cache';
 
 interface StaffInfo {
@@ -65,7 +36,149 @@ interface StaffDashboardCache {
     inStockCount: number;
 }
 
+type IconProps = { size?: number; className?: string };
+
+const svgBase = (size: number, className?: string) => ({
+    width: size,
+    height: size,
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 1.4,
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+    className,
+});
+
+/** Stacked sheets with ruled lines */
+function BatchManifestIcon({ size = 16, className }: IconProps) {
+    return (
+        <svg {...svgBase(size, className)}>
+            <path d="M8 3.5h8.2L20 7.3V17a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 7 17V5A1.5 1.5 0 0 1 8 3.5Z" fill="currentColor" fillOpacity="0.1" />
+            <path d="M16 3.5V7.5h4" />
+            <path d="M10 11h6M10 14h6M10 8.5h2.5" />
+            <path d="M4.5 7v12A1.5 1.5 0 0 0 6 20.5h9" opacity="0.55" />
+        </svg>
+    );
+}
+
+/** Clipboard with a bloom and checklist */
+function ProductManifestIcon({ size = 16, className }: IconProps) {
+    return (
+        <svg {...svgBase(size, className)}>
+            <rect x="5" y="4.5" width="14" height="16" rx="2.5" fill="currentColor" fillOpacity="0.1" />
+            <path d="M9.5 4.5V4a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v.5" />
+            <rect x="9" y="3.5" width="6" height="2.6" rx="1.1" fill="currentColor" fillOpacity="0.25" />
+            <path d="m8.4 11.2 1.2 1.2 2-2.3" />
+            <path d="M13.5 11.3h2.6" />
+            <path d="m8.4 16 1.2 1.2 2-2.3" />
+            <path d="M13.5 16.1h2.6" />
+        </svg>
+    );
+}
+
+/** Tag with barcode strip */
+function ShippingLabelIcon({ size = 16, className }: IconProps) {
+    return (
+        <svg {...svgBase(size, className)}>
+            <path d="M3.8 5.6A1.8 1.8 0 0 1 5.6 3.8h5.1c.5 0 .9.2 1.3.5l8 8a1.8 1.8 0 0 1 0 2.5l-5.1 5.1a1.8 1.8 0 0 1-2.5 0l-8-8a1.8 1.8 0 0 1-.5-1.3Z" fill="currentColor" fillOpacity="0.1" />
+            <circle cx="8" cy="8" r="1.4" fill="currentColor" fillOpacity="0.35" />
+            <path d="M10.8 14.4l3.6-3.6M11.8 16.4l4.6-4.6M9.8 12.4l2.6-2.6" opacity="0.7" />
+        </svg>
+    );
+}
+
+/** Gift slip: ribbon-wrapped card with a spark */
+function DeliverySlipIcon({ size = 16, className }: IconProps) {
+    return (
+        <svg {...svgBase(size, className)}>
+            <rect x="4" y="9.5" width="16" height="10.5" rx="2.2" fill="currentColor" fillOpacity="0.1" />
+            <path d="M3.2 9.5h17.6" />
+            <path d="M12 9.5V20" />
+            <path d="M12 9.5c-1.2-3.4-5-3.9-5-1.7 0 1.4 2.3 1.7 5 1.7Zm0 0c1.2-3.4 5-3.9 5-1.7 0 1.4-2.3 1.7-5 1.7Z" fill="currentColor" fillOpacity="0.2" />
+            <path d="M19.5 3.2v2.6M18.2 4.5h2.6" opacity="0.8" />
+        </svg>
+    );
+}
+
+const OUTLET_OPTIONS = [
+    { value: '', label: 'Unassigned', dot: 'bg-zinc-300' },
+    { value: 'tollygunge', label: 'Tollygunge', dot: 'bg-emerald-500' },
+    { value: 'alipore', label: 'Alipore', dot: 'bg-sky-500' },
+];
+
+function OutletSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+    const [open, setOpen] = useState(false);
+    const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+    const btnRef = useRef<HTMLButtonElement>(null);
+    const current = OUTLET_OPTIONS.find(o => o.value === value) || OUTLET_OPTIONS[0];
+
+    useEffect(() => {
+        if (!open) return;
+        const close = () => setOpen(false);
+        window.addEventListener('scroll', close, true);
+        window.addEventListener('resize', close);
+        return () => {
+            window.removeEventListener('scroll', close, true);
+            window.removeEventListener('resize', close);
+        };
+    }, [open]);
+
+    const toggle = () => {
+        if (!open && btnRef.current) {
+            const r = btnRef.current.getBoundingClientRect();
+            const menuH = 3 * 44 + 12;
+            const top = r.bottom + 8 + menuH > window.innerHeight ? r.top - menuH - 8 : r.bottom + 8;
+            setPos({ top, left: r.left });
+        }
+        setOpen(o => !o);
+    };
+
+    return (
+        <>
+            <button
+                ref={btnRef}
+                type="button"
+                onClick={toggle}
+                className={`h-9 pl-3 pr-2.5 rounded-full border text-[13px] bg-white text-[#1c1917] inline-flex items-center gap-2 transition-all cursor-pointer ${
+                    open ? 'border-zinc-400 ring-4 ring-black/5' : 'border-zinc-200 hover:border-zinc-400'
+                }`}
+            >
+                <span className={`w-2 h-2 rounded-full ${value ? current.dot : 'bg-zinc-300'}`} />
+                <span>{value ? current.label : 'Assign'}</span>
+                <ChevronDown size={14} className={`text-zinc-400 transition-transform ${open ? 'rotate-180' : ''}`} />
+            </button>
+
+            {open && pos && (
+                <>
+                    <div className="fixed inset-0 z-[90]" onClick={() => setOpen(false)} />
+                    <div
+                        className="fixed z-[91] w-52 p-1.5 rounded-2xl bg-white border border-black/[0.06] shadow-[0_24px_50px_-12px_rgba(28,25,23,0.28)]"
+                        style={{ top: pos.top, left: pos.left }}
+                    >
+                        {OUTLET_OPTIONS.map(opt => (
+                            <button
+                                key={opt.value || 'none'}
+                                type="button"
+                                onClick={() => { onChange(opt.value); setOpen(false); }}
+                                className={`w-full h-11 px-3 rounded-xl flex items-center gap-3 text-sm text-left transition-colors cursor-pointer ${
+                                    opt.value === value ? 'bg-[#faf7f2]' : 'hover:bg-[#faf7f2]'
+                                }`}
+                            >
+                                <span className={`w-2.5 h-2.5 rounded-full ${opt.dot}`} />
+                                <span className="flex-1 text-[#1c1917]">{opt.label}</span>
+                                {opt.value === value && <Check size={15} className="text-zinc-500" />}
+                            </button>
+                        ))}
+                    </div>
+                </>
+            )}
+        </>
+    );
+}
+
 export default function StaffDashboardPage() {
+    const { candidates, liveUrl } = useProductImages();
     const cachedDash = getStaffCache<StaffDashboardCache>('staff_dashboard');
     const cachedStaff = getStaffCache<StaffInfo>('staff_auth');
 
@@ -75,6 +188,10 @@ export default function StaffDashboardPage() {
     const [inStockCount, setInStockCount] = useState<number>(() => cachedDash?.inStockCount || 0);
     const [loading, setLoading] = useState(() => !cachedDash);
     const [modalOpen, setModalOpen] = useState(false);
+    const [pickerOpen, setPickerOpen] = useState(false);
+    const [pickerType, setPickerType] = useState<'manifest' | 'label' | 'slip'>('manifest');
+    const [detailOrder, setDetailOrder] = useState<SavedOrder | null>(null);
+    const [pickerQuery, setPickerQuery] = useState('');
     const [manifestStoreFilter, setManifestStoreFilter] = useState<'all' | 'tollygunge' | 'alipore'>('all');
 
     const loadData = useCallback(async (silent = false) => {
@@ -193,499 +310,409 @@ export default function StaffDashboardPage() {
         });
     };
 
-    const getStatusBadge = (status: SavedOrder['status']) => {
-        switch (status) {
-            case 'paid':
-                return <Badge variant="default" className="bg-emerald-600 text-white"><CheckCircle2 size={10} /> Paid</Badge>;
-            case 'confirmed':
-                return <Badge variant="default"><Clock size={10} /> Confirmed</Badge>;
-            case 'processing':
-                return <Badge variant="info"><Truck size={10} /> In Transit</Badge>;
-            case 'delivered':
-                return <Badge variant="success"><CheckCircle2 size={10} /> Delivered</Badge>;
-            case 'cancelled':
-                return <Badge variant="destructive">Cancelled</Badge>;
-            case 'payment_pending':
-                return <Badge variant="warning" className="bg-amber-500/20 text-amber-300 border-amber-500/30 animate-pulse"><Clock size={10} /> Awaiting Payment</Badge>;
-            case 'payment_failed':
-                return <Badge variant="destructive" className="bg-rose-500/20 text-rose-300 border-rose-500/40"><AlertTriangle size={10} /> Payment Failed</Badge>;
-            default:
-                return <Badge variant="secondary">{status}</Badge>;
-        }
+    const STATUS_STYLE: Record<string, string> = {
+        paid: 'bg-emerald-50 text-emerald-700',
+        confirmed: 'bg-sky-50 text-sky-700',
+        processing: 'bg-sky-50 text-sky-700',
+        delivered: 'bg-emerald-50 text-emerald-700',
+        cancelled: 'bg-rose-50 text-rose-700',
+        payment_pending: 'bg-amber-50 text-amber-700',
+        payment_failed: 'bg-rose-50 text-rose-700',
+    };
+    const STATUS_LABEL: Record<string, string> = {
+        paid: 'Paid', confirmed: 'Confirmed', processing: 'In Transit', delivered: 'Delivered',
+        cancelled: 'Cancelled', payment_pending: 'Pending', payment_failed: 'Failed',
+    };
+    const getStatusBadge = (status: SavedOrder['status']) => (
+        <span className={`inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-1 rounded-full ${STATUS_STYLE[status] || 'bg-zinc-100 text-zinc-600'}`}>
+            <span className="w-1.5 h-1.5 rounded-full bg-current opacity-70" />
+            {STATUS_LABEL[status] || status}
+        </span>
+    );
+
+    const shownOrders = useMemo(
+        () => (manifestStoreFilter === 'all' ? visibleOrders : visibleOrders.filter(o => o.assignedStore === manifestStoreFilter)),
+        [visibleOrders, manifestStoreFilter]
+    );
+
+    const stats: { label: string; value: string; href: string; alert?: boolean; tone?: string }[] = isDirector
+        ? [
+            { label: 'Revenue', value: `₹${combinedRevenue.toLocaleString('en-IN')}`, href: '/staff/orders', tone: 'gold' },
+            { label: 'Tollygunge', value: `₹${tollygungeRevenue.toLocaleString('en-IN')}`, href: '/staff/orders', tone: 'emerald' },
+            { label: 'Alipore', value: `₹${aliporeRevenue.toLocaleString('en-IN')}`, href: '/staff/orders', tone: 'sky' },
+            { label: 'Unassigned', value: String(unassignedOrders.length), href: '/staff/orders', alert: unassignedOrders.length > 0, tone: 'rose' },
+        ]
+        : [
+            { label: 'Sales', value: `₹${storeSpecificRevenue.toLocaleString('en-IN')}`, href: '/staff/orders', tone: 'gold' },
+            { label: 'To Prepare', value: String(storeActiveOrders.length), href: '/staff/orders', tone: 'sky' },
+            { label: 'Delivered', value: String(storeDeliveredOrders.length), href: '/staff/orders', tone: 'emerald' },
+        ];
+
+    const TONES: Record<string, string> = {
+        gold: 'bg-gradient-to-br from-violet-500 to-purple-900 shadow-[0_14px_30px_-14px_rgba(88,28,135,0.7)]',
+        emerald: 'bg-gradient-to-br from-emerald-500 to-emerald-800 shadow-[0_14px_30px_-14px_rgba(6,95,70,0.7)]',
+        sky: 'bg-gradient-to-br from-sky-500 to-sky-800 shadow-[0_14px_30px_-14px_rgba(3,105,161,0.7)]',
+        rose: 'bg-gradient-to-br from-rose-500 to-rose-800 shadow-[0_14px_30px_-14px_rgba(159,18,57,0.7)]',
     };
 
-    const getStoreBadge = (assignedStore?: string | null) => {
-        if (!assignedStore) {
-            return (
-                <span className="text-[9.5px] font-bold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/30">
-                    Unassigned
-                </span>
-            );
-        }
-        if (assignedStore === 'tollygunge') {
-            return (
-                <span className="text-[9.5px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-                    Tollygunge
-                </span>
-            );
-        }
-        return (
-            <span className="text-[9.5px] font-bold px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-400 border border-sky-500/30">
-                Alipore
-            </span>
-        );
+    const openPicker = (type: 'manifest' | 'label' | 'slip') => {
+        setPickerType(type);
+        setPickerQuery('');
+        setPickerOpen(true);
     };
+
+    const PICKER_TITLES = { manifest: 'Product Manifest', label: 'Shipping Label', slip: 'Delivery Slip' } as const;
+
+    const runPicker = (o: SavedOrder) => {
+        const name = isDirector ? (o.assignedStore ? STORE_LABELS[o.assignedStore] : 'New Eco Roses') : storeDisplayName;
+        if (pickerType === 'manifest') generateProductManifest(o, name);
+        else if (pickerType === 'label') generateCourierShippingLabel(o, name);
+        else generateLuxuryDeliverySlip(o, name);
+        setPickerOpen(false);
+    };
+
+    const tools = [
+        {
+            label: 'Batch Manifest',
+            icon: BatchManifestIcon,
+            onClick: () => {
+                const target = shownOrders;
+                generateBatchManifest(target, manifestStoreFilter === 'all' ? 'All Outlets Combined' : STORE_LABELS[manifestStoreFilter]);
+            },
+        },
+        { label: 'Product Manifest', icon: ProductManifestIcon, onClick: () => openPicker('manifest') },
+        { label: 'Shipping Label', icon: ShippingLabelIcon, onClick: () => openPicker('label') },
+        { label: 'Delivery Slip', icon: DeliverySlipIcon, onClick: () => openPicker('slip') },
+    ];
+
+    const pickerOrders = shownOrders.filter(o => {
+        const q = pickerQuery.trim().toLowerCase();
+        if (!q) return true;
+        return `${o.orderNumber} ${o.customer.name} ${o.customer.phone}`.toLowerCase().includes(q);
+    });
+
+    const outletLabel = (s?: string | null) => (s === 'tollygunge' ? 'Tollygunge' : s === 'alipore' ? 'Alipore' : '');
 
     return (
-        <div className="space-y-7">
-            {/* Page Header */}
-            <PageHeader
-                title={isDirector ? "Staff Dashboard" : `${storeDisplayName} Dashboard`}
-                description={
-                    isDirector
-                        ? "Multi-outlet overview, revenue split and manifest downloads"
-                        : "Order prep, delivery dispatch and reception desk"
-                }
-                tag={isDirector ? "Director View" : storeDisplayName}
-            >
-                <button
-                    onClick={() => loadData(false)}
-                    disabled={loading}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-[#fefce8] text-[#1c1917] text-xs font-semibold border border-black/[0.12] transition-colors cursor-pointer shadow-2xs"
-                >
-                    <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
-                    <span>Refresh Data</span>
-                </button>
-
-                <button
-                    onClick={() => setModalOpen(true)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#bfa81f] text-white hover:bg-[#a89216] text-xs font-bold transition-all shadow-xs cursor-pointer"
-                >
-                    <Plus size={14} className="stroke-[2.5]" />
-                    <span>Add Reception Customer</span>
-                </button>
-            </PageHeader>
-
-            {/* Unassigned Orders Alert Banner (for Director) */}
-            {isDirector && unassignedOrders.length > 0 && (
-                <div className="p-4 rounded-2xl bg-[#fefce8] border border-[#bfa81f]/40 flex items-center justify-between gap-4 flex-wrap animate-in fade-in shadow-2xs">
-                    <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-[#bfa81f]/15 text-[#8a7510] border border-[#bfa81f]/30 flex items-center justify-center flex-shrink-0">
-                            <AlertTriangle size={18} />
-                        </div>
-                        <div>
-                            <p className="text-xs font-bold text-[#8a7510]">
-                                {unassignedOrders.length} Order{unassignedOrders.length === 1 ? '' : 's'} Awaiting Store Assignment
-                            </p>
-                            <p className="text-[11px] text-zinc-600">
-                                Assign orders to Tollygunge or Alipore store so branch staff receive the live alert and start preparation.
-                            </p>
-                        </div>
-                    </div>
-                    <Link
-                        href="/staff/orders"
-                        className="px-4 py-2 rounded-xl bg-[#bfa81f] text-white hover:bg-[#a89216] font-bold text-xs transition-colors shadow-xs"
+        <div className="max-w-6xl mx-auto space-y-8">
+            {/* Header */}
+            <div className="flex items-center justify-between gap-4 flex-wrap">
+                <h1 className="text-2xl font-semibold tracking-tight text-[#1c1917]">
+                    {isDirector ? 'Dashboard' : storeDisplayName}
+                </h1>
+                <div className="flex items-center gap-2">
+                    <button
+                        onClick={() => loadData(false)}
+                        disabled={loading}
+                        aria-label="Refresh"
+                        className="w-10 h-10 rounded-full bg-white border border-black/[0.08] hover:border-[#1c1917] text-zinc-600 hover:text-[#1c1917] flex items-center justify-center transition-colors cursor-pointer"
                     >
-                        Assign Orders Now &rarr;
-                    </Link>
-                </div>
-            )}
-
-            {/* ── Key Stat Cards ─────────────────────────────────── */}
-            {isDirector ? (
-                /* Director View: Combined 2-Store Financials & Split */
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <StatCard
-                        label="Combined Total Revenue"
-                        value={`₹${combinedRevenue.toLocaleString('en-IN')}`}
-                        hint={`Both stores combined (${allValidOrders.length} orders)`}
-                        icon={DollarSign}
-                        loading={loading}
-                        href="/staff/orders"
-                    />
-
-                    <StatCard
-                        label="Tollygunge Store Revenue"
-                        value={`₹${tollygungeRevenue.toLocaleString('en-IN')}`}
-                        hint={`${tollygungeOrders.length} assigned orders`}
-                        icon={Store}
-                        loading={loading}
-                        href="/staff/orders"
-                    />
-
-                    <StatCard
-                        label="Alipore Store Revenue"
-                        value={`₹${aliporeRevenue.toLocaleString('en-IN')}`}
-                        hint={`${aliporeOrders.length} assigned orders`}
-                        icon={Store}
-                        loading={loading}
-                        href="/staff/orders"
-                    />
-
-                    <StatCard
-                        label="Unassigned Bookings"
-                        value={unassignedOrders.length}
-                        hint={unassignedOrders.length > 0 ? "Requires allocation" : "All orders assigned ✓"}
-                        icon={Clock}
-                        loading={loading}
-                        href="/staff/orders"
-                    />
-                </div>
-            ) : (
-                /* Store Staff View: Store-Specific Stats */
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <StatCard
-                        label={`${storeDisplayName} Sales`}
-                        value={`₹${storeSpecificRevenue.toLocaleString('en-IN')}`}
-                        hint={`${visibleOrders.length} total orders assigned`}
-                        icon={DollarSign}
-                        loading={loading}
-                        href="/staff/orders"
-                    />
-
-                    <StatCard
-                        label="Orders to Prepare"
-                        value={storeActiveOrders.length}
-                        hint="Awaiting floral packing & dispatch"
-                        icon={ShoppingBag}
-                        loading={loading}
-                        href="/staff/orders"
-                    />
-
-                    <StatCard
-                        label="Delivered Successfully"
-                        value={storeDeliveredOrders.length}
-                        hint="Completed store deliveries"
-                        icon={CheckCircle2}
-                        loading={loading}
-                        href="/staff/orders"
-                    />
-
-                    <StatCard
-                        label="Reception Desk"
-                        value="Ready"
-                        hint="Check-in guests & issue 15% discount"
-                        icon={Users}
-                        loading={loading}
-                        href="/staff/customers"
-                    />
-                </div>
-            )}
-
-            {/* ── Quick Print & Manifest Download Hub (Two Label & Two Manifest Options) ── */}
-            <Card className="bg-white border-black/[0.08]">
-                <CardHeader>
-                    <div className="flex items-center justify-between flex-wrap gap-3">
-                        <div>
-                            <CardTitle className="text-base flex items-center gap-2 text-[#1c1917]">
-                                <Printer size={16} className="text-[#bfa81f]" />
-                                <span>Print & Labels</span>
-                            </CardTitle>
-                            <CardDescription>
-                                Batch manifest · Product docket · Courier label · Delivery slip
-                            </CardDescription>
-                        </div>
-
-                        {/* Store filter for Director */}
-                        {isDirector && (
-                            <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[#faf7f2] border border-black/[0.08] text-xs">
-                                <span className="text-[10px] text-zinc-500 font-bold px-2 uppercase">Outlet:</span>
-                                <button
-                                    onClick={() => setManifestStoreFilter('all')}
-                                    className={`px-2.5 py-1 rounded-lg font-bold text-xs transition-colors cursor-pointer ${
-                                        manifestStoreFilter === 'all' ? 'bg-[#bfa81f] text-white shadow-xs' : 'text-zinc-600 hover:text-[#1c1917]'
-                                    }`}
-                                >
-                                    All Outlets
-                                </button>
-                                <button
-                                    onClick={() => setManifestStoreFilter('tollygunge')}
-                                    className={`px-2.5 py-1 rounded-lg font-bold text-xs transition-colors cursor-pointer ${
-                                        manifestStoreFilter === 'tollygunge' ? 'bg-emerald-600 text-white shadow-xs' : 'text-zinc-600 hover:text-[#1c1917]'
-                                    }`}
-                                >
-                                    Tollygunge
-                                </button>
-                                <button
-                                    onClick={() => setManifestStoreFilter('alipore')}
-                                    className={`px-2.5 py-1 rounded-lg font-bold text-xs transition-colors cursor-pointer ${
-                                        manifestStoreFilter === 'alipore' ? 'bg-sky-600 text-white shadow-xs' : 'text-zinc-600 hover:text-[#1c1917]'
-                                    }`}
-                                >
-                                    Alipore
-                                </button>
-                            </div>
-                        )}
-                    </div>
-                </CardHeader>
-                <CardContent className="pt-0">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                        {/* Manifest Option 1: Daily Batch Manifest */}
-                        <button
-                            onClick={() => {
-                                const targetOrders = manifestStoreFilter === 'all'
-                                    ? visibleOrders
-                                    : visibleOrders.filter(o => o.assignedStore === manifestStoreFilter);
-                                const targetName = manifestStoreFilter === 'all'
-                                    ? 'All Outlets Combined'
-                                    : STORE_LABELS[manifestStoreFilter];
-                                generateBatchManifest(targetOrders, targetName);
-                            }}
-                            className="p-3.5 rounded-2xl bg-[#faf7f2] hover:bg-[#fefce8] border border-black/[0.08] hover:border-[#bfa81f]/50 transition-all text-left flex items-center gap-3 group cursor-pointer"
-                        >
-                            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
-                                <FileText size={18} />
-                            </div>
-                            <div className="min-w-0">
-                                <p className="text-xs font-bold text-[#1c1917] truncate">Batch Manifest</p>
-                                <p className="text-[10px] text-zinc-500 truncate">A4 rider handover sheet with QR</p>
-                            </div>
-                        </button>
-
-                        {/* Manifest Option 2: Individual Product Manifest */}
-                        <button
-                            onClick={() => {
-                                const latestOrder = visibleOrders[0];
-                                if (latestOrder) {
-                                    generateProductManifest(latestOrder, storeDisplayName);
-                                }
-                            }}
-                            className="p-3.5 rounded-2xl bg-[#faf7f2] hover:bg-[#fefce8] border border-black/[0.08] hover:border-[#bfa81f]/50 transition-all text-left flex items-center gap-3 group cursor-pointer"
-                        >
-                            <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 border border-teal-200 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
-                                <CheckSquare size={18} />
-                            </div>
-                            <div className="min-w-0">
-                                <p className="text-xs font-bold text-[#1c1917] truncate">Product Manifest</p>
-                                <p className="text-[10px] text-zinc-500 truncate">Per-bouquet preparation docket</p>
-                            </div>
-                        </button>
-
-                        {/* Label Option 1: Courier Shipping Label */}
-                        <button
-                            onClick={() => {
-                                const latestOrder = visibleOrders[0];
-                                if (latestOrder) {
-                                    generateCourierShippingLabel(latestOrder, storeDisplayName);
-                                }
-                            }}
-                            className="p-3.5 rounded-2xl bg-[#faf7f2] hover:bg-[#fefce8] border border-black/[0.08] hover:border-[#bfa81f]/50 transition-all text-left flex items-center gap-3 group cursor-pointer"
-                        >
-                            <div className="w-10 h-10 rounded-xl bg-[#fefce8] text-[#8a7510] border border-[#bfa81f]/35 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
-                                <Tag size={18} />
-                            </div>
-                            <div className="min-w-0">
-                                <p className="text-xs font-bold text-[#1c1917] truncate">Shipping Label</p>
-                                <p className="text-[10px] text-zinc-500 truncate">A4 / 4×6″ with QR &amp; botanical art</p>
-                            </div>
-                        </button>
-
-                        {/* Label Option 2: Luxury Delivery Slip */}
-                        <button
-                            onClick={() => {
-                                const latestOrder = visibleOrders[0];
-                                if (latestOrder) {
-                                    generateLuxuryDeliverySlip(latestOrder, storeDisplayName);
-                                }
-                            }}
-                            className="p-3.5 rounded-2xl bg-[#faf7f2] hover:bg-[#fefce8] border border-black/[0.08] hover:border-[#bfa81f]/50 transition-all text-left flex items-center gap-3 group cursor-pointer"
-                        >
-                            <div className="w-10 h-10 rounded-xl bg-amber-50 text-[#8a7510] border border-amber-200 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform">
-                                <Sparkles size={18} />
-                            </div>
-                            <div className="min-w-0">
-                                <p className="text-xs font-bold text-[#1c1917] truncate">Delivery Slip</p>
-                                <p className="text-[10px] text-zinc-500 truncate">Gift slip with flower care instructions</p>
-                            </div>
-                        </button>
-                    </div>
-                </CardContent>
-            </Card>
-
-            {/* ── Main View: Orders Table & Side Widget ──────────── */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                {/* Orders Table (2 Cols) */}
-                <Card className="lg:col-span-2">
-                    <CardHeader className="flex flex-row items-center justify-between">
-                        <div>
-                            <CardTitle>
-                                {isDirector ? "All Customer Bookings" : `${storeDisplayName} Assigned Bookings`}
-                            </CardTitle>
-                            <CardDescription>
-                                {isDirector ? "All orders with outlet assignment controls" : "Orders assigned to your outlet"}
-                            </CardDescription>
-                        </div>
-                        <CardAction>
-                            <Link
-                                href="/staff/orders"
-                                className="inline-flex items-center gap-1 text-xs font-bold text-[#8a7510] hover:text-[#bfa81f] hover:underline"
-                            >
-                                <span>Manage All ({visibleOrders.length})</span>
-                                <ArrowUpRight size={13} />
-                            </Link>
-                        </CardAction>
-                    </CardHeader>
-                    <CardContent className="px-0 py-0">
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-left border-collapse text-xs">
-                                <thead>
-                                    <tr className="border-b border-zinc-200 bg-[#faf7f2] text-zinc-500 uppercase text-[10px] tracking-wider font-semibold">
-                                        <th className="py-3 px-5">Order #</th>
-                                        <th className="py-3 px-4">Recipient</th>
-                                        {isDirector && <th className="py-3 px-4">Outlet Store</th>}
-                                        <th className="py-3 px-4">Status</th>
-                                        <th className="py-3 px-4 text-right">Amount</th>
-                                        <th className="py-3 px-4 text-center">Print</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-zinc-100">
-                                    {visibleOrders.slice(0, 7).map(o => (
-                                        <tr key={o.id} className={`hover:bg-[#faf7f2] transition-colors ${!o.assignedStore ? 'bg-[#fefce8]/70' : ''}`}>
-                                            <td className="py-3 px-5 font-mono font-bold text-[#1c1917]">
-                                                <Link href="/staff/orders" className="hover:text-[#bfa81f]">
-                                                    {o.orderNumber}
-                                                </Link>
-                                                {!o.assignedStore && (
-                                                    <div className="mt-1">
-                                                        <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-[#fefce8] text-[#8a7510] border border-[#bfa81f]/40">
-                                                            <span className="w-1 h-1 rounded-full bg-[#bfa81f] animate-ping inline-block" />
-                                                            Unassigned
-                                                        </span>
-                                                    </div>
-                                                )}
-                                            </td>
-                                            <td className="py-3 px-4">
-                                                <p className="font-semibold text-[#1c1917]">{o.customer.name}</p>
-                                                <p className="text-[11px] text-zinc-500 font-mono">{o.customer.phone}</p>
-                                            </td>
-                                            {isDirector && (
-                                                <td className="py-3 px-4">
-                                                    <select
-                                                        value={o.assignedStore || ''}
-                                                        onChange={e => handleQuickAssign(o.id, (e.target.value || null) as any)}
-                                                        className={`px-2 py-1 rounded-lg border text-[11px] focus:outline-none cursor-pointer transition-all ${
-                                                            !o.assignedStore
-                                                                ? 'bg-[#fefce8] border-[#bfa81f] text-[#8a7510] font-bold'
-                                                                : 'bg-white border-zinc-200 text-[#1c1917]'
-                                                        }`}
-                                                    >
-                                                        <option value="">Assign Store...</option>
-                                                        <option value="tollygunge">Tollygunge</option>
-                                                        <option value="alipore">Alipore</option>
-                                                    </select>
-                                                </td>
-                                            )}
-                                            <td className="py-3 px-4">
-                                                {getStatusBadge(o.status)}
-                                            </td>
-                                            <td className="py-3 px-4 text-right font-bold text-[#1c1917] tabular-nums">
-                                                ₹{o.total.toLocaleString('en-IN')}
-                                            </td>
-                                            <td className="py-3 px-4 text-center">
-                                                <div className="flex items-center justify-center gap-1">
-                                                    <button
-                                                        onClick={() => generateCourierShippingLabel(o, isDirector ? (o.assignedStore ? STORE_LABELS[o.assignedStore] : 'New Eco Roses') : storeDisplayName)}
-                                                        title="Print Product Shipping Label (with QR Code)"
-                                                        className="p-1.5 rounded-lg bg-[#faf7f2] hover:bg-[#fefce8] text-zinc-700 border border-black/[0.08] cursor-pointer transition-colors"
-                                                    >
-                                                        <Tag size={12} />
-                                                    </button>
-                                                    <button
-                                                        onClick={() => generateProductManifest(o, isDirector ? (o.assignedStore ? STORE_LABELS[o.assignedStore] : 'New Eco Roses') : storeDisplayName)}
-                                                        title="Print Product Manifest Docket (Per-Item)"
-                                                        className="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 cursor-pointer transition-colors"
-                                                    >
-                                                        <FileText size={12} />
-                                                    </button>
-                                                    <button
-                                                        onClick={() => {
-                                                            const note = o.specialNote || '';
-                                                            const p = parseSpecialNote(note);
-                                                            generateGiftCard({
-                                                                recipientName: p['recipient_name'] || o.customer.name,
-                                                                senderName: p['sender_name'] || '',
-                                                                message: p['message'] || note,
-                                                                occasion: p['occasion'] || '',
-                                                                orderNumber: o.orderNumber,
-                                                            });
-                                                        }}
-                                                        title="Print Luxury Gift Message Card (5×7″)"
-                                                        className="p-1.5 rounded-lg bg-[#fefce8] hover:bg-[#fef9c3] text-[#8a7510] border border-[#bfa81f]/30 cursor-pointer transition-colors"
-                                                    >
-                                                        <Gift size={12} />
-                                                    </button>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                    {visibleOrders.length === 0 && (
-                                        <tr>
-                                            <td colSpan={isDirector ? 6 : 5} className="py-8 text-center text-zinc-500">
-                                                No orders recorded for this view.
-                                            </td>
-                                        </tr>
-                                    )}
-                                </tbody>
-                            </table>
-                        </div>
-                    </CardContent>
-                </Card>
-
-                {/* Side Widget (1 Col) */}
-                <div className="space-y-4">
-                    {/* Reception Check-In */}
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Reception Desk</CardTitle>
-                            <CardDescription>Register walk-in guests &amp; issue a 15% discount voucher</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-3">
-                            <p className="text-xs text-zinc-600 leading-relaxed">
-                                Register walk-in guests to automatically send a <strong>15% VIP discount voucher</strong>.
-                            </p>
-                            <button
-                                onClick={() => setModalOpen(true)}
-                                className="w-full py-2.5 px-4 rounded-xl bg-[#bfa81f] text-white hover:bg-[#a89216] font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs"
-                            >
-                                <Plus size={14} />
-                                <span>Check-In Guest Customer</span>
-                            </button>
-                        </CardContent>
-                    </Card>
-
-                    {/* Permissions Overview */}
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Account &amp; Access</CardTitle>
-                            <CardDescription>
-                                Logged in as <strong className="text-[#1c1917]">{staff?.name}</strong>
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-2 text-xs">
-                            <div className="flex items-center justify-between text-zinc-600">
-                                <span>Store Scope:</span>
-                                <span className="text-emerald-700 font-semibold">{storeDisplayName}</span>
-                            </div>
-                            <div className="flex items-center justify-between text-zinc-600">
-                                <span>Order Assignment:</span>
-                                <span className={isDirector ? "text-emerald-700 font-semibold" : "text-zinc-500 font-semibold"}>
-                                    {isDirector ? "Director Access ✓" : "Restricted"}
-                                </span>
-                            </div>
-                            <div className="flex items-center justify-between text-zinc-600">
-                                <span>Manifest &amp; Label Print:</span>
-                                <span className="text-emerald-700 font-semibold">Enabled ✓</span>
-                            </div>
-                            <div className="flex items-center justify-between text-zinc-600">
-                                <span>Live Order Sound Alert:</span>
-                                <span className="text-emerald-700 font-semibold">Active ✓</span>
-                            </div>
-                        </CardContent>
-                    </Card>
+                        <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
+                    </button>
+                    <button
+                        onClick={() => setModalOpen(true)}
+                        className="h-10 px-5 rounded-full bg-[#1c1917] hover:bg-black text-white text-sm font-medium inline-flex items-center gap-2 transition-colors cursor-pointer"
+                        style={{ color: '#ffffff' }}
+                    >
+                        <Plus size={15} />
+                        <span>Customer</span>
+                    </button>
                 </div>
             </div>
 
-            {/* Check-In Modal */}
+            {/* Stats */}
+            <div className={`grid grid-cols-2 gap-4 ${stats.length === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-4'}`}>
+                {stats.map(st => (
+                    <Link
+                        key={st.label}
+                        href={st.href}
+                        className={`group rounded-3xl p-6 transition-transform hover:-translate-y-0.5 ${TONES[st.tone || 'gold']}`}
+                    >
+                        <p className="text-xs font-medium tracking-wide" style={{ color: 'rgba(255,255,255,0.8)' }}>{st.label}</p>
+                        <p
+                            className={`mt-3 text-3xl font-semibold tracking-tight tabular-nums ${loading ? 'opacity-50' : ''}`}
+                            style={{ color: '#ffffff' }}
+                        >
+                            {st.value}
+                        </p>
+                    </Link>
+                ))}
+            </div>
+
+            {/* Print tools */}
+            <div className="flex items-center gap-3 flex-wrap">
+                {tools.map(t => {
+                    const Icon = t.icon;
+                    return (
+                        <button
+                            key={t.label}
+                            onClick={t.onClick}
+                            className="h-10 px-4 rounded-full bg-white border border-black/[0.08] hover:border-[#1c1917] hover:bg-[#faf7f2] text-[13px] text-[#1c1917] inline-flex items-center gap-2 transition-colors cursor-pointer"
+                        >
+                            <Icon size={18} className="text-zinc-500" />
+                            <span>{t.label}</span>
+                        </button>
+                    );
+                })}
+                {isDirector && (
+                    <div className="ml-auto flex items-center p-1 rounded-full bg-white border border-black/[0.08]">
+                        {(['all', 'tollygunge', 'alipore'] as const).map(k => (
+                            <button
+                                key={k}
+                                onClick={() => setManifestStoreFilter(k)}
+                                className={`px-3.5 h-8 rounded-full text-xs font-medium transition-colors cursor-pointer ${
+                                    manifestStoreFilter === k ? 'bg-[#1c1917]' : 'text-zinc-500 hover:text-[#1c1917]'
+                                }`}
+                                style={manifestStoreFilter === k ? { color: '#ffffff' } : undefined}
+                            >
+                                {k === 'all' ? 'All' : outletLabel(k)}
+                            </button>
+                        ))}
+                    </div>
+                )}
+            </div>
+
+            {/* Orders */}
+            <div className="bg-white rounded-3xl border border-black/[0.06] overflow-hidden">
+                <div className="flex items-center justify-between px-6 py-5">
+                    <h2 className="text-base font-semibold text-[#1c1917]">Orders</h2>
+                    <Link href="/staff/orders" className="text-sm text-zinc-500 hover:text-[#1c1917] font-medium">
+                        View all
+                    </Link>
+                </div>
+                <div className="overflow-x-auto">
+                    <table className="w-full text-left text-sm">
+                        <thead>
+                            <tr className="text-[11px] uppercase tracking-wider text-zinc-400 border-y border-zinc-100">
+                                <th className="py-3 px-6 font-medium">Order</th>
+                                <th className="py-3 px-4 font-medium">Customer</th>
+                                {isDirector && <th className="py-3 px-4 font-medium">Outlet</th>}
+                                <th className="py-3 px-4 font-medium">Status</th>
+                                <th className="py-3 px-4 font-medium text-right">Amount</th>
+                                <th className="py-3 px-6 font-medium text-right" />
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y divide-zinc-100">
+                            {shownOrders.slice(0, 7).map(o => (
+                                <tr key={o.id} className="hover:bg-[#faf7f2]/70 transition-colors">
+                                    <td className="py-4 px-6">
+                                        <Link href="/staff/orders" className="font-mono text-[13px] font-medium text-[#1c1917] hover:text-[#1c1917]">
+                                            {o.orderNumber}
+                                        </Link>
+                                    </td>
+                                    <td className="py-4 px-4 text-[#1c1917]">{o.customer.name}</td>
+                                    {isDirector && (
+                                        <td className="py-4 px-4">
+                                            <OutletSelect
+                                                value={o.assignedStore || ''}
+                                                onChange={v => handleQuickAssign(o.id, (v || null) as any)}
+                                            />
+                                        </td>
+                                    )}
+                                    <td className="py-4 px-4">{getStatusBadge(o.status)}</td>
+                                    <td className="py-4 px-4 text-right font-medium text-[#1c1917] tabular-nums">
+                                        ₹{o.total.toLocaleString('en-IN')}
+                                    </td>
+                                    <td className="py-4 px-6">
+                                        <div className="flex items-center justify-end gap-1">
+                                            <button
+                                                onClick={() => setDetailOrder(o)}
+                                                title="View details"
+                                                className="w-8 h-8 rounded-full hover:bg-[#faf7f2] text-zinc-500 hover:text-[#1c1917] flex items-center justify-center transition-colors cursor-pointer"
+                                            >
+                                                <Eye size={14} />
+                                            </button>
+                                            <button
+                                                onClick={() => generateCourierShippingLabel(o, isDirector ? (o.assignedStore ? STORE_LABELS[o.assignedStore] : 'New Eco Roses') : storeDisplayName)}
+                                                title="Shipping label"
+                                                className="w-8 h-8 rounded-full hover:bg-[#faf7f2] text-zinc-500 hover:text-[#1c1917] flex items-center justify-center transition-colors cursor-pointer"
+                                            >
+                                                <Tag size={14} />
+                                            </button>
+                                            <button
+                                                onClick={() => generateProductManifest(o, isDirector ? (o.assignedStore ? STORE_LABELS[o.assignedStore] : 'New Eco Roses') : storeDisplayName)}
+                                                title="Product manifest"
+                                                className="w-8 h-8 rounded-full hover:bg-[#faf7f2] text-zinc-500 hover:text-[#1c1917] flex items-center justify-center transition-colors cursor-pointer"
+                                            >
+                                                <FileText size={14} />
+                                            </button>
+                                            <button
+                                                onClick={() => {
+                                                    const note = o.specialNote || '';
+                                                    const p = parseSpecialNote(note);
+                                                    generateGiftCard({
+                                                        recipientName: p['recipient_name'] || o.customer.name,
+                                                        senderName: p['sender_name'] || '',
+                                                        message: p['message'] || note,
+                                                        occasion: p['occasion'] || '',
+                                                        orderNumber: o.orderNumber,
+                                                    });
+                                                }}
+                                                title="Gift card"
+                                                className="w-8 h-8 rounded-full hover:bg-[#faf7f2] text-zinc-500 hover:text-[#1c1917] flex items-center justify-center transition-colors cursor-pointer"
+                                            >
+                                                <Gift size={14} />
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            ))}
+                            {shownOrders.length === 0 && (
+                                <tr>
+                                    <td colSpan={isDirector ? 6 : 5} className="py-12 text-center text-zinc-400 text-sm">
+                                        No orders
+                                    </td>
+                                </tr>
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            {pickerOpen && (
+                <div
+                    className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
+                    onClick={() => setPickerOpen(false)}
+                >
+                    <div
+                        className="w-full max-w-lg max-h-[80vh] flex flex-col bg-white rounded-3xl shadow-2xl overflow-hidden"
+                        onClick={e => e.stopPropagation()}
+                    >
+                        <div className="flex items-center justify-between px-6 pt-5 pb-3">
+                            <h3 className="text-base font-semibold text-[#1c1917]">{PICKER_TITLES[pickerType]}</h3>
+                            <button
+                                onClick={() => setPickerOpen(false)}
+                                aria-label="Close"
+                                className="w-8 h-8 rounded-full hover:bg-zinc-100 text-zinc-500 flex items-center justify-center cursor-pointer"
+                            >
+                                <X size={16} />
+                            </button>
+                        </div>
+                        <div className="px-6 pb-3">
+                            <div className="relative">
+                                <Search size={15} className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400" />
+                                <input
+                                    autoFocus
+                                    value={pickerQuery}
+                                    onChange={e => setPickerQuery(e.target.value)}
+                                    placeholder="Search"
+                                    className="w-full h-11 pl-10 pr-4 rounded-full bg-[#faf7f2] border border-zinc-200 focus:border-[#1c1917] focus:ring-4 focus:ring-black/[0.04] text-sm focus:outline-none"
+                                />
+                            </div>
+                        </div>
+                        <div className="overflow-y-auto px-3 pb-4 divide-y divide-zinc-100">
+                            {pickerOrders.map(o => (
+                                <button
+                                    key={o.id}
+                                    onClick={() => runPicker(o)}
+                                    className="w-full flex items-center gap-4 px-3 py-3.5 rounded-2xl hover:bg-[#faf7f2] text-left transition-colors cursor-pointer"
+                                >
+                                    <div className="flex-1 min-w-0">
+                                        <p className="font-mono text-[13px] font-medium text-[#1c1917]">{o.orderNumber}</p>
+                                        <p className="text-sm text-zinc-500 truncate">{o.customer.name}</p>
+                                    </div>
+                                    {getStatusBadge(o.status)}
+                                    <p className="w-16 text-right text-sm font-medium text-[#1c1917] tabular-nums">₹{o.total.toLocaleString('en-IN')}</p>
+                                </button>
+                            ))}
+                            {pickerOrders.length === 0 && (
+                                <p className="py-10 text-center text-sm text-zinc-400">No orders</p>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {detailOrder && (
+                <div
+                    className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
+                    onClick={() => setDetailOrder(null)}
+                >
+                    <div
+                        className="w-full max-w-xl max-h-[88vh] flex flex-col bg-white rounded-3xl shadow-2xl overflow-hidden"
+                        onClick={e => e.stopPropagation()}
+                    >
+                        <div className="flex items-center justify-between px-6 pt-5 pb-4 border-b border-zinc-100">
+                            <div className="flex items-center gap-3">
+                                <h3 className="font-mono text-base font-semibold text-[#1c1917]">{detailOrder.orderNumber}</h3>
+                                {getStatusBadge(detailOrder.status)}
+                            </div>
+                            <button
+                                onClick={() => setDetailOrder(null)}
+                                aria-label="Close"
+                                className="w-8 h-8 rounded-full hover:bg-zinc-100 text-zinc-500 flex items-center justify-center cursor-pointer"
+                            >
+                                <X size={16} />
+                            </button>
+                        </div>
+
+                        <div className="overflow-y-auto px-6 py-5 space-y-6">
+                            {/* Products */}
+                            <div className="space-y-3">
+                                {detailOrder.items.map((it, i) => (
+                                    <div key={`${it.id}-${i}`} className="flex items-center gap-4">
+                                        <ProductThumb item={it} candidates={candidates(it)} size={64} />
+                                        <div className="flex-1 min-w-0">
+                                            <p className="text-sm font-medium text-[#1c1917] truncate">{it.name}</p>
+                                            <p className="text-xs text-zinc-500 tabular-nums">₹{it.price.toLocaleString('en-IN')} × {it.quantity}</p>
+                                        </div>
+                                        <LiveLink url={liveUrl(it)} className="text-zinc-500 hover:text-[#1c1917] hover:bg-zinc-100" />
+                                        <p className="text-sm font-medium text-[#1c1917] tabular-nums">₹{(it.price * it.quantity).toLocaleString('en-IN')}</p>
+                                    </div>
+                                ))}
+                            </div>
+
+                            {/* Customer & delivery */}
+                            <div className="grid grid-cols-2 gap-4 text-sm">
+                                <div className="rounded-2xl bg-[#faf7f2] p-4 space-y-1">
+                                    <p className="font-medium text-[#1c1917]">{detailOrder.customer.name}</p>
+                                    <p className="text-zinc-500 font-mono text-xs">{detailOrder.customer.phone}</p>
+                                    {detailOrder.customer.email && <p className="text-zinc-500 text-xs break-all">{detailOrder.customer.email}</p>}
+                                </div>
+                                <div className="rounded-2xl bg-[#faf7f2] p-4 text-zinc-600 text-xs leading-relaxed">
+                                    {[detailOrder.shippingAddress?.line1, detailOrder.shippingAddress?.line2, detailOrder.shippingAddress?.city, detailOrder.shippingAddress?.postalCode]
+                                        .filter(Boolean)
+                                        .join(', ')}
+                                </div>
+                            </div>
+
+                            {detailOrder.specialNote && (
+                                <p className="rounded-2xl bg-[#faf7f2] border border-black/[0.06] p-4 text-xs text-zinc-700 leading-relaxed whitespace-pre-line">
+                                    {detailOrder.specialNote}
+                                </p>
+                            )}
+
+                            {/* Totals */}
+                            <div className="space-y-1.5 text-sm">
+                                <div className="flex justify-between text-zinc-500 tabular-nums"><span>Subtotal</span><span>₹{detailOrder.subtotal.toLocaleString('en-IN')}</span></div>
+                                {detailOrder.discountAmount > 0 && (
+                                    <div className="flex justify-between text-zinc-500 tabular-nums"><span>Discount</span><span>−₹{detailOrder.discountAmount.toLocaleString('en-IN')}</span></div>
+                                )}
+                                <div className="flex justify-between text-zinc-500 tabular-nums"><span>Delivery</span><span>₹{detailOrder.shippingCost.toLocaleString('en-IN')}</span></div>
+                                <div className="flex justify-between pt-2 border-t border-zinc-100 text-base font-semibold text-[#1c1917] tabular-nums"><span>Total</span><span>₹{detailOrder.total.toLocaleString('en-IN')}</span></div>
+                            </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 px-6 py-4 border-t border-zinc-100">
+                            <button
+                                onClick={() => generateProductManifest(detailOrder, isDirector ? (detailOrder.assignedStore ? STORE_LABELS[detailOrder.assignedStore] : 'New Eco Roses') : storeDisplayName)}
+                                className="h-10 px-4 rounded-full bg-white border border-black/[0.1] hover:border-[#1c1917] hover:bg-[#faf7f2] text-[13px] text-[#1c1917] inline-flex items-center gap-2 transition-colors cursor-pointer"
+                            >
+                                <FileText size={14} className="text-zinc-500" />
+                                <span>Manifest</span>
+                            </button>
+                            <button
+                                onClick={() => generateCourierShippingLabel(detailOrder, isDirector ? (detailOrder.assignedStore ? STORE_LABELS[detailOrder.assignedStore] : 'New Eco Roses') : storeDisplayName)}
+                                className="h-10 px-4 rounded-full bg-white border border-black/[0.1] hover:border-[#1c1917] hover:bg-[#faf7f2] text-[13px] text-[#1c1917] inline-flex items-center gap-2 transition-colors cursor-pointer"
+                            >
+                                <Tag size={14} className="text-zinc-500" />
+                                <span>Label</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             <AddCustomerModal
                 open={modalOpen}
                 onClose={() => setModalOpen(false)}

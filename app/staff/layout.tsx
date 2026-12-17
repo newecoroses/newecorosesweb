@@ -5,10 +5,10 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
     LayoutDashboard,
+    Users,
     ShoppingBag,
     Package,
     BarChart3,
-    Users,
     Clock,
     LogOut,
     Menu,
@@ -22,7 +22,6 @@ import {
     Check,
 } from 'lucide-react';
 import { StaffPermissions } from '@/lib/staff-auth';
-import { LuxuryStartButton } from '@/components/ui/luxury-start-button';
 import { getStaffCache, setStaffCache, clearStaffCache } from '@/lib/staff-cache';
 
 interface StaffInfo {
@@ -67,8 +66,8 @@ const OUTLET_ACCOUNTS = [
         badge: 'Director (Both Stores)',
         storeId: 'director' as const,
         icon: StoreLogoIcon,
-        color: 'text-[#8a7510]',
-        badgeStyle: 'bg-[#fefce8] text-[#8a7510] border-[#bfa81f]/40',
+        color: 'text-[#1c1917]',
+        badgeStyle: 'bg-zinc-100 text-zinc-700 border-zinc-200',
         defaultPin: 'atanu123',
     },
     {
@@ -239,7 +238,7 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
     if (loading) {
         return (
             <div className="min-h-screen bg-[#faf7f2] flex items-center justify-center">
-                <div className="w-8 h-8 border-2 border-[#bfa81f] border-t-transparent rounded-full animate-spin" />
+                <div className="w-8 h-8 border-2 border-[#1c1917] border-t-transparent rounded-full animate-spin" />
             </div>
         );
     }
@@ -276,111 +275,81 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
                 />
             )}
 
-            {/* ── White & Golden Yellow Luxury Atelier Sidebar ─────────────────── */}
+            {/* ── Premium Sidebar ─────────────────── */}
             <aside
-                className={`fixed top-0 left-0 bottom-0 w-64 bg-white border-r border-black/[0.08] z-50 flex flex-col transition-transform duration-300 shadow-sm lg:shadow-none ${
+                className={`fixed top-0 left-0 bottom-0 w-[268px] bg-white border-r border-black/[0.07] z-50 flex flex-col transition-transform duration-300 shadow-xl lg:shadow-none ${
                     sidebarOpen ? 'translate-x-0' : '-translate-x-full'
                 } lg:translate-x-0 lg:static lg:z-auto`}
             >
-                {/* Brand Header */}
-                <div className="p-4 sm:p-5 border-b border-black/[0.07] flex items-center justify-between">
-                    <Link
-                        href="/staff"
-                        className="flex items-center gap-3 select-none group min-w-0"
-                    >
-                        <div className="w-9 h-9 rounded-xl overflow-hidden bg-[#fefce8] border border-[#bfa81f]/35 flex items-center justify-center flex-shrink-0">
+                {/* Brand */}
+                <div className="px-5 pt-6 pb-5 flex items-center justify-between">
+                    <Link href="/staff" className="flex items-center gap-3.5 select-none min-w-0">
+                        <div className="w-11 h-11 rounded-full overflow-hidden bg-white ring-1 ring-black/10 shadow-[0_6px_16px_-8px_rgba(28,25,23,0.5)] flex items-center justify-center flex-shrink-0">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img
                                 src="/favicon_io/android-chrome-512x512.png"
                                 alt="New Eco Roses"
-                                width={36}
-                                height={36}
-                                className="w-full h-full object-contain"
+                                className="w-full h-full object-cover"
                                 onError={(e) => {
                                     (e.currentTarget as HTMLImageElement).src = '/favicon_io/android-chrome-192x192.png';
                                 }}
                             />
                         </div>
                         <div className="min-w-0">
-                            <p className="font-serif font-black text-[#1c1917] text-sm tracking-wide truncate group-hover:text-[#bfa81f] transition-colors">
-                                NEW ECO ROSES
-                            </p>
-                            <div className="flex items-center gap-1.5 mt-0.5">
-                                <span className="w-1.5 h-1.5 rounded-full bg-[#bfa81f] animate-pulse" />
-                                <span className="text-[10px] text-[#8a7510] font-bold uppercase tracking-wider">
-                                    Staff Portal
-                                </span>
-                            </div>
+                            <p className="font-serif font-bold text-[#1c1917] text-[13px] tracking-[0.2em] truncate">NEW ECO ROSES</p>
+                            <p className="text-[10px] text-zinc-400 font-semibold uppercase tracking-[0.24em] mt-1">Staff Portal</p>
                         </div>
                     </Link>
 
                     <button
                         onClick={() => setSidebarOpen(false)}
-                        className="lg:hidden text-zinc-500 hover:text-[#1c1917] p-1 rounded-lg"
+                        aria-label="Close menu"
+                        className="lg:hidden text-zinc-500 hover:text-[#1c1917] p-1.5 rounded-full hover:bg-zinc-100"
                     >
                         <X size={18} />
                     </button>
                 </div>
 
-                {/* 3-IDs Outlet Switcher in Sidebar */}
-                <div className="p-3 border-b border-black/[0.06] bg-[#faf7f2]">
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-zinc-500 px-1 mb-1.5 flex items-center justify-between">
-                        <span>Active Account</span>
-                        <span className="text-[9px] text-[#8a7510] font-semibold">Switch ID ▼</span>
-                    </div>
-
+                {/* Account switcher */}
+                <div className="px-4 pb-4">
                     <div className="relative">
                         <button
                             type="button"
                             onClick={() => setSwitcherOpen(!switcherOpen)}
-                            className="w-full flex items-center gap-2 p-2 rounded-xl bg-white border border-black/[0.1] hover:border-[#bfa81f] text-left transition-all cursor-pointer shadow-2xs"
+                            className="w-full flex items-center gap-3 p-2.5 rounded-2xl bg-[#faf7f2] hover:bg-[#f5f0e6] border border-black/[0.05] text-left transition-colors cursor-pointer"
                         >
-                            <div className="w-6 h-6 rounded-lg bg-[#fefce8] border border-[#bfa81f]/30 flex items-center justify-center flex-shrink-0">
-                                <currentOutlet.icon size={13} className={currentOutlet.color} />
+                            <div className="w-9 h-9 rounded-full overflow-hidden bg-white ring-1 ring-black/10 flex-shrink-0">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img src="/favicon_io/android-chrome-192x192.png" alt="" className="w-full h-full object-cover" />
                             </div>
                             <div className="flex-1 min-w-0">
-                                <p className="text-xs font-bold text-[#1c1917] truncate leading-none">
-                                    {currentOutlet.name}
-                                </p>
-                                <p className="text-[10px] text-zinc-500 truncate mt-0.5">
-                                    {currentOutlet.badge}
-                                </p>
+                                <p className="text-[13px] font-semibold text-[#1c1917] truncate leading-none">{currentOutlet.name}</p>
+                                <p className="text-[10.5px] text-zinc-400 truncate mt-1">{currentOutlet.badge}</p>
                             </div>
-                            <ChevronDown size={14} className={`text-zinc-400 transition-transform ${switcherOpen ? 'rotate-180' : ''}`} />
+                            <ChevronDown size={15} className={`text-zinc-400 transition-transform duration-300 flex-shrink-0 ${switcherOpen ? 'rotate-180' : ''}`} />
                         </button>
 
-                        {/* Dropdown Menu */}
                         {switcherOpen && (
-                            <div className="absolute top-full left-0 right-0 mt-1.5 bg-white border border-black/[0.1] rounded-xl shadow-xl z-50 overflow-hidden divide-y divide-zinc-100">
+                            <div className="absolute top-full left-0 right-0 mt-2 bg-white border border-black/[0.08] rounded-2xl shadow-[0_24px_50px_-18px_rgba(28,25,23,0.35)] z-50 overflow-hidden p-1.5 space-y-0.5">
                                 {OUTLET_ACCOUNTS.map((outlet) => {
-                                    const Icon = outlet.icon;
                                     const isCurrent = outlet.id === staff?.username || outlet.storeId === staff?.storeId;
+                                    const ring = outlet.storeId === 'tollygunge' ? 'ring-emerald-600/70' : outlet.storeId === 'alipore' ? 'ring-sky-600/70' : 'ring-[#bfa81f]';
                                     return (
                                         <button
                                             key={outlet.id}
                                             type="button"
                                             onClick={() => triggerSwitch(outlet)}
-                                            className={`w-full flex items-center gap-2.5 p-2.5 text-left transition-colors cursor-pointer ${
-                                                isCurrent
-                                                    ? 'bg-[#fefce8]'
-                                                    : 'hover:bg-[#faf7f2]'
-                                            }`}
+                                            className={`w-full flex items-center gap-3 p-2 rounded-xl text-left transition-colors cursor-pointer ${isCurrent ? 'bg-[#faf7f2]' : 'hover:bg-[#faf7f2]'}`}
                                         >
-                                            <div className="w-6 h-6 rounded-lg bg-[#faf7f2] border border-black/[0.08] flex items-center justify-center flex-shrink-0">
-                                                <Icon size={13} className={outlet.color} />
+                                            <div className={`w-8 h-8 rounded-full overflow-hidden bg-white ring-2 ${ring} flex-shrink-0`}>
+                                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                                <img src="/favicon_io/android-chrome-192x192.png" alt="" className="w-full h-full object-cover" />
                                             </div>
                                             <div className="flex-1 min-w-0">
-                                                <div className="flex items-center gap-1.5">
-                                                    <span className="text-xs font-bold text-[#1c1917] truncate">
-                                                        {outlet.name}
-                                                    </span>
-                                                    {isCurrent && (
-                                                        <Check size={11} className="text-[#bfa81f] stroke-[3]" />
-                                                    )}
-                                                </div>
-                                                <span className="text-[9.5px] text-zinc-500 block truncate">
-                                                    {outlet.role}
-                                                </span>
+                                                <span className="text-[12.5px] font-semibold text-[#1c1917] truncate block">{outlet.name}</span>
+                                                <span className="text-[10px] text-zinc-400 block truncate">{outlet.role}</span>
                                             </div>
+                                            {isCurrent && <Check size={14} className="text-emerald-600 flex-shrink-0" strokeWidth={3} />}
                                         </button>
                                     );
                                 })}
@@ -389,11 +358,13 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
                     </div>
                 </div>
 
-                {/* Open Navigation Items (Grouped & Visible) */}
-                <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-5 no-scrollbar">
+                <div className="mx-5 h-px bg-black/[0.06]" />
+
+                {/* Navigation */}
+                <nav className="flex-1 overflow-y-auto py-5 px-4 space-y-6 no-scrollbar">
                     {visibleGroups.map(group => (
                         <div key={group.group}>
-                            <p className="text-zinc-400 text-[10px] uppercase tracking-widest font-bold px-3 mb-2">
+                            <p className="text-zinc-400 text-[10px] uppercase tracking-[0.24em] font-bold px-3 mb-2.5">
                                 {group.group}
                             </p>
                             <div className="space-y-1">
@@ -402,40 +373,37 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
                                     const isActive = item.exact
                                         ? pathname === item.href
                                         : pathname.startsWith(item.href);
+                                    const white = isActive ? { color: '#1c1917' } : undefined;
 
                                     return (
                                         <Link
                                             key={item.href}
                                             href={item.href}
                                             onClick={() => setSidebarOpen(false)}
-                                            className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all group cursor-pointer ${
+                                            style={white}
+                                            className={`flex items-center gap-3.5 h-11 px-3.5 rounded-2xl text-[13px] transition-all duration-300 group cursor-pointer ${
                                                 isActive
-                                                    ? 'bg-[#bfa81f] text-white font-bold shadow-sm'
-                                                    : 'text-zinc-600 hover:text-[#1c1917] hover:bg-[#fefce8] hover:translate-x-0.5'
+                                                    ? 'bg-[#bfa81f] font-bold shadow-[0_12px_24px_-12px_rgba(191,168,31,0.8)]'
+                                                    : 'text-zinc-500 font-medium hover:text-[#1c1917] hover:bg-[#fefce8]'
                                             }`}
                                         >
                                             <Icon
-                                                size={16}
-                                                className={`flex-shrink-0 transition-transform group-hover:scale-105 ${
-                                                    isActive
-                                                        ? 'text-white stroke-[2.5px]'
-                                                        : 'text-zinc-500 group-hover:text-[#bfa81f]'
-                                                }`}
+                                                size={17}
+                                                strokeWidth={1.6}
+                                                style={white}
+                                                className={`flex-shrink-0 transition-transform duration-300 group-hover:scale-105 ${isActive ? '' : 'text-zinc-400 group-hover:text-[#1c1917]'}`}
                                             />
-                                            <span className="truncate">{item.label}</span>
+                                            <span className="truncate" style={white}>{item.label}</span>
                                             {item.badge && (
                                                 <span
-                                                    className={`ml-auto text-[10px] font-bold px-1.5 py-0.2 rounded-full uppercase tracking-wider ${
-                                                        isActive
-                                                            ? 'bg-white/25 text-white'
-                                                            : 'bg-[#fefce8] text-[#8a7510] border border-[#bfa81f]/30'
+                                                    className={`ml-auto inline-flex items-center gap-1.5 text-[9.5px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${
+                                                        isActive ? '' : 'bg-emerald-50 text-emerald-700'
                                                     }`}
+                                                    style={isActive ? { color: '#1c1917', backgroundColor: 'rgba(255,255,255,0.45)' } : undefined}
                                                 >
+                                                    <span className={`w-1.5 h-1.5 rounded-full animate-pulse ${isActive ? 'bg-emerald-700' : 'bg-emerald-500'}`} />
                                                     {item.badge}
                                                 </span>
-                                            )}
-                                            {isActive && !item.badge && (
-                                                <ChevronRight size={13} className="ml-auto opacity-85" />
                                             )}
                                         </Link>
                                     );
@@ -445,31 +413,32 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
                     ))}
                 </nav>
 
-                {/* Footer User Profile & Logout */}
-                <div className="p-3.5 border-t border-black/[0.07] bg-[#faf7f2] space-y-2">
-                    <div className="flex items-center gap-3 p-2 rounded-xl bg-white border border-black/[0.08] shadow-2xs">
-                        <div className="w-8 h-8 rounded-full bg-[#bfa81f] text-white flex items-center justify-center font-extrabold text-xs flex-shrink-0 shadow-xs">
-                            {staff?.name?.charAt(0).toUpperCase() || 'S'}
+                {/* Profile */}
+                <div className="p-4 space-y-3">
+                    <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-[#faf7f2] border border-black/[0.05]">
+                        <div className="w-10 h-10 rounded-full bg-white ring-1 ring-black/10 overflow-hidden flex-shrink-0 shadow-sm">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src="/favicon_io/android-chrome-192x192.png" alt="New Eco Roses" className="w-full h-full object-cover" />
                         </div>
                         <div className="flex-1 min-w-0">
-                            <p className="text-[#1c1917] text-xs font-bold truncate">{staff?.name || 'Staff'}</p>
-                            <p className="text-zinc-500 text-[10px] font-semibold truncate tracking-wide">
+                            <p className="text-[#1c1917] text-[13px] font-semibold truncate leading-none">{staff?.name || 'Staff'}</p>
+                            <p className="text-zinc-400 text-[10.5px] truncate mt-1">
                                 {isDirector ? 'Boutique Director' : currentOutlet.name}
                             </p>
                         </div>
                         <button
                             onClick={handleLogout}
                             title="Sign Out"
-                            className="text-zinc-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50 transition-colors ml-auto cursor-pointer"
+                            aria-label="Sign Out"
+                            className="w-9 h-9 rounded-full flex items-center justify-center text-zinc-400 hover:text-rose-600 hover:bg-white transition-colors cursor-pointer flex-shrink-0"
                         >
-                            <LogOut size={15} />
+                            <LogOut size={16} strokeWidth={1.7} />
                         </button>
                     </div>
 
-                    <div className="mt-2 text-[10px] text-zinc-500 text-center leading-relaxed">
-                        <div>Designed by <span className="text-[#1c1917] font-semibold">Aditya Choudhury</span></div>
-                        <div className="text-[#8a7510] font-semibold">New Eco Roses</div>
-                    </div>
+                    <p className="text-[10px] text-zinc-400 text-center tracking-wide">
+                        Designed by <span className="text-zinc-600 font-semibold">Aditya Choudhury</span>
+                    </p>
                 </div>
             </aside>
 
@@ -481,13 +450,13 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
                     <div className="flex items-center gap-3 min-w-0">
                         <button
                             onClick={() => setSidebarOpen(true)}
-                            className="lg:hidden text-zinc-600 hover:text-[#1c1917] p-1.5 rounded-lg hover:bg-[#fefce8] transition-colors cursor-pointer"
+                            className="lg:hidden text-zinc-600 hover:text-[#1c1917] p-1.5 rounded-full hover:bg-zinc-100 transition-colors cursor-pointer"
                         >
                             <Menu size={20} />
                         </button>
 
                         <div className="hidden sm:flex items-center gap-2 text-xs font-medium text-zinc-500">
-                            <Link href="/staff" className="hover:text-[#bfa81f] transition-colors">
+                            <Link href="/staff" className="hover:text-[#1c1917] transition-colors">
                                 Staff Portal
                             </Link>
                             <ChevronRight size={13} className="text-zinc-400" />
@@ -504,16 +473,19 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
                             <button
                                 type="button"
                                 onClick={() => setSwitcherOpen(!switcherOpen)}
-                                className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#fefce8] hover:bg-[#fef9c3]/70 border border-[#bfa81f]/35 transition-all cursor-pointer text-xs"
+                                className="flex items-center gap-2.5 pl-1.5 pr-3 h-10 rounded-full bg-white hover:bg-[#faf7f2] border border-black/10 hover:border-[#1c1917] transition-all cursor-pointer text-xs"
                             >
-                                <currentOutlet.icon size={13} className={currentOutlet.color} />
-                                <span className="font-bold text-[#1c1917] hidden md:inline">
+                                <span className="w-7 h-7 rounded-full overflow-hidden bg-white ring-1 ring-black/10 flex-shrink-0">
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img src="/favicon_io/android-chrome-192x192.png" alt="" className="w-full h-full object-cover" />
+                                </span>
+                                <span className="font-semibold text-[#1c1917] hidden md:inline">
                                     {currentOutlet.name}
                                 </span>
-                                <span className="font-bold text-[#1c1917] md:hidden">
+                                <span className="font-semibold text-[#1c1917] md:hidden">
                                     {currentOutlet.id === 'atanu' ? 'Director' : currentOutlet.name.split(' ')[0]}
                                 </span>
-                                <span className={`text-[9px] font-bold px-1.5 py-0.2 rounded-full border ${currentOutlet.badgeStyle}`}>
+                                <span className="hidden sm:inline text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-600">
                                     {isDirector ? 'Director' : 'Store'}
                                 </span>
                                 <ChevronDown size={13} className={`text-zinc-500 transition-transform ${switcherOpen ? 'rotate-180' : ''}`} />
@@ -521,9 +493,9 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
 
                             {/* Dropdown in header */}
                             {switcherOpen && (
-                                <div className="absolute right-0 top-full mt-2 w-64 bg-white border border-black/[0.1] rounded-2xl shadow-xl z-50 overflow-hidden divide-y divide-zinc-100 animate-in fade-in">
-                                    <div className="p-3 bg-[#faf7f2]">
-                                        <p className="text-[10px] font-bold uppercase tracking-wider text-[#8a7510]">
+                                <div className="absolute right-0 top-full mt-2 w-72 bg-white border border-black/[0.08] rounded-3xl shadow-[0_24px_50px_-18px_rgba(28,25,23,0.35)] z-50 overflow-hidden p-2 animate-in fade-in">
+                                    <div className="px-3 pt-2 pb-3">
+                                        <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-400">
                                             Switch Staff ID
                                         </p>
                                         <p className="text-[11px] text-zinc-500">
@@ -538,14 +510,15 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
                                                 key={outlet.id}
                                                 type="button"
                                                 onClick={() => triggerSwitch(outlet)}
-                                                className={`w-full flex items-center gap-3 p-3 text-left transition-colors cursor-pointer ${
+                                                className={`w-full flex items-center gap-3 p-2.5 rounded-2xl text-left transition-colors cursor-pointer ${
                                                     isCurrent
-                                                        ? 'bg-[#fefce8]'
+                                                        ? 'bg-[#faf7f2]'
                                                         : 'hover:bg-[#faf7f2]'
                                                 }`}
                                             >
-                                                <div className="w-8 h-8 rounded-xl bg-[#faf7f2] border border-black/[0.08] flex items-center justify-center flex-shrink-0">
-                                                    <Icon size={15} className={outlet.color} />
+                                                <div className="w-9 h-9 rounded-full overflow-hidden bg-white ring-1 ring-black/10 flex-shrink-0">
+                                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                                    <img src="/favicon_io/android-chrome-192x192.png" alt="" className="w-full h-full object-cover" />
                                                 </div>
                                                 <div className="flex-1 min-w-0">
                                                     <div className="flex items-center gap-1.5">
@@ -553,7 +526,7 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
                                                             {outlet.name}
                                                         </span>
                                                         {isCurrent && (
-                                                            <Check size={12} className="text-[#bfa81f] stroke-[3]" />
+                                                            <Check size={12} className="text-emerald-600 stroke-[3]" />
                                                         )}
                                                     </div>
                                                     <p className="text-[10.5px] text-zinc-500 truncate">
@@ -568,14 +541,16 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
                         </div>
 
                         {/* Live Site */}
-                        <LuxuryStartButton
+                        <a
                             href="/"
                             target="_blank"
-                            size="sm"
-                            variant="amber"
-                            text="Live Site"
-                            icon={<ArrowUpRight size={13} />}
-                        />
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-2 px-5 h-10 rounded-full bg-[#1c1917] hover:bg-black text-xs font-semibold transition-all shadow-[0_10px_22px_-10px_rgba(28,25,23,0.7)] cursor-pointer"
+                            style={{ color: '#ffffff' }}
+                        >
+                            <span style={{ color: '#ffffff' }}>Live Site</span>
+                            <ArrowUpRight size={14} style={{ color: '#ffffff' }} />
+                        </a>
                     </div>
                 </header>
 
@@ -590,69 +565,64 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
             {/* Switch Account PIN Confirmation Modal */}
             {switchTarget && (
                 <div
-                    className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in"
+                    className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-md animate-in fade-in"
                     onClick={() => setSwitchTarget(null)}
                 >
                     <div
-                        className="w-full max-w-sm bg-white border border-black/[0.1] rounded-3xl p-6 shadow-2xl space-y-4"
+                        className="w-full max-w-sm bg-white rounded-[28px] p-7 shadow-[0_40px_90px_-30px_rgba(0,0,0,0.6)] space-y-5"
                         onClick={e => e.stopPropagation()}
                     >
-                        <div className="flex items-center justify-between pb-3 border-b border-zinc-100">
-                            <div className="flex items-center gap-2.5">
-                                <div className="w-8 h-8 rounded-xl bg-[#fefce8] border border-[#bfa81f]/30 flex items-center justify-center">
-                                    <switchTarget.icon size={16} className={switchTarget.color} />
+                        <div className="flex items-start justify-between">
+                            <div className="flex items-center gap-3.5">
+                                <div className="w-12 h-12 rounded-full overflow-hidden bg-white ring-1 ring-black/10 shadow-sm flex-shrink-0">
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img src="/favicon_io/android-chrome-192x192.png" alt="" className="w-full h-full object-cover" />
                                 </div>
                                 <div>
-                                    <h3 className="text-sm font-bold text-[#1c1917]">Switch to {switchTarget.name}</h3>
-                                    <p className="text-[11px] text-zinc-500">{switchTarget.role}</p>
+                                    <h3 className="text-[15px] font-semibold text-[#1c1917] tracking-tight">{switchTarget.name}</h3>
+                                    <p className="text-[11.5px] text-zinc-400 mt-0.5">{switchTarget.role}</p>
                                 </div>
                             </div>
-                            <button onClick={() => setSwitchTarget(null)} className="text-zinc-400 hover:text-[#1c1917] p-1 cursor-pointer">
+                            <button onClick={() => setSwitchTarget(null)} aria-label="Close" className="w-9 h-9 -mt-1 -mr-1 rounded-full flex items-center justify-center text-zinc-400 hover:text-[#1c1917] hover:bg-zinc-100 cursor-pointer">
                                 <X size={16} />
                             </button>
                         </div>
 
                         {switchError && (
-                            <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
+                            <div className="px-4 py-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
                                 {switchError}
                             </div>
                         )}
 
-                        <form onSubmit={confirmSwitch} className="space-y-3.5">
-                            <div>
-                                <label className="text-[11px] font-semibold text-zinc-700 block mb-1">
-                                    Account PIN / Password
-                                </label>
-                                <div className="relative">
-                                    <Lock size={14} className="text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                                    <input
-                                        type="password"
-                                        autoFocus
-                                        value={switchPin}
-                                        onChange={e => setSwitchPin(e.target.value)}
-                                        placeholder={`Enter PIN for ${switchTarget.name}`}
-                                        className="w-full bg-[#faf7f2] border border-zinc-200 focus:border-[#bfa81f] rounded-xl pl-9 pr-3 py-2 text-xs text-[#1c1917] placeholder:text-zinc-400 focus:outline-none font-mono"
-                                    />
-                                </div>
-                                <p className="text-[10px] text-zinc-500 mt-1">
-                                    Enter your account password to switch.
-                                </p>
+                        <form onSubmit={confirmSwitch} className="space-y-4">
+                            <div className="relative">
+                                <Lock size={15} className="text-zinc-400 absolute left-4 top-1/2 -translate-y-1/2" />
+                                <input
+                                    type="password"
+                                    autoFocus
+                                    value={switchPin}
+                                    onChange={e => setSwitchPin(e.target.value)}
+                                    placeholder="PIN / Password"
+                                    aria-label="Account PIN or password"
+                                    className="w-full h-12 bg-[#faf7f2] border border-transparent focus:bg-white focus:border-[#1c1917] rounded-full pl-11 pr-4 text-[13px] text-[#1c1917] placeholder:text-zinc-400 focus:outline-none transition-colors"
+                                />
                             </div>
 
-                            <div className="flex gap-2 pt-1 items-center">
+                            <div className="flex gap-2.5 items-center">
                                 <button
                                     type="button"
                                     onClick={() => setSwitchTarget(null)}
-                                    className="flex-1 py-2.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-xs font-semibold cursor-pointer"
+                                    className="flex-1 h-12 rounded-full border border-black/10 hover:border-[#1c1917] text-zinc-600 hover:text-[#1c1917] text-[13px] font-semibold cursor-pointer transition-colors"
                                 >
                                     Cancel
                                 </button>
                                 <button
                                     type="submit"
                                     disabled={switching}
-                                    className="flex-1 py-2.5 rounded-xl bg-[#bfa81f] hover:bg-[#a89216] text-white text-xs font-bold cursor-pointer transition-colors shadow-xs disabled:opacity-50"
+                                    className="flex-1 h-12 rounded-full bg-[#1c1917] hover:bg-black text-[13px] font-semibold cursor-pointer transition-colors shadow-[0_10px_22px_-10px_rgba(28,25,23,0.7)] disabled:opacity-50"
+                                    style={{ color: '#ffffff' }}
                                 >
-                                    {switching ? 'Switching...' : 'Confirm Switch'}
+                                    <span style={{ color: '#ffffff' }}>{switching ? 'Switching...' : 'Confirm'}</span>
                                 </button>
                             </div>
                         </form>

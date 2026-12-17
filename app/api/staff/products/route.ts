@@ -89,6 +89,11 @@ export async function GET() {
                 original_price: override?.original_price !== undefined ? override.original_price : (p.original_price ?? null),
                 pre_order: extraMeta.pre_order ?? p.pre_order ?? false,
                 same_day_delivery: extraMeta.same_day_delivery ?? p.same_day_delivery ?? true,
+                prep_hours: extraMeta.prep_hours ?? p.prep_hours ?? 3,
+                same_day_cutoff: extraMeta.same_day_cutoff ?? p.same_day_cutoff ?? '16:00',
+                delivery_lead_days: extraMeta.delivery_lead_days ?? p.delivery_lead_days ?? 1,
+                preorder_days: extraMeta.preorder_days ?? p.preorder_days ?? 2,
+                delivery_note: extraMeta.delivery_note ?? p.delivery_note ?? '',
                 variants: extraMeta.variants ?? p.variants ?? [],
             };
         });
@@ -143,6 +148,11 @@ export async function PATCH(request: Request) {
             item_count,
             pre_order,
             same_day_delivery,
+            prep_hours,
+            same_day_cutoff,
+            delivery_lead_days,
+            preorder_days,
+            delivery_note,
             variants,
             relationships,
             celebrations,
@@ -265,6 +275,11 @@ export async function PATCH(request: Request) {
             item_count !== undefined ||
             pre_order !== undefined ||
             same_day_delivery !== undefined ||
+            prep_hours !== undefined ||
+            same_day_cutoff !== undefined ||
+            delivery_lead_days !== undefined ||
+            preorder_days !== undefined ||
+            delivery_note !== undefined ||
             variants !== undefined ||
             relationships !== undefined ||
             celebrations !== undefined;
@@ -294,16 +309,23 @@ export async function PATCH(request: Request) {
         if (item_count !== undefined) changesList.push(`Item count updated to ${item_count}`);
         if (pre_order !== undefined) changesList.push(`Pre-order set to ${pre_order}`);
         if (same_day_delivery !== undefined) changesList.push(`Same-day delivery set to ${same_day_delivery}`);
+        if (prep_hours !== undefined || same_day_cutoff !== undefined || delivery_lead_days !== undefined || preorder_days !== undefined || delivery_note !== undefined) changesList.push('Delivery settings updated');
         if (variants !== undefined) changesList.push('Variants/pricing updated');
         if (relationships !== undefined) changesList.push('Relationships updated');
         if (celebrations !== undefined) changesList.push('Celebrations updated');
 
         // Persist extra metadata (pre_order, same_day_delivery, variants) to site_settings
-        if (pre_order !== undefined || same_day_delivery !== undefined || variants !== undefined) {
+        const hasDeliveryMeta = prep_hours !== undefined || same_day_cutoff !== undefined || delivery_lead_days !== undefined || preorder_days !== undefined || delivery_note !== undefined;
+        if (pre_order !== undefined || same_day_delivery !== undefined || variants !== undefined || hasDeliveryMeta) {
             const metaKeys = [productId, existing?.id, slug, existing?.slug].filter((k): k is string => Boolean(k));
             const metaUpdates: any = {};
             if (pre_order !== undefined) metaUpdates.pre_order = Boolean(pre_order);
             if (same_day_delivery !== undefined) metaUpdates.same_day_delivery = Boolean(same_day_delivery);
+            if (prep_hours !== undefined) metaUpdates.prep_hours = Math.max(1, Math.min(48, Number(prep_hours) || 3));
+            if (same_day_cutoff !== undefined) metaUpdates.same_day_cutoff = /^\d{2}:\d{2}$/.test(String(same_day_cutoff)) ? String(same_day_cutoff) : '16:00';
+            if (delivery_lead_days !== undefined) metaUpdates.delivery_lead_days = Math.max(0, Math.min(30, Number(delivery_lead_days) || 0));
+            if (preorder_days !== undefined) metaUpdates.preorder_days = Math.max(1, Math.min(60, Number(preorder_days) || 1));
+            if (delivery_note !== undefined) metaUpdates.delivery_note = String(delivery_note).slice(0, 160);
             if (variants !== undefined) metaUpdates.variants = variants;
             if (metaKeys.length > 0) {
                 await setProductMetadata(metaKeys, metaUpdates, session.name);

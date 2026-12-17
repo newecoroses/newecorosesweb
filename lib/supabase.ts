@@ -460,7 +460,7 @@ export async function fetchProductBySlug(slug: string): Promise<DBProduct | null
 
     return dedupedQuery(`product:${slug}`, async () => {
         let priceOverrides: Record<string, { price: number; original_price?: number }> = {};
-        let extraMetaMap: Record<string, { pre_order?: boolean; same_day_delivery?: boolean; variants?: { label: string; price: number }[] }> = {};
+        let extraMetaMap: Record<string, { pre_order?: boolean; same_day_delivery?: boolean; prep_hours?: number; same_day_cutoff?: string; delivery_lead_days?: number; preorder_days?: number; delivery_note?: string; variants?: { label: string; price: number }[] }> = {};
         try {
             const [priceRes, metaRes] = await Promise.all([
                 fetchProductPriceOverrides(),
@@ -525,6 +525,11 @@ export async function fetchProductBySlug(slug: string): Promise<DBProduct | null
                 if (extraMeta.variants !== undefined) (prod as any).variants = extraMeta.variants;
                 if (extraMeta.pre_order !== undefined) (prod as any).pre_order = extraMeta.pre_order;
                 if (extraMeta.same_day_delivery !== undefined) (prod as any).same_day_delivery = extraMeta.same_day_delivery;
+                if (extraMeta.prep_hours !== undefined) (prod as any).prep_hours = extraMeta.prep_hours;
+                if (extraMeta.same_day_cutoff !== undefined) (prod as any).same_day_cutoff = extraMeta.same_day_cutoff;
+                if (extraMeta.delivery_lead_days !== undefined) (prod as any).delivery_lead_days = extraMeta.delivery_lead_days;
+                if (extraMeta.preorder_days !== undefined) (prod as any).preorder_days = extraMeta.preorder_days;
+                if (extraMeta.delivery_note !== undefined) (prod as any).delivery_note = extraMeta.delivery_note;
             }
         }
         return prod;
