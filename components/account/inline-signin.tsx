@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Loader2, Mail } from 'lucide-react';
-import { normalizePhone, persistCustomer, startGoogleSignIn, type CustomerUser } from '@/lib/customer-auth';
+import { completeGoogleIdToken, normalizePhone, persistCustomer, setAuthNotice, startGoogleSignIn, type CustomerUser } from '@/lib/customer-auth';
+import GoogleOverlay from '@/components/account/google-overlay';
 
 type Step = 'start' | 'details' | 'otp';
 
@@ -51,6 +52,21 @@ export default function InlineSignIn({ onSuccess, returnTo = '/account' }: { onS
             setGoogleBusy(false);
             setError('Could not start Google sign-in. Please try again or continue with email.');
         }
+    };
+
+    // Google's own popup (shows our site name). Falls back to the redirect login above if unavailable.
+    const onGoogleCredential = async (credential: string, nonce: string) => {
+        setError('');
+        setGoogleBusy(true);
+        const res = await completeGoogleIdToken(credential, nonce);
+        if (!res.user) {
+            setGoogleBusy(false);
+            setError('Google sign-in did not complete. Please try again or continue with email.');
+            return;
+        }
+        setAuthNotice({ type: 'success', text: `Signed in as ${res.user.name}` });
+        setGoogleBusy(false);
+        onSuccess();
     };
 
     const toDetails = (e: React.FormEvent) => {
@@ -133,13 +149,15 @@ export default function InlineSignIn({ onSuccess, returnTo = '/account' }: { onS
                         <span className="h-px flex-1 bg-black/[0.1]" />
                     </div>
 
-                    <button
-                        type="button" onClick={google} disabled={googleBusy}
-                        className="w-full h-[52px] rounded-full bg-white border border-black/[0.14] hover:border-black/30 hover:bg-[#fcfbf9] active:scale-[0.99] text-[14px] font-semibold text-[#1c1917] flex items-center justify-center gap-3 transition-all disabled:opacity-60 cursor-pointer"
-                    >
-                        {googleBusy ? <Loader2 size={18} className="animate-spin text-[#555]" /> : <GoogleG />}
-                        {googleBusy ? 'Opening Google…' : 'Sign in with Google'}
-                    </button>
+                    <GoogleOverlay onCredential={onGoogleCredential}>
+                        <button
+                            type="button" onClick={google} disabled={googleBusy}
+                            className="w-full h-[52px] rounded-full bg-white border border-black/[0.14] hover:border-black/30 hover:bg-[#fcfbf9] active:scale-[0.99] text-[14px] font-semibold text-[#1c1917] flex items-center justify-center gap-3 transition-all disabled:opacity-60 cursor-pointer"
+                        >
+                            {googleBusy ? <Loader2 size={18} className="animate-spin text-[#555]" /> : <GoogleG />}
+                            {googleBusy ? 'Opening Google…' : 'Sign in with Google'}
+                        </button>
+                    </GoogleOverlay>
                 </>
             )}
 

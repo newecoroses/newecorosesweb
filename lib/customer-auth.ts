@@ -151,13 +151,18 @@ export function consumeResume(): 'checkout' | null {
     }
 }
 
-/** Sends the customer to Google. Resolves only if it could NOT start (returns the error text). */
-export async function startGoogleSignIn(opts: { returnTo?: string; resume?: 'checkout' } = {}): Promise<string | null> {
+/** Remembers where to return to (and whether to resume checkout) after Google sign-in. */
+export function prepareGoogleReturn(opts: { returnTo?: string; resume?: 'checkout' } = {}) {
     try {
         sessionStorage.setItem(RETURN_KEY, safePath(opts.returnTo || window.location.pathname + window.location.search));
         if (opts.resume) sessionStorage.setItem(RESUME_KEY, opts.resume);
         else sessionStorage.removeItem(RESUME_KEY);
     } catch { /* private mode: we will fall back to "/" */ }
+}
+
+/** Sends the customer to Google. Resolves only if it could NOT start (returns the error text). */
+export async function startGoogleSignIn(opts: { returnTo?: string; resume?: 'checkout' } = {}): Promise<string | null> {
+    prepareGoogleReturn(opts);
 
     const { error } = await getAuthClient().auth.signInWithOAuth({
         provider: 'google',
@@ -167,6 +172,19 @@ export async function startGoogleSignIn(opts: { returnTo?: string; resume?: 'che
         },
     });
     return error ? error.message || 'Could not start Google sign-in.' : null;
+}
+
+/** Finishes the Google popup sign-in: swaps Google's ID token for a Supabase session. */
+export async function completeGoogleIdToken(credential: string, nonce: string): Promise<{ user?: CustomerUser; error?: string }> {
+    const { data, error } = await getAuthClient().auth.signInWithIdToken({ provider: 'google', token: credential, nonce });
+    if (error || !data?.session?.user) {
+        return { error: error?.message || 'Sign-in could not be completed.' };
+    }
+    const user = customerFromSupabase(data.session.user);
+    if (!user.email) return { error: 'Your Google account did not share an email address.' };
+    persistCustomer(user);
+    void syncCustomerToServer('login');
+    return { user };
 }
 
 /** Called by /auth/callback with the ?code= from Google/Supabase. */

@@ -5,7 +5,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, Mail, User, Phone, ArrowLeft, CheckCircle2, Loader2, Sparkles } from 'lucide-react';
 import Image from 'next/image';
 import { OneTimeCode } from '@/components/ui/one-time-code';
-import { startGoogleSignIn, saveCustomerPhone, readStoredCustomer } from '@/lib/customer-auth';
+import { startGoogleSignIn, saveCustomerPhone, readStoredCustomer, completeGoogleIdToken, prepareGoogleReturn, consumeReturnTarget, setAuthNotice } from '@/lib/customer-auth';
+import GoogleOverlay from '@/components/account/google-overlay';
 
 interface AuthDrawerProps {
     isOpen: boolean;
@@ -317,6 +318,23 @@ export default function AuthDrawer({
         // on success the page navigates away; keep the spinner until then
     };
 
+    // Google's own popup (shows our site name). The page reloads to the return target, like the redirect login did.
+    const handleGoogleCredential = async (credential: string, nonce: string) => {
+        if (isGoogleLoading) return;
+        setError('');
+        setIsGoogleLoading(true);
+        try { onBeforeGoogleRedirect?.(); } catch { /* never block sign-in on this */ }
+        prepareGoogleReturn({ returnTo, resume: resumeCheckout ? 'checkout' : undefined });
+        const res = await completeGoogleIdToken(credential, nonce);
+        if (!res.user) {
+            setIsGoogleLoading(false);
+            setError('Google sign-in did not complete. Please try again or continue with your email.');
+            return;
+        }
+        setAuthNotice({ type: 'success', text: `Signed in as ${res.user.name}` });
+        window.location.assign(consumeReturnTarget().returnTo);
+    };
+
     // Google customers still need a delivery mobile number (no SMS OTP)
     const handleSavePhone = async (e?: React.FormEvent) => {
         if (e) e.preventDefault();
@@ -448,22 +466,24 @@ export default function AuthDrawer({
                                         </div>
 
                                         {/* Google Login Button */}
-                                        <button
-                                            type="button"
-                                            onClick={handleGoogleLogin}
-                                            disabled={isGoogleLoading}
-                                            aria-label="Continue with Google"
-                                            title="Continue with Google"
-                                            className="w-full h-[44px] rounded-[10px] border border-black/[0.16] hover:border-black/[0.3] bg-white hover:bg-gray-50/80 transition-all flex items-center justify-center gap-2.5 cursor-pointer shadow-2xs"
-                                        >
-                                            {isGoogleLoading ? <Loader2 size={18} className="animate-spin text-[#555]" /> : <svg className="w-5 h-5" viewBox="0 0 24 24">
-                                                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-                                                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-                                                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
-                                                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
-                                            </svg>}
-                                            <span className="text-[14px] font-semibold text-[#111]">{isGoogleLoading ? 'Opening Google…' : 'Continue with Google'}</span>
-                                        </button>
+                                        <GoogleOverlay onCredential={handleGoogleCredential}>
+                                            <button
+                                                type="button"
+                                                onClick={handleGoogleLogin}
+                                                disabled={isGoogleLoading}
+                                                aria-label="Continue with Google"
+                                                title="Continue with Google"
+                                                className="w-full h-[44px] rounded-[10px] border border-black/[0.16] hover:border-black/[0.3] bg-white hover:bg-gray-50/80 transition-all flex items-center justify-center gap-2.5 cursor-pointer shadow-2xs"
+                                            >
+                                                {isGoogleLoading ? <Loader2 size={18} className="animate-spin text-[#555]" /> : <svg className="w-5 h-5" viewBox="0 0 24 24">
+                                                    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+                                                    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+                                                    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
+                                                    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
+                                                </svg>}
+                                                <span className="text-[14px] font-semibold text-[#111]">{isGoogleLoading ? 'Opening Google…' : 'Continue with Google'}</span>
+                                            </button>
+                                        </GoogleOverlay>
 
                                         {/* Legal Disclaimer */}
                                         <p className="text-[11px] text-[#777] text-center leading-relaxed pt-1 select-none">
@@ -629,22 +649,24 @@ export default function AuthDrawer({
                                         </div>
 
                                         {/* Google Login Button */}
-                                        <button
-                                            type="button"
-                                            onClick={handleGoogleLogin}
-                                            disabled={isGoogleLoading}
-                                            aria-label="Continue with Google"
-                                            title="Continue with Google"
-                                            className="w-full h-[44px] rounded-[10px] border border-black/[0.16] hover:border-black/[0.3] bg-white hover:bg-gray-50/80 transition-all flex items-center justify-center gap-2.5 cursor-pointer shadow-2xs"
-                                        >
-                                            {isGoogleLoading ? <Loader2 size={18} className="animate-spin text-[#555]" /> : <svg className="w-5 h-5" viewBox="0 0 24 24">
-                                                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-                                                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-                                                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
-                                                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
-                                            </svg>}
-                                            <span className="text-[14px] font-semibold text-[#111]">{isGoogleLoading ? 'Opening Google…' : 'Continue with Google'}</span>
-                                        </button>
+                                        <GoogleOverlay onCredential={handleGoogleCredential}>
+                                            <button
+                                                type="button"
+                                                onClick={handleGoogleLogin}
+                                                disabled={isGoogleLoading}
+                                                aria-label="Continue with Google"
+                                                title="Continue with Google"
+                                                className="w-full h-[44px] rounded-[10px] border border-black/[0.16] hover:border-black/[0.3] bg-white hover:bg-gray-50/80 transition-all flex items-center justify-center gap-2.5 cursor-pointer shadow-2xs"
+                                            >
+                                                {isGoogleLoading ? <Loader2 size={18} className="animate-spin text-[#555]" /> : <svg className="w-5 h-5" viewBox="0 0 24 24">
+                                                    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+                                                    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+                                                    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
+                                                    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
+                                                </svg>}
+                                                <span className="text-[14px] font-semibold text-[#111]">{isGoogleLoading ? 'Opening Google…' : 'Continue with Google'}</span>
+                                            </button>
+                                        </GoogleOverlay>
 
                                         {/* Legal Disclaimer */}
                                         <p className="text-[11px] text-[#777] text-center leading-relaxed select-none">
