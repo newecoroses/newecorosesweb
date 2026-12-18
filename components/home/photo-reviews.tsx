@@ -3,18 +3,11 @@
 import Image from 'next/image';
 import { useMediaLifecycle } from '@/lib/review-media-state';
 import { PLACEHOLDER_BG, PLACEHOLDER_FG } from '@/lib/review-media-config';
+import { CLOUDINARY_CLOUD_NAME, REVIEW_PHOTO_IDS, cldImage } from '@/lib/cloudinary-urls';
 
-const PHOTO_REVIEWS = [
-    '/images/photo-reviews/photo-review-1.jpeg',
-    '/images/photo-reviews/photo-review-2.jpeg',
-    '/images/photo-reviews/photo-review-3.jpeg',
-    '/images/photo-reviews/photo-review-4.jpeg',
-    '/images/photo-reviews/photo-review-5.jpeg',
-    '/images/photo-reviews/photo-review-6.jpeg',
-    '/images/photo-reviews/photo-review-7.jpeg',
-    '/images/photo-reviews/photo-review-8.jpeg',
-    '/images/photo-reviews/photo-review-9.jpeg',
-];
+const PHOTO_REVIEWS = REVIEW_PHOTO_IDS.map((id) =>
+    cldImage(CLOUDINARY_CLOUD_NAME, id, 600)
+);
 
 const BLUR =
     'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAARCAABAAEDASIAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAABgUE/8QAIBAAAQMEAwEAAAAAAAAAAAAAAQIDBAUREiFRYf/EABQBAQAAAAAAAAAAAAAAAAAAAAD/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCwozNNiuqitq0rSiP2ghAA2+NQAAAAASUVORK5CYII=';

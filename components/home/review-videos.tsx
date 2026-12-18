@@ -9,10 +9,12 @@ import { fetchReviewVideos, DBProduct } from '@/lib/supabase';
 import { PRODUCTS } from '@/lib/products';
 import { useMediaLifecycle } from '@/lib/review-media-state';
 import { PLACEHOLDER_BG, PLACEHOLDER_FG } from '@/lib/review-media-config';
+import { CLOUDINARY_CLOUD_NAME, cldVideo, cldVideoPoster, resolveReviewVideoUrl } from '@/lib/cloudinary-urls';
 
 interface StoryItem {
     id: string;
     videoUrl: string;
+    posterUrl?: string;
     products: {
         name: string;
         price?: number;
@@ -24,7 +26,8 @@ interface StoryItem {
 const DEFAULT_STORIES: StoryItem[] = [
     {
         id: '1',
-        videoUrl: '/review%20videos/review1.mp4',
+        videoUrl: cldVideo(CLOUDINARY_CLOUD_NAME, 'review1'),
+        posterUrl: cldVideoPoster(CLOUDINARY_CLOUD_NAME, 'review1', 480),
         products: [
             { name: 'Crimson Elegance Bouquet', price: 1299, slug: 'crimson-elegance-bouquet', image: '/images/products/crimson-elegance-bouquet.webp' },
             { name: 'Personalized Photo Mug', price: 299, slug: 'personalized-mug-and-roses', image: '/images/products/personalized-mug-and-roses.webp' },
@@ -33,7 +36,8 @@ const DEFAULT_STORIES: StoryItem[] = [
     },
     {
         id: '2',
-        videoUrl: '/review%20videos/review2.mp4',
+        videoUrl: cldVideo(CLOUDINARY_CLOUD_NAME, 'review2'),
+        posterUrl: cldVideoPoster(CLOUDINARY_CLOUD_NAME, 'review2', 480),
         products: [
             { name: 'Sunny Sunflower Bouquet', price: 1049, slug: '2-sunflower-babys-breath-big-bouquet', image: '/images/products/2-sunflower-babys-breath-big-bouquet.jpeg' },
             { name: 'Golden Yellow Rose Bouquet', price: 1199, slug: 'golden-yellow-rose-bouquet', image: '/images/products/golden-yellow-rose-bouquet.webp' },
@@ -42,7 +46,8 @@ const DEFAULT_STORIES: StoryItem[] = [
     },
     {
         id: '3',
-        videoUrl: '/review%20videos/review3.mp4',
+        videoUrl: cldVideo(CLOUDINARY_CLOUD_NAME, 'review3'),
+        posterUrl: cldVideoPoster(CLOUDINARY_CLOUD_NAME, 'review3', 480),
         products: [
             { name: 'Chips & Chocolate Celebration Hamper', price: 1499, slug: 'chips-chocolate-hamper', image: '/images/products/chips-chocolate-hamper-1.jpg' },
             { name: 'Ferrero Rocher Luxury Hamper', price: 1699, slug: 'ferrero-rocher-hamper', image: '/images/products/ferrero-rocher-hamper.jpeg' },
@@ -51,7 +56,8 @@ const DEFAULT_STORIES: StoryItem[] = [
     },
     {
         id: '4',
-        videoUrl: '/review%20videos/review4.mp4',
+        videoUrl: cldVideo(CLOUDINARY_CLOUD_NAME, 'review4'),
+        posterUrl: cldVideoPoster(CLOUDINARY_CLOUD_NAME, 'review4', 480),
         products: [
             { name: 'Royal Orchid & Lily Symphony', price: 2499, slug: 'royal-orchid-lily-bouquet', image: '/images/products/royal-orchid-lily-bouquet.webp' },
             { name: 'White Lily Elegance Bouquet', price: 1899, slug: 'white-lily-elegance-bouquet', image: '/images/products/white-lily-elegance-bouquet-1.jpg' },
@@ -60,7 +66,8 @@ const DEFAULT_STORIES: StoryItem[] = [
     },
     {
         id: '5',
-        videoUrl: '/review%20videos/review5.mp4',
+        videoUrl: cldVideo(CLOUDINARY_CLOUD_NAME, 'review5'),
+        posterUrl: cldVideoPoster(CLOUDINARY_CLOUD_NAME, 'review5', 480),
         products: [
             { name: 'Blush & Ivory Celebration Bouquet', price: 1399, slug: 'blush-ivory-celebration-bouquet', image: '/images/products/blush-ivory-celebration-bouquet.webp' },
             { name: 'Pink Rose Garden Bouquet', price: 1199, slug: 'pink-rose-garden-bouquet', image: '/images/products/pink-rose-garden-bouquet.webp' },
@@ -69,7 +76,8 @@ const DEFAULT_STORIES: StoryItem[] = [
     },
     {
         id: '6',
-        videoUrl: '/review%20videos/review6.mp4',
+        videoUrl: cldVideo(CLOUDINARY_CLOUD_NAME, 'review6'),
+        posterUrl: cldVideoPoster(CLOUDINARY_CLOUD_NAME, 'review6', 480),
         products: [
             { name: 'Black Velvet Rose Bouquet', price: 1699, slug: 'black-velvet-rose-bouquet', image: '/images/products/black-velvet-rose-bouquet.webp' },
             { name: 'Black & Crimson Luxe Bouquet', price: 1799, slug: 'black-crimson-rose-luxe-bouquet', image: '/images/products/black-crimson-rose-luxe-bouquet.webp' },
@@ -78,7 +86,8 @@ const DEFAULT_STORIES: StoryItem[] = [
     },
     {
         id: '7',
-        videoUrl: '/review%20videos/review7.mp4',
+        videoUrl: cldVideo(CLOUDINARY_CLOUD_NAME, 'review7'),
+        posterUrl: cldVideoPoster(CLOUDINARY_CLOUD_NAME, 'review7', 480),
         products: [
             { name: 'Blue Balloon Floral Celebration Bouquet', price: 1549, slug: 'blue-balloon-floral-celebration-bouquet', image: '/images/products/blue-balloon-floral-celebration-bouquet.webp' },
             { name: 'Pink Balloon Sweet Celebration', price: 1499, slug: 'pink-balloon-sweet-celebration-bouquet', image: '/images/products/pink-balloon-sweet-celebration-bouquet.webp' },
@@ -195,6 +204,7 @@ function StoryCard({
                 <video
                     ref={videoRef}
                     src={story.videoUrl}
+                    poster={story.posterUrl}
                     muted={isMuted}
                     loop
                     playsInline
@@ -499,7 +509,8 @@ export default function ReviewVideos() {
                         const fallback = DEFAULT_STORIES[i % DEFAULT_STORIES.length];
                         return {
                             id: v.id || String(i),
-                            videoUrl: v.video_url,
+                            videoUrl: resolveReviewVideoUrl(v.video_url, i),
+                            posterUrl: fallback.posterUrl,
                             products: fallback.products
                         };
                     });

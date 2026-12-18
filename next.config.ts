@@ -28,6 +28,11 @@ const nextConfig: NextConfig = {
         protocol: "https",
         hostname: "tdttgbmoaskpmmkvjenq.supabase.co",
       },
+      {
+        // Cloudinary — customer review photos & video posters
+        protocol: "https",
+        hostname: "res.cloudinary.com",
+      },
     ],
     // Serve modern formats in preference order: AVIF → WebP → JPEG/PNG fallback
     formats: ['image/avif', 'image/webp'],

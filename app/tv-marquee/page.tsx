@@ -9,28 +9,18 @@
 
 import { useState, useEffect } from 'react';
 import { fetchReviewVideos } from '@/lib/supabase';
+import {
+    CLOUDINARY_CLOUD_NAME,
+    REVIEW_PHOTO_IDS,
+    REVIEW_VIDEO_IDS,
+    cldImage,
+    cldVideo,
+    resolveReviewVideoUrl,
+} from '@/lib/cloudinary-urls';
 
-const FALLBACK_VIDEOS = [
-    '/review%20videos/review1.mp4',
-    '/review%20videos/review2.mp4',
-    '/review%20videos/review3.mp4',
-    '/review%20videos/review4.mp4',
-    '/review%20videos/review5.mp4',
-    '/review%20videos/review6.mp4',
-    '/review%20videos/review7.mp4',
-];
+const FALLBACK_VIDEOS = REVIEW_VIDEO_IDS.map((id) => cldVideo(CLOUDINARY_CLOUD_NAME, id));
 
-const PHOTO_REVIEWS = [
-    '/images/photo-reviews/photo-review-1.jpeg',
-    '/images/photo-reviews/photo-review-2.jpeg',
-    '/images/photo-reviews/photo-review-3.jpeg',
-    '/images/photo-reviews/photo-review-4.jpeg',
-    '/images/photo-reviews/photo-review-5.jpeg',
-    '/images/photo-reviews/photo-review-6.jpeg',
-    '/images/photo-reviews/photo-review-7.jpeg',
-    '/images/photo-reviews/photo-review-8.jpeg',
-    '/images/photo-reviews/photo-review-9.jpeg',
-];
+const PHOTO_REVIEWS = REVIEW_PHOTO_IDS.map((id) => cldImage(CLOUDINARY_CLOUD_NAME, id, 800));
 
 export default function TvMarqueePage() {
     const [videos, setVideos] = useState<string[]>(FALLBACK_VIDEOS);
@@ -38,7 +28,7 @@ export default function TvMarqueePage() {
     useEffect(() => {
         fetchReviewVideos()
             .then(data => {
-                if (data.length > 0) setVideos(data.map(v => v.video_url));
+                if (data.length > 0) setVideos(data.map((v, i) => resolveReviewVideoUrl(v.video_url, i)));
             })
             .catch(() => { });
     }, []);
