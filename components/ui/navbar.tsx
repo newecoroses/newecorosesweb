@@ -3,13 +3,14 @@
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Menu, X, ShoppingCart, MapPin, Heart, User, ChevronDown } from 'lucide-react';
+import { Menu, X, ShoppingCart, MapPin, Heart, User, ChevronDown, CalendarHeart } from 'lucide-react';
 import Image from 'next/image';
 import { motion, AnimatePresence } from 'framer-motion';
 import AnnouncementBar from '@/components/ui/announcement-bar';
 import MegaMenu from '@/components/ui/mega-menu';
 import DeliveryLocationModal from '@/components/ui/delivery-location-modal';
 import RemindersModal from '@/components/ui/reminders-modal';
+import AccountMenu from '@/components/account/account-menu';
 import { useCart } from '@/lib/cart-context';
 import { useWishlist } from '@/lib/wishlist-context';
 
@@ -180,15 +181,8 @@ export default function Navbar() {
                                     )}
                                 </button>
 
-                                {/* User Profile / Account Icon */}
-                                <Link
-                                    href="/contact"
-                                    className="w-[38px] h-[38px] rounded-full flex items-center justify-center text-[#1c1917] hover:text-[#bfa81f] hover:bg-black/[0.04] transition-colors cursor-pointer select-none flex-shrink-0"
-                                    title="Account & Contact"
-                                    aria-label="Account and Contact"
-                                >
-                                    <User size={19} className="stroke-[1.9]" />
-                                </Link>
+                                {/* User Profile / Account menu */}
+                                <AccountMenu />
 
                                 {/* Cart Icon with Gold Badge */}
                                 <Link
@@ -283,6 +277,13 @@ export default function Navbar() {
                                 Track Order
                             </Link>
                             <Link
+                                href="/account"
+                                onClick={() => setIsOpen(false)}
+                                className="font-sans text-lg font-bold text-[#111] hover:text-[#bfa81f] transition-colors"
+                            >
+                                My Profile
+                            </Link>
+                            <Link
                                 href="/contact"
                                 onClick={() => setIsOpen(false)}
                                 className="font-sans text-lg font-bold text-[#111] hover:text-[#bfa81f] transition-colors"
@@ -298,9 +299,9 @@ export default function Navbar() {
                                         setIsOpen(false);
                                         openWishlistDrawer();
                                     }}
-                                    className="flex items-center gap-2 px-5 py-2.5 rounded-full text-xs uppercase tracking-widest font-bold border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 transition-colors"
+                                    className="flex items-center gap-2 h-11 px-5 rounded-full text-[11.5px] uppercase tracking-[0.14em] font-semibold border border-black/[0.14] text-[#1c1917] hover:border-[#1c1917] transition-colors"
                                 >
-                                    <Heart size={15} className="stroke-[2] fill-rose-500 text-rose-500" />
+                                    <Heart size={15} strokeWidth={1.5} />
                                     Wishlist ({wishlistCount})
                                 </button>
                                 <button
@@ -309,9 +310,10 @@ export default function Navbar() {
                                         setIsOpen(false);
                                         setIsRemindersOpen(true);
                                     }}
-                                    className="flex items-center gap-2 px-5 py-2.5 rounded-full text-xs uppercase tracking-widest font-bold border border-black/15 text-[#111] hover:bg-gray-50 transition-colors"
+                                    className="flex items-center gap-2 h-11 px-5 rounded-full text-[11.5px] uppercase tracking-[0.14em] font-semibold border border-black/[0.14] text-[#1c1917] hover:border-[#1c1917] transition-colors"
                                 >
-                                    Occasion Reminders
+                                    <CalendarHeart size={15} strokeWidth={1.5} />
+                                    Special Dates
                                 </button>
                             </div>
 

@@ -19,6 +19,8 @@ import {
 } from '@/lib/delivery-schedule';
 import OtpModal from '@/components/checkout/otp-modal';
 import { evaluatePincode, PincodeCheckResult } from '@/lib/kolkata-pincodes';
+import { lookupPincode } from '@/lib/pincode-lookup';
+import { getAuthClient } from '@/lib/customer-auth';
 import AnimatedDeliveryScooter from '@/components/ui/animated-delivery-scooter';
 import { trackInitiateCheckout, trackPurchase } from '@/lib/meta-pixel';
 import CheckoutHeader from '@/components/checkout/checkout-header';
@@ -148,6 +150,8 @@ function CheckoutContent() {
 
     /* 10% Discount Offer (opt-in only, never auto-applied) */
     const [isOfferApplied, setIsOfferApplied] = useState(false);
+    const [rewardKinds, setRewardKinds] = useState<string[]>([]);
+    const [rewardCfg, setRewardCfg] = useState({ percent: 5, minSubtotal: 999 });
 
     /* OTP */
     const [showOtpModal, setShowOtpModal] = useState(false);
@@ -272,7 +276,28 @@ function CheckoutContent() {
     const subtotal = items.reduce((sum, item) => sum + (Number(item.price) || 0) * item.quantity, 0);
     const eligibleDiscountAmount = useMemo(() => calculateAutoDiscount(subtotal), [subtotal]);
     const discountAmount = isOfferApplied ? eligibleDiscountAmount : 0;
-    const total = Math.max(0, subtotal - discountAmount);
+    // Birthday / anniversary rewards (the server re-checks and is the final authority)
+    const rewardAmount = subtotal > rewardCfg.minSubtotal ? Math.round(subtotal * (rewardCfg.percent / 100) * rewardKinds.length) : 0;
+    const total = Math.max(0, subtotal - discountAmount - rewardAmount);
+
+    useEffect(() => {
+        let cancelled = false;
+        (async () => {
+            try {
+                const stored = JSON.parse(localStorage.getItem('ner_verified_user') || 'null');
+                if (!stored || stored.provider !== 'google') return;
+                const { data } = await getAuthClient().auth.getSession();
+                const token = data.session?.access_token;
+                if (!token) return;
+                const res = await fetch('/api/account/rewards', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
+                const json = await res.json();
+                if (cancelled || !json?.success) return;
+                setRewardCfg({ percent: json.percent, minSubtotal: json.minSubtotal });
+                setRewardKinds((json.rewards || []).filter((r: { available: boolean }) => r.available).map((r: { kind: string }) => r.kind));
+            } catch { /* rewards are optional */ }
+        })();
+        return () => { cancelled = true; };
+    }, []);
     const formatPrice = (v: number) => `₹${Math.round(v).toLocaleString('en-IN')}`;
 
     // Meta Pixel InitiateCheckout event
@@ -304,6 +329,12 @@ function CheckoutContent() {
                 city: cleanPin.length === 6 && result.city ? result.city : prev.city,
                 state: cleanPin.length === 6 && result.state ? result.state : prev.state,
             }));
+            if (cleanPin.length === 6 && !result.city) {
+                void lookupPincode(cleanPin).then(loc => {
+                    if (!loc) return;
+                    setFormData(prev => prev.postalCode !== cleanPin ? prev : ({ ...prev, city: loc.city || prev.city, state: loc.state || prev.state }));
+                });
+            }
             return;
         }
         setFormData(prev => ({ ...prev, [name]: type === 'checkbox' ? target.checked : value }));
@@ -406,8 +437,15 @@ function CheckoutContent() {
                 formData.messageCard ? `Message: "${formData.messageCard}"` : '',
             ].filter(Boolean);
 
+            const orderHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
+            if (rewardKinds.length) {
+                try {
+                    const { data: sess } = await getAuthClient().auth.getSession();
+                    if (sess.session?.access_token) orderHeaders.Authorization = `Bearer ${sess.session.access_token}`;
+                } catch { /* order still goes through without rewards */ }
+            }
             const orderResponse = await fetch('/api/orders', {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                method: 'POST', headers: orderHeaders,
                 body: JSON.stringify({
                     items: items.map(i => ({ id: i.id, name: i.name, slug: i.slug, price: i.price, quantity: i.quantity, image_url: i.image_url })),
                     customer: { name: `${formData.firstName} ${formData.lastName}`.trim(), email: formData.email, phone: formData.phone },
@@ -416,6 +454,7 @@ function CheckoutContent() {
                     paymentMethod: 'online',
                     status: 'payment_pending',
                     applyDiscount: isOfferApplied,
+                    applyRewards: rewardKinds.length > 0,
                 }),
             });
             const orderData = await orderResponse.json();
@@ -423,12 +462,12 @@ function CheckoutContent() {
             const order = orderData.order;
             let razorpayOrderId: string | undefined;
             try {
-                const rzpRes = await fetch('/api/payment/create-order', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ amount: total, currency: 'INR', receipt: order.orderNumber, notes: { orderId: order.id, orderNumber: order.orderNumber } }) });
+                const rzpRes = await fetch('/api/payment/create-order', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ amount: order.total, currency: 'INR', receipt: order.orderNumber, notes: { orderId: order.id, orderNumber: order.orderNumber } }) });
                 const rzpData = await rzpRes.json();
                 if (rzpData.success && rzpData.order?.id) razorpayOrderId = rzpData.order.id;
             } catch (err) { console.warn('create-order warn:', err); }
             const rp = new window.Razorpay({
-                key: razorpayKey, amount: Math.round(total * 100), currency: 'INR',
+                key: razorpayKey, amount: Math.round(Number(order.total) * 100), currency: 'INR',
                 name: 'New Eco Roses', description: `Order #${order.orderNumber}`,
                 image: '/favicon_io/android-chrome-192x192.png',
                 ...(razorpayOrderId ? { order_id: razorpayOrderId } : {}),
@@ -1113,7 +1152,7 @@ function CheckoutContent() {
 
                             {/* Footer links */}
                             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px 18px', paddingBottom: 16 }}>
-                                {[['Refund policy', '/terms'], ['Shipping policy', '/terms'], ['Privacy policy', '/privacy'], ['Terms of service', '/terms']].map(([label, href]) => (
+                                {[['Refund policy', '/shipping-refund'], ['Shipping policy', '/shipping-refund'], ['Privacy policy', '/privacy'], ['Terms of service', '/terms'], ['Disclaimer', '/disclaimer']].map(([label, href]) => (
                                     <Link key={label} href={href} style={{ fontSize: 12, color: '#000000', textDecoration: 'underline', textUnderlineOffset: 3 }} className="hover:opacity-75 transition-opacity font-medium">{label}</Link>
                                 ))}
                             </div>
@@ -1212,10 +1251,13 @@ function CheckoutContent() {
                                     {discountAmount > 0 && (
                                         <div className="ner-wc-sum-row"><span>10% Discount (Max ₹120)</span><strong style={{ color: '#047857' }}>−{formatPrice(discountAmount)}</strong></div>
                                     )}
+                                    {rewardAmount > 0 && (
+                                        <div className="ner-wc-sum-row"><span>{rewardKinds.includes('birthday') && rewardKinds.includes('anniversary') ? 'Birthday + Anniversary reward' : rewardKinds[0] === 'birthday' ? 'Birthday reward' : 'Anniversary reward'} ({rewardCfg.percent * rewardKinds.length}%)</span><strong style={{ color: '#047857' }}>−{formatPrice(rewardAmount)}</strong></div>
+                                    )}
                                     <div className="ner-wc-sum-row"><span>Shipping</span><strong style={{ color: '#000000' }}>Free</strong></div>
                                     <div className="ner-wc-sum-row is-total"><span>Total</span><strong style={{ color: '#000000' }}>{formatPrice(total)}</strong></div>
-                                    {discountAmount > 0 && (
-                                        <p style={{ margin: '4px 0 0', fontSize: 11.5, color: '#000000', fontWeight: 700, textAlign: 'right', textTransform: 'uppercase', letterSpacing: '0.07em' }}>You save {formatPrice(discountAmount)} 🎉</p>
+                                    {discountAmount + rewardAmount > 0 && (
+                                        <p style={{ margin: '4px 0 0', fontSize: 11.5, color: '#000000', fontWeight: 700, textAlign: 'right', textTransform: 'uppercase', letterSpacing: '0.07em' }}>You save {formatPrice(discountAmount + rewardAmount)} 🎉</p>
                                     )}
                                 </div>
 

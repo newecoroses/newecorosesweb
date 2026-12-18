@@ -41,10 +41,15 @@ export function getAllCustomers(): CustomerRecord[] {
 
     // 2. Derive unique customers from online store orders
     const onlineOrdersMap = new Map<string, CustomerRecord>();
-    const orders = Array.from(ordersStore.values());
+    // orders are stored under both id and order number: count each once, and skip unpaid / failed attempts
+    const orders = Array.from(new Map(Array.from(ordersStore.values()).map(o => [o.id, o])).values())
+        .filter(o => o.status !== 'payment_pending' && o.status !== 'payment_failed');
 
     orders.forEach(order => {
-        const phoneKey = order.customer.phone || order.customer.name;
+        // One profile per person: match on the last 10 digits of the phone, else email, else name
+        const phoneKey = (order.customer.phone || '').replace(/\D/g, '').slice(-10)
+            || (order.customer.email || '').trim().toLowerCase()
+            || order.customer.name;
         const existing = onlineOrdersMap.get(phoneKey);
         const itemNames = order.items.map(i => i.name);
 

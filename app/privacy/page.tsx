@@ -1,105 +1,75 @@
-import Link from 'next/link';
+import LegalLayout, { type LegalSection } from '@/components/legal/legal-layout';
 
 export const metadata = {
     title: 'Privacy Policy — New Eco Roses Kolkata',
-    description: 'Privacy Policy and Data Protection guidelines for New Eco Roses customers in Kolkata.',
+    description: 'What personal information New Eco Roses collects, why, and the choices you have.',
 };
 
-export default function PrivacyPolicy() {
+const sections: LegalSection[] = [
+    { title: 'Who we are', body: [
+        'New Eco Roses is a florist and gifting boutique with stores at Regent Park and New Alipore, Kolkata, and an online store at newecoroses.com. This policy explains what personal information we collect, how we use it and the choices you have.',
+    ] },
+    { title: 'What we collect', body: [
+        { list: [
+            'Account details: when you sign in with Google, your name, email address and profile photo. We never receive your Google password.',
+            'Details you choose to add: mobile number, birthday, anniversary, gender, saved delivery address, special dates and your offers preference. All of these are optional except what is needed to deliver an order.',
+            'Order details: items, recipient name and phone, delivery address, card message, delivery date and slot, and order history.',
+            'Payment status: payments are handled by Razorpay. We receive confirmation of payment, never your card, UPI or bank details.',
+            'Reviews and media: photos and videos you choose to submit.',
+            'Technical data: IP address, approximate location (city), device and browser type, and pages viewed, to keep the site secure and improve it.',
+            'Messages you send us by WhatsApp, email or phone.',
+        ] },
+    ] },
+    { title: 'How we use it', body: [
+        { list: [
+            'To process, deliver and support your orders, and to contact you or the recipient about a delivery.',
+            'To remember your details so checkout is faster, and to show your orders and profile.',
+            'To grant birthday and anniversary rewards.',
+            'To send offers and gift ideas around your special dates, only if you opted in. You can switch this off in your profile at any time.',
+            'To prevent fraud and misuse, keep the website secure, and understand how it is used.',
+            'To meet legal, tax and accounting obligations in India.',
+        ] },
+    ] },
+    { title: 'Our customer records', body: [
+        'When you sign in, place an order, or update your profile, we save the relevant details in our secure customer database. Authorised New Eco Roses administrators and staff can view this information to serve you, for example to prepare an order, look up a delivery or honour a reward. Staff access is limited to what their role needs.',
+    ] },
+    { title: 'Who we share it with', body: [
+        'We do not sell your personal information. We share it only with service providers who help us run the business, and only as needed:',
+        { list: [
+            'Supabase, for our database and sign-in.',
+            'Google, for "Continue with Google" sign-in.',
+            'Razorpay, for payment processing.',
+            'Cloudinary, for hosting review photos and videos.',
+            'Render, for website hosting, and our email provider for order messages.',
+            'Meta, through the Meta Pixel, to measure the performance of our advertising.',
+            'Our delivery team, who receive the recipient\'s name, phone number and address.',
+        ] },
+        'We may also disclose information when required by law or to protect our rights and customers.',
+    ] },
+    { title: 'Cookies and similar technologies', body: [
+        'We use cookies and browser storage to keep your cart, remember your sign-in, and measure site usage. You can block cookies in your browser settings, although parts of the store, such as the cart and sign-in, may then not work.',
+    ] },
+    { title: 'Security and retention', body: [
+        'Data is transmitted over encrypted connections, and customer records are held in access-controlled databases. No system is perfectly secure, so please protect your own account. We keep information for as long as needed to serve you and meet legal and accounting requirements, and then delete or anonymise it.',
+    ] },
+    { title: 'Your choices and rights', body: [
+        'You can view and change your details at any time from the Profile page. You may also ask us to access, correct or delete your personal data, or withdraw your consent to offers, by contacting us below. We will respond within a reasonable time. Some records, such as order and tax records, may need to be kept for legal reasons.',
+    ] },
+    { title: 'Children', body: [
+        'Our online store is intended for adults. If you believe a child has given us personal information, please contact us and we will remove it.',
+    ] },
+    { title: 'Changes to this policy', body: [
+        'We may update this policy from time to time. The date at the top shows the latest version.',
+    ] },
+];
+
+export default function Page() {
     return (
-        <main className="min-h-screen bg-background pt-24 md:pt-36 pb-16 px-4 md:px-8">
-            <div className="max-w-4xl mx-auto bg-white rounded-3xl p-6 md:p-12 shadow-card border border-gray-100/80">
-                {/* Header */}
-                <div className="border-b border-gray-100 pb-8 mb-8">
-                    <span className="text-[10px] uppercase tracking-[0.3em] font-semibold text-primary px-3 py-1 rounded-full bg-primary/10 border border-primary/20 inline-block mb-3">
-                        Legal Information
-                    </span>
-                    <h1 className="font-serif text-3xl md:text-5xl text-foreground font-bold mb-3">
-                        Privacy Policy
-                    </h1>
-                    <p className="text-muted text-xs md:text-sm font-light">
-                        Last Updated: July 2026 • New Eco Roses Kolkata
-                    </p>
-                </div>
-
-                {/* Content Sections */}
-                <div className="space-y-8 text-foreground/80 text-sm md:text-base leading-relaxed font-light">
-                    <section>
-                        <h2 className="font-serif text-xl md:text-2xl text-foreground font-semibold mb-3">1. Introduction</h2>
-                        <p>
-                            Welcome to <strong>New Eco Roses</strong> (&quot;we,&quot; &quot;our,&quot; or &quot;us&quot;). We operate luxury floral and gifting boutiques in Kolkata, West Bengal (Outlet 1 — Regent Park &amp; Outlet 2 — New Alipore) and provide online ordering services via <Link href="/" className="text-primary underline font-medium">newecoroses.com</Link>. Your privacy is paramount to us, and this Privacy Policy explains how we collect, use, protect, and handle your personal information when you visit or make a purchase from our website or store locations.
-                        </p>
-                    </section>
-
-                    <section>
-                        <h2 className="font-serif text-xl md:text-2xl text-foreground font-semibold mb-3">2. Information We Collect</h2>
-                        <p className="mb-3">When you browse our catalog, place an order, or contact us, we may collect the following personal information:</p>
-                        <ul className="list-disc pl-6 space-y-2">
-                            <li><strong>Order &amp; Recipient Details:</strong> Your name, phone number, delivery address, recipient&apos;s name, and optional custom card note text.</li>
-                            <li><strong>Communication Data:</strong> Messages, custom order requests, or feedback sent to us via WhatsApp, email, or telephone.</li>
-                            <li><strong>Technical &amp; Analytics Data:</strong> IP address, device type, browser information, and pages visited to help us optimize site performance and prevent fraud.</li>
-                        </ul>
-                    </section>
-
-                    <section>
-                        <h2 className="font-serif text-xl md:text-2xl text-foreground font-semibold mb-3">3. How We Use Your Information</h2>
-                        <p className="mb-3">We utilize your information strictly for legitimate business operations:</p>
-                        <ul className="list-disc pl-6 space-y-2">
-                            <li>Fulfilling same-day floral orders and coordinating local doorstep delivery in Kolkata.</li>
-                            <li>Sending order confirmations, delivery status updates, and customer support via WhatsApp or phone.</li>
-                            <li>Improving our website performance, catalog offerings, and personalized customer recommendations.</li>
-                            <li>Complying with applicable legal, accounting, and tax requirements in India.</li>
-                        </ul>
-                    </section>
-
-                    <section>
-                        <h2 className="font-serif text-xl md:text-2xl text-foreground font-semibold mb-3">4. Data Sharing &amp; Protection</h2>
-                        <p>
-                            We <strong>do not sell, rent, or trade</strong> your personal information to any third parties for marketing purposes. Your data is strictly shared only with trusted delivery partners for order fulfillment or when required by law. All data transmissions are encrypted using standard SSL security protocols, and records are stored securely within protected databases.
-                        </p>
-                    </section>
-
-                    <section>
-                        <h2 className="font-serif text-xl md:text-2xl text-foreground font-semibold mb-3">5. Cookies &amp; Tracking</h2>
-                        <p>
-                            Our website uses cookies and anonymous analytics markers to remember user preferences, track page views for security, and maintain shopping cart functionality. You can disable cookies in your browser settings at any time, though some features of our online store may become unavailable.
-                        </p>
-                    </section>
-
-                    <section>
-                        <h2 className="font-serif text-xl md:text-2xl text-foreground font-semibold mb-3">6. Contact &amp; Rights</h2>
-                        <p>
-                            You have the right to request access to, correction of, or deletion of your personal data stored with us. For privacy inquiries or assistance, please reach out to us:
-                        </p>
-                        <div className="mt-3 p-4 bg-[#faf7f2] rounded-2xl border border-amber-900/10 space-y-1 text-xs md:text-sm text-foreground">
-                            <p className="font-semibold text-primary">New Eco Roses Kolkata</p>
-                            <p>Email: <a href="https://mail.google.com/mail/?view=cm&fs=1&to=newecoroses@gmail.com" target="_blank" rel="noopener noreferrer" className="text-primary underline">newecoroses@gmail.com</a></p>
-                            <p>Phone: +91 99369 11611 / +91 91995 01655</p>
-                            <p>Outlets: Regent Park &amp; New Alipore, Kolkata</p>
-                        </div>
-                    </section>
-                </div>
-
-                {/* Subtle Developer Legal Note */}
-                <div className="mt-12 pt-6 border-t border-gray-100 flex justify-center">
-                    <div className="inline-flex items-center gap-2 bg-[#faf7f2] border border-amber-900/10 rounded-full px-5 py-2 shadow-sm">
-                        <span className="text-amber-600 text-xs">⚡</span>
-                        <p className="text-xs text-gray-600 font-medium">
-                            Web Architecture &amp; Experience Engineered by{' '}
-                            <a
-                                href="https://www.linkedin.com/in/adityabuilds/"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="font-semibold text-gray-900 hover:text-amber-700 underline underline-offset-2 decoration-amber-500/40 transition-colors inline-flex items-center gap-0.5"
-                            >
-                                <span>Aditya Choudhury</span>
-                                <span className="text-[10px] opacity-70">↗</span>
-                            </a>
-                            {' '}• Freelance Full-Stack Developer
-                        </p>
-                    </div>
-                </div>
-            </div>
-        </main>
+        <LegalLayout
+            current="/privacy"
+            title="Privacy Policy"
+            intro="What we collect, why we collect it, and the choices you have."
+            sections={sections}
+        />
     );
 }

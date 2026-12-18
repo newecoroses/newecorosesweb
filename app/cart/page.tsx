@@ -56,6 +56,7 @@ import {
 import DeliveryLocationModal from '@/components/ui/delivery-location-modal';
 import PreorderCalendarButton from '@/components/ui/preorder-calendar-button';
 import AuthDrawer from '@/components/cart/auth-drawer';
+import { consumeResume, signOutCustomer, normalizePhone, readStoredCustomer } from '@/lib/customer-auth';
 import AnimatedDeliveryScooter, { FreeDeliveryBadge, FreeDeliveryPillButton } from '@/components/ui/animated-delivery-scooter';
 import WhatsappIcon from '@/components/ui/whatsapp-icon';
 import { fetchWhatsappSettings } from '@/lib/supabase';
@@ -202,6 +203,8 @@ const TONES: { id: MessageTone; label: string; icon: React.ReactNode }[] = [
     { id: 'playful', label: 'Playful', icon: <PartyPopper size={11} className="inline mr-1" /> },
 ];
 
+const CART_SNAPSHOT_KEY = 'ner_cart_snapshot';
+
 export default function CartPage() {
     const router = useRouter();
     const { items, removeItem, updateQuantity, addItem, itemCount } = useCart();
@@ -211,6 +214,10 @@ export default function CartPage() {
     const [isVerified, setIsVerified] = useState(false);
     const [verifiedUser, setVerifiedUser] = useState<{ email: string; name: string; phone: string } | null>(null);
     const [isAuthDrawerOpen, setIsAuthDrawerOpen] = useState(false);
+    const [startAtPhone, setStartAtPhone] = useState(false);
+    // "Continue to checkout" flag left by a Google sign-in redirect (read once on mount)
+    const resumeRef = useRef<'checkout' | null>(null);
+    const resumeDone = useRef(false);
 
     // Delivery location modal & values
     const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
@@ -304,8 +311,67 @@ export default function CartPage() {
             if (savedOffer === 'true') {
                 setIsOfferApplied(true);
             }
+
+            // Returning from Google sign-in: put back everything the customer had typed / chosen
+            resumeRef.current = consumeResume();
+            const snapRaw = sessionStorage.getItem(CART_SNAPSHOT_KEY);
+            if (snapRaw) {
+                sessionStorage.removeItem(CART_SNAPSHOT_KEY);
+                const snap = JSON.parse(snapRaw);
+                if (typeof snap.messageCardText === 'string') setMessageCardText(snap.messageCardText);
+                if (typeof snap.messageRecipient === 'string') setMessageRecipient(snap.messageRecipient);
+                if (typeof snap.messageSender === 'string') setMessageSender(snap.messageSender);
+                if (snap.messageTone) setMessageTone(snap.messageTone);
+                if (snap.messageSaved) setMessageSaved(true);
+                if (snap.isMessageCardOpen) setIsMessageCardOpen(true);
+                if (snap.selectedOccasion) setSelectedOccasion(snap.selectedOccasion);
+                if (snap.isOfferApplied) setIsOfferApplied(true);
+                if (snap.personalisationData && typeof snap.personalisationData === 'object') setPersonalisationData(snap.personalisationData);
+                if (typeof snap.selectedDateISO === 'string' && snap.selectedDateISO >= deliveryBounds.minDateISO && snap.selectedDateISO <= deliveryBounds.maxDateISO) {
+                    const slot = isSlotAvailableForDate(snap.selectedSlotId, snap.selectedDateISO)
+                        ? snap.selectedSlotId
+                        : getFirstAvailableSlotForDate(snap.selectedDateISO);
+                    setSelectedDateISO(snap.selectedDateISO);
+                    setSelectedSlotId(slot);
+                    saveStoredDeliverySchedule({ dateISO: snap.selectedDateISO, slotId: slot });
+                }
+            }
         } catch {}
     }, []);
+
+    // Save every unsaved choice before the browser leaves for Google (cart items are already in localStorage)
+    const snapshotCartState = () => {
+        try {
+            sessionStorage.setItem(CART_SNAPSHOT_KEY, JSON.stringify({
+                messageCardText, messageRecipient, messageSender, messageTone, messageSaved, isMessageCardOpen,
+                selectedOccasion, selectedDateISO, selectedSlotId, isOfferApplied, personalisationData,
+            }));
+            if (selectedOccasion) localStorage.setItem('ner_cart_occasion', selectedOccasion);
+            saveStoredDeliverySchedule({ dateISO: selectedDateISO, slotId: selectedSlotId });
+        } catch {}
+    };
+
+    // Keep this page in step with sign-in/out happening elsewhere (session expiry, wishlist drawer...)
+    useEffect(() => {
+        const sync = () => {
+            const u = readStoredCustomer();
+            if (u && (u as { verified?: boolean }).verified) {
+                setIsVerified(true);
+                setVerifiedUser({ email: u.email, name: u.name, phone: u.phone });
+            } else {
+                setIsVerified(false);
+                setVerifiedUser(null);
+            }
+        };
+        window.addEventListener('ner:auth-changed', sync);
+        return () => window.removeEventListener('ner:auth-changed', sync);
+    }, []);
+
+    const handleSignOut = async () => {
+        await signOutCustomer();
+        setIsVerified(false);
+        setVerifiedUser(null);
+    };
 
     const handleToggleOffer = (apply: boolean) => {
         setIsOfferApplied(apply);
@@ -555,6 +621,11 @@ export default function CartPage() {
         } catch {}
 
         if (!isVerified) {
+            setStartAtPhone(false);
+            setIsAuthDrawerOpen(true);
+        } else if (!normalizePhone(verifiedUser?.phone || '')) {
+            // signed in with Google but no delivery mobile number yet
+            setStartAtPhone(true);
             setIsAuthDrawerOpen(true);
         } else if (hasUnpricedItems) {
             openWhatsAppEnquiry();
@@ -562,6 +633,21 @@ export default function CartPage() {
             router.push('/checkout');
         }
     };
+
+    // After Google sign-in: carry on to checkout (or ask for the mobile number first)
+    useEffect(() => {
+        if (resumeDone.current || resumeRef.current !== 'checkout' || items.length === 0) return;
+        resumeDone.current = true;
+        const u = readStoredCustomer();
+        if (!u) return;
+        if (normalizePhone(u.phone)) {
+            handleAuthSuccess({ email: u.email, name: u.name, phone: u.phone });
+        } else {
+            setStartAtPhone(true);
+            setIsAuthDrawerOpen(true);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [items.length]);
 
     // Universal Add-ons renderer (Used for PC under login button & Mobile under occasions)
     const renderUniversalAddons = (device: 'mobile' | 'desktop') => {
@@ -1760,10 +1846,19 @@ export default function CartPage() {
                                 {/* Legal text below button (Matches Image 1) */}
                                 <p className="text-[10px] text-[#777] text-center leading-relaxed select-none">
                                     By continuing you agree to NER&apos;s{' '}
-                                    <span className="underline underline-offset-2">Terms &amp; Conditions</span>,{' '}
-                                    <span className="underline underline-offset-2">Privacy Policy</span> &amp;{' '}
-                                    <span className="underline underline-offset-2">Disclaimer</span>
+                                    <a href="/terms" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">Terms &amp; Conditions</a>,{' '}
+                                    <a href="/privacy" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">Privacy Policy</a> &amp;{' '}
+                                    <a href="/disclaimer" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">Disclaimer</a>
                                 </p>
+                                {isVerified && verifiedUser && (
+                                    <p className="text-[11.5px] text-[#555] text-center">
+                                        Signed in as <b className="text-[#111]">{verifiedUser.name}</b>
+                                        {' · '}
+                                        <button type="button" onClick={handleSignOut} className="underline underline-offset-2 font-semibold text-[#111] hover:text-[#bfa81f] cursor-pointer">
+                                            Sign out
+                                        </button>
+                                    </p>
+                                )}
                             </div>
 
                             {/* ── FOR PC / DESKTOP ONLY: Universal Add-ons & Premium Add-ons Under Login/Signup ── */}
@@ -1779,9 +1874,13 @@ export default function CartPage() {
             {/* -- Slide-Over Login / Signup Drawer (Reference Images 2, 3, 4) -- */}
             <AuthDrawer
                 isOpen={isAuthDrawerOpen}
-                onClose={() => setIsAuthDrawerOpen(false)}
+                onClose={() => { setIsAuthDrawerOpen(false); setStartAtPhone(false); }}
                 onSuccess={handleAuthSuccess}
                 initialEmail={verifiedUser?.email || ''}
+                onBeforeGoogleRedirect={snapshotCartState}
+                returnTo="/cart"
+                resumeCheckout
+                startAtPhone={startAtPhone}
             />
 
             {/* -- Delivery Location Modal -- */}

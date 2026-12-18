@@ -1,98 +1,74 @@
-import Link from 'next/link';
+import LegalLayout, { type LegalSection } from '@/components/legal/legal-layout';
 
 export const metadata = {
     title: 'Terms of Service — New Eco Roses Kolkata',
-    description: 'Terms of Service, Delivery Policies, and Purchasing Conditions for New Eco Roses in Kolkata.',
+    description: 'The terms that apply when you shop with New Eco Roses, online or in our Kolkata stores.',
 };
 
-export default function TermsOfService() {
+const sections: LegalSection[] = [
+    { title: 'Agreement', body: [
+        'These terms apply whenever you use newecoroses.com or buy from New Eco Roses ("we", "us"), including our stores at Regent Park and New Alipore, Kolkata. By placing an order or creating an account you agree to them. If you do not agree, please do not use the service.',
+    ] },
+    { title: 'Your account', body: [
+        'You can browse and order as a guest or sign in with Google. When you sign in, we receive your name, email address and profile photo from Google, and you may add optional details such as a mobile number, birthday, anniversary, saved address and special dates.',
+        { list: [
+            'Keep your sign-in secure. You are responsible for activity under your account.',
+            'Provide accurate details. A correct mobile number is needed so our delivery team can reach the recipient.',
+            'We may suspend accounts that are used to abuse offers, place false orders or harm the service.',
+        ] },
+    ] },
+    { title: 'Products', body: [
+        'Our arrangements are handcrafted from fresh flowers and gifts. Stem counts, shades and bloom sizes can vary slightly from photographs because flowers are natural and seasonal.',
+        'If a flower, vase or packaging item is unavailable, our florists may substitute it with an item of equal or higher value and a similar look.',
+    ] },
+    { title: 'Prices and payment', body: [
+        'All prices are in Indian Rupees (INR) and include applicable taxes unless stated. Online payments are processed securely by Razorpay; we never see or store your card or UPI details. Prices may change during peak seasons such as Valentine\'s Day, Mother\'s Day and Durga Puja.',
+        'An order is confirmed only after payment succeeds or we confirm it with you directly.',
+    ] },
+    { title: 'Offers and rewards', body: [
+        'Promotions are limited-time and may be changed or withdrawn. The standard online offer (10% off, up to ₹120) is applied only when you choose to apply it.',
+        { list: [
+            'Birthday reward: add your birthday to a signed-in account to earn 5% off one future order.',
+            'Anniversary reward: add your anniversary to earn a further 5% off one future order.',
+            'Each reward can be used once, on an order with a subtotal above ₹999, and is applied automatically at checkout.',
+            'Rewards belong to one account, have no cash value and cannot be transferred. If a reward\'s order is cancelled or its payment fails, the reward is returned.',
+            'We may withhold rewards if the details provided appear to be false or are used to misuse the offer.',
+        ] },
+    ] },
+    { title: 'Delivery', body: [
+        'We deliver within Kolkata from our stores, typically within a 15 km radius of Tollygunge. Same-day delivery is available for orders placed before the cutoff time shown at checkout. Please see our Shipping & Refunds page for full details.',
+    ] },
+    { title: 'Cancellations and refunds', body: [
+        'Because flowers are perishable and made to order, cancellations are accepted until 2 hours before the scheduled dispatch time. Problems with a delivery should be reported within 2 hours with photographs. Our Shipping & Refunds page explains what we will do.',
+    ] },
+    { title: 'Acceptable use', body: [
+        { list: [
+            'Do not misuse the website, attempt to access other people\'s accounts or data, or interfere with its security.',
+            'Do not place orders with false details or send abusive or unlawful messages through a card note.',
+            'Reviews and photos you submit must be your own, truthful and lawful. You allow us to display them on our website and social channels.',
+        ] },
+    ] },
+    { title: 'Intellectual property', body: [
+        'The New Eco Roses name, logo, photographs, designs and website content belong to us or our licensors. You may not copy or reuse them commercially without written permission.',
+    ] },
+    { title: 'Liability', body: [
+        'We take great care with every order, but to the extent permitted by law our liability for any claim is limited to the amount you paid for the order concerned. We are not liable for delays caused by events outside our control, such as weather, traffic, strikes or incorrect addresses supplied to us. Nothing here limits rights you have under Indian consumer law.',
+    ] },
+    { title: 'Changes to these terms', body: [
+        'We may update these terms from time to time. The date at the top shows the latest version. Continued use after an update means you accept it.',
+    ] },
+    { title: 'Governing law', body: [
+        'These terms are governed by the laws of India. Courts in Kolkata, West Bengal have exclusive jurisdiction over any dispute.',
+    ] },
+];
+
+export default function Page() {
     return (
-        <main className="min-h-screen bg-background pt-24 md:pt-36 pb-16 px-4 md:px-8">
-            <div className="max-w-4xl mx-auto bg-white rounded-3xl p-6 md:p-12 shadow-card border border-gray-100/80">
-                {/* Header */}
-                <div className="border-b border-gray-100 pb-8 mb-8">
-                    <span className="text-[10px] uppercase tracking-[0.3em] font-semibold text-primary px-3 py-1 rounded-full bg-primary/10 border border-primary/20 inline-block mb-3">
-                        Terms &amp; Conditions
-                    </span>
-                    <h1 className="font-serif text-3xl md:text-5xl text-foreground font-bold mb-3">
-                        Terms of Service
-                    </h1>
-                    <p className="text-muted text-xs md:text-sm font-light">
-                        Last Updated: July 2026 • New Eco Roses Kolkata
-                    </p>
-                </div>
-
-                {/* Content Sections */}
-                <div className="space-y-8 text-foreground/80 text-sm md:text-base leading-relaxed font-light">
-                    <section>
-                        <h2 className="font-serif text-xl md:text-2xl text-foreground font-semibold mb-3">1. Agreement to Terms</h2>
-                        <p>
-                            By accessing or purchasing from <strong>New Eco Roses</strong> (&quot;the Boutique,&quot; &quot;we,&quot; or &quot;us&quot;) through <Link href="/" className="text-primary underline font-medium">newecoroses.com</Link> or visiting our physical store outlets in Kolkata (Outlet 1 — Regent Park and Outlet 2 — New Alipore), you agree to be bound by these Terms of Service. If you do not agree with any part of these terms, please do not use our services.
-                        </p>
-                    </section>
-
-                    <section>
-                        <h2 className="font-serif text-xl md:text-2xl text-foreground font-semibold mb-3">2. Floral Orders &amp; Product Availability</h2>
-                        <p className="mb-3">Our arrangements are handcrafted using fresh, natural flowers and premium seasonal gifts:</p>
-                        <ul className="list-disc pl-6 space-y-2">
-                            <li><strong>Natural Variations:</strong> Fresh flowers are subject to natural availability. Stem counts, shades, and blossom sizes may vary slightly from website photographs while maintaining equal or higher aesthetic value.</li>
-                            <li><strong>Product Substitutions:</strong> If a specific flower variety or packaging material is temporarily out of stock, our florists reserve the right to substitute with an equivalent or superior item of equal value.</li>
-                        </ul>
-                    </section>
-
-                    <section>
-                        <h2 className="font-serif text-xl md:text-2xl text-foreground font-semibold mb-3">3. Delivery Policy &amp; Same-Day Cutoff</h2>
-                        <ul className="list-disc pl-6 space-y-2">
-                            <li><strong>Service Coverage:</strong> We provide local doorstep delivery across Kolkata from our outlets.</li>
-                            <li><strong>Same-Day Delivery:</strong> We offer same-day delivery across Kolkata. Orders placed after business hours will be fulfilled on the next business day.</li>
-                            <li><strong>Recipient Availability:</strong> If the recipient is unavailable at the provided delivery address, our driver will attempt contact via phone or leave the arrangement with a building gatekeeper/receptionist upon instruction.</li>
-                        </ul>
-                    </section>
-
-                    <section>
-                        <h2 className="font-serif text-xl md:text-2xl text-foreground font-semibold mb-3">4. Pricing &amp; Payments</h2>
-                        <p>
-                            All prices listed on our website are in Indian Rupees (INR). Payments can be completed online or directly via WhatsApp confirmation. Prices are subject to revision for peak festive seasons (e.g., Valentine&apos;s Day, Mother&apos;s Day, Durga Puja) with prior store notice.
-                        </p>
-                    </section>
-
-                    <section>
-                        <h2 className="font-serif text-xl md:text-2xl text-foreground font-semibold mb-3">5. Cancellations &amp; Refunds</h2>
-                        <p className="mb-3">Due to the perishable nature of fresh flowers and customized hand-crafted bouquets:</p>
-                        <ul className="list-disc pl-6 space-y-2">
-                            <li><strong>Cancellations:</strong> Order cancellations are accepted up to 2 hours before the scheduled dispatch time by calling customer support.</li>
-                            <li><strong>Damaged / Incorrect Items:</strong> If your delivery arrives damaged or incorrect, please inform us within 2 hours of delivery with photos via WhatsApp (+91 99369 11611) for immediate replacement or store credit resolution.</li>
-                        </ul>
-                    </section>
-
-                    <section>
-                        <h2 className="font-serif text-xl md:text-2xl text-foreground font-semibold mb-3">6. Governing Law &amp; Jurisdiction</h2>
-                        <p>
-                            These terms shall be governed by and construed in accordance with the laws of India. Any disputes arising in connection with our services shall be subject to the exclusive jurisdiction of the competent courts in Kolkata, West Bengal.
-                        </p>
-                    </section>
-                </div>
-
-                {/* Subtle Developer Legal Note */}
-                <div className="mt-12 pt-6 border-t border-gray-100 flex justify-center">
-                    <div className="inline-flex items-center gap-2 bg-[#faf7f2] border border-amber-900/10 rounded-full px-5 py-2 shadow-sm">
-                        <span className="text-amber-600 text-xs">⚡</span>
-                        <p className="text-xs text-gray-600 font-medium">
-                            Web Architecture &amp; Experience Engineered by{' '}
-                            <a
-                                href="https://www.linkedin.com/in/adityabuilds/"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="font-semibold text-gray-900 hover:text-amber-700 underline underline-offset-2 decoration-amber-500/40 transition-colors inline-flex items-center gap-0.5"
-                            >
-                                <span>Aditya Choudhury</span>
-                                <span className="text-[10px] opacity-70">↗</span>
-                            </a>
-                            {' '}• Freelance Full-Stack Developer
-                        </p>
-                    </div>
-                </div>
-            </div>
-        </main>
+        <LegalLayout
+            current="/terms"
+            title="Terms of Service"
+            intro="The terms that apply when you shop with New Eco Roses, online or in store."
+            sections={sections}
+        />
     );
 }

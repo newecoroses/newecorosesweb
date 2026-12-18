@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
+import { signOutCustomer } from '@/lib/customer-auth';
 
 export interface WishlistItem {
     id: string;
@@ -155,6 +156,7 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
         try {
             localStorage.removeItem('ner_verified_user');
         } catch {}
+        void signOutCustomer(); // also ends the Google session, if any
         window.dispatchEvent(new Event('ner:auth-changed'));
         refreshUser();
     }, [refreshUser]);

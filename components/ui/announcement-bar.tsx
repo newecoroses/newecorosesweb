@@ -32,7 +32,7 @@ function GiftBoxSvg({ className = "w-3 h-3" }: { className?: string }) {
 
 function DeliveryTruckSvg({ className = "w-3.5 h-3.5" }: { className?: string }) {
     return (
-        <svg className={`${className} shrink-0 text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.3)]`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <svg className={`${className} shrink-0 text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.3)]`} style={{ transform: 'scaleX(-1)' }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
             <rect x="1" y="4" width="14" height="13" rx="1.5" />
             <path d="M15 8h4.5l2.5 3.5v5.5H15V8z" />
             <circle cx="5.5" cy="18.5" r="2.2" />

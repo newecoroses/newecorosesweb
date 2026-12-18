@@ -4,6 +4,8 @@ import { calculateAutoDiscount } from '@/lib/coupons';
 import { logStaffActivity } from '@/lib/staff-activity';
 import { sendOrderConfirmationEmail } from '@/lib/email';
 import { guardAdmin, isAdminRequest, isStaffRequest } from '@/lib/admin-session';
+import { upsertCustomer } from '@/lib/customer-registry';
+import { consumeRewards, getRewardStatus, rewardDiscount, verifyCustomer, type RewardKind } from '@/lib/rewards';
 
 export async function POST(request: NextRequest) {
     try {
@@ -37,8 +39,26 @@ export async function POST(request: NextRequest) {
         // 10% discount up to ₹120 ONLY when explicitly applied by customer (never auto-applied)
         const discountAmount = applyDiscount === true ? calculateAutoDiscount(subtotal) : 0;
 
+        // Birthday / anniversary rewards: 5% each, once, orders above ₹999, verified Google customers only
+        let rewardAmount = 0;
+        let rewardKinds: RewardKind[] = [];
+        let rewardUser: Awaited<ReturnType<typeof verifyCustomer>> = null;
+        if (body.applyRewards === true) {
+            try {
+                rewardUser = await verifyCustomer(request);
+                if (rewardUser) {
+                    rewardKinds = (await getRewardStatus(rewardUser)).filter(r => r.available).map(r => r.kind);
+                    rewardAmount = rewardDiscount(subtotal, rewardKinds.length);
+                    if (rewardAmount <= 0) rewardKinds = [];
+                }
+            } catch (e) {
+                console.error('Reward check failed:', e);
+            }
+        }
+
         const shippingCost = 0; // Free delivery in Kolkata & West Bengal
-        const total = Math.max(0, subtotal - discountAmount + shippingCost);
+        const totalDiscount = discountAmount + rewardAmount;
+        const total = Math.max(0, subtotal - totalDiscount + shippingCost);
 
         const orderNumber = `NER-${Math.floor(100000 + Math.random() * 900000)}`;
         const orderId = 'ord_' + Date.now();
@@ -67,8 +87,10 @@ export async function POST(request: NextRequest) {
             specialNote: specialNote || '',
             paymentMethod: paymentMethod || 'In-Store Cash',
             subtotal,
-            discountAmount,
-            discountCode: discountAmount > 0 ? '10% OFF (UP TO ₹120)' : undefined,
+            discountAmount: totalDiscount,
+            discountCode: totalDiscount > 0
+                ? [discountAmount > 0 ? '10% OFF (UP TO ₹120)' : '', rewardKinds.length ? `${rewardKinds.length * 5}% ${rewardKinds.join(' + ').toUpperCase()} REWARD` : ''].filter(Boolean).join(' + ')
+                : undefined,
             shippingCost,
             total,
             status: initialStatus,
@@ -78,6 +100,19 @@ export async function POST(request: NextRequest) {
 
         // Persist order both in memory and to Supabase DB
         await saveOrder(newOrder);
+
+        // Save / refresh this customer in the customer database (never blocks the order)
+        void upsertCustomer({
+            email: newOrder.customer.email,
+            phone: newOrder.customer.phone,
+            name: newOrder.customer.name,
+            source: staffName ? 'in-store' : 'online',
+            data: { address: { line1: resolvedAddress.line1, line2: resolvedAddress.line2, city: resolvedAddress.city, state: resolvedAddress.state, pincode: resolvedAddress.postalCode } },
+        });
+
+        if (rewardUser && rewardKinds.length) {
+            await consumeRewards(rewardUser, orderNumber, rewardKinds).catch(e => console.error('Reward consume failed:', e));
+        }
 
         // Log staff activity if staff member created the order
         if (staffName) {

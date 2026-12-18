@@ -10,6 +10,8 @@ import { CartProvider, useCart } from '@/lib/cart-context';
 import { WishlistProvider } from '@/lib/wishlist-context';
 import ScrollRestorer from '@/components/ui/scroll-restorer';
 import AddonModal from '@/components/checkout/addon-modal';
+import AuthSync from '@/components/auth/auth-sync';
+import AuthModalHost from '@/components/account/auth-modal';
 
 function AddonModalMount() {
     const { isAddonModalOpen, closeAddonModal } = useCart();
@@ -18,7 +20,7 @@ function AddonModalMount() {
 
 export default function LayoutWrapper({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
-    const isBarePortal = pathname?.startsWith('/admin') || pathname?.startsWith('/staff') || pathname === '/tv-marquee';
+    const isBarePortal = pathname?.startsWith('/admin') || pathname?.startsWith('/staff') || pathname === '/tv-marquee' || pathname?.startsWith('/auth/callback');
     const isCheckout = pathname?.startsWith('/checkout') || pathname?.startsWith('/order-confirmation') || pathname?.startsWith('/track-order');
     const isCart = pathname === '/cart';
 
@@ -31,6 +33,8 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
             <WishlistProvider>
                 <ThemeProvider />
                 <ScrollRestorer />
+                <AuthSync />
+                <AuthModalHost />
                 <AddonModalMount />
                 {!isCheckout && !isCart && <Navbar />}
                 <main className="flex-grow w-full max-w-full overflow-x-clip">

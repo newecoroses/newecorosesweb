@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAllCustomers, addInStoreCustomer, generateGreetingEmailHtml } from '@/lib/customer-store';
+import { ordersStore, getAllOrders } from '@/lib/order-cache';
+import { mergeWithRegistry, upsertCustomer } from '@/lib/customer-registry';
 import { logStaffActivity } from '@/lib/staff-activity';
 import { guardAdmin } from '@/lib/admin-session';
 
@@ -7,7 +9,9 @@ export async function GET(req: NextRequest) {
     const denied = guardAdmin(req, { allowStaff: true });
     if (denied) return denied;
     try {
-        const customers = getAllCustomers();
+        // make sure database orders are loaded, then add every saved customer from the registry
+        try { for (const o of await getAllOrders()) { ordersStore.set(o.id, o); } } catch { /* use what is in memory */ }
+        const customers = await mergeWithRegistry(getAllCustomers());
         return NextResponse.json({ success: true, customers });
     } catch (err: any) {
         console.error('Error fetching customers:', err);
@@ -40,6 +44,12 @@ export async function POST(req: NextRequest) {
             amountSpent,
             purchasedItems: Array.isArray(purchasedItems) ? purchasedItems : [],
             notes,
+        });
+
+        // Persist this guest in the customer database
+        await upsertCustomer({
+            email, phone, name, source: 'reception',
+            data: { birthday: dob, anniversary: specialDay },
         });
 
         // ── Greeting Email Sending Structure ───────────────────────

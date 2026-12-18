@@ -1,20 +1,33 @@
-﻿'use client';
+'use client';
 
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Mail, User, Phone, ArrowLeft, CheckCircle2, Loader2, Sparkles } from 'lucide-react';
 import Image from 'next/image';
 import { OneTimeCode } from '@/components/ui/one-time-code';
+import { startGoogleSignIn, saveCustomerPhone, readStoredCustomer } from '@/lib/customer-auth';
 
 interface AuthDrawerProps {
     isOpen: boolean;
     onClose: () => void;
     onSuccess: (userData: { email: string; name: string; phone: string }) => void;
     initialEmail?: string;
+    /** Called just before the browser leaves for Google, so the page can save unsaved choices. */
+    onBeforeGoogleRedirect?: () => void;
+    /** Where Google should bring the customer back to (defaults to the current page). */
+    returnTo?: string;
+    /** Continue to checkout automatically after Google sign-in. */
+    resumeCheckout?: boolean;
+    /** Open straight at the "mobile number" step (signed in with Google but no number yet). */
+    startAtPhone?: boolean;
 }
 
-export default function AuthDrawer({ isOpen, onClose, onSuccess, initialEmail = '' }: AuthDrawerProps) {
-    const [step, setStep] = useState<'email' | 'details' | 'otp'>('email');
+export default function AuthDrawer({
+    isOpen, onClose, onSuccess, initialEmail = '',
+    onBeforeGoogleRedirect, returnTo, resumeCheckout, startAtPhone,
+}: AuthDrawerProps) {
+    const [step, setStep] = useState<'email' | 'details' | 'otp' | 'phone'>('email');
+    const [isGoogleLoading, setIsGoogleLoading] = useState(false);
     const [email, setEmail] = useState(initialEmail);
     const [name, setName] = useState('');
     const [phone, setPhone] = useState('');
@@ -33,6 +46,8 @@ export default function AuthDrawer({ isOpen, onClose, onSuccess, initialEmail = 
         if (isOpen) {
             setError('');
             setShowSuccessToast(false);
+            setIsGoogleLoading(false);
+            if (startAtPhone) setStep('phone');
             // Check if there is already an email/name saved in localStorage
             try {
                 const storedUser = localStorage.getItem('ner_verified_user');
@@ -54,7 +69,7 @@ export default function AuthDrawer({ isOpen, onClose, onSuccess, initialEmail = 
                 setError('');
             }, 300);
         }
-    }, [isOpen]);
+    }, [isOpen, startAtPhone]);
 
     // Resend countdown timer
     useEffect(() => {
@@ -249,6 +264,7 @@ export default function AuthDrawer({ isOpen, onClose, onSuccess, initialEmail = 
             if (res.ok && data?.success) {
                 // Trigger the Bencho merge/capsule "Accept" animation first, then call onSuccess
                 setOtpAnswer('Accept');
+                try { if (data.token) localStorage.setItem('ner_cust_token', data.token); } catch { /* storage blocked */ }
                 const verifiedUser = {
                     email: email.trim(),
                     name: name.trim(),
@@ -287,28 +303,32 @@ export default function AuthDrawer({ isOpen, onClose, onSuccess, initialEmail = 
         }
     };
 
-    // Google Login Sim / Quick Auth
-    const handleGoogleLogin = () => {
-        const defaultGoogleEmail = email || 'customer@gmail.com';
-        const defaultGoogleName = name || 'Valued Customer';
-        const defaultGooglePhone = phone || '9876543210';
-        setEmail(defaultGoogleEmail);
-        setName(defaultGoogleName);
-        setPhone(defaultGooglePhone);
+    // Real Google sign-in (Supabase OAuth). The browser leaves for Google and comes back to /auth/callback.
+    const handleGoogleLogin = async () => {
+        if (isGoogleLoading) return;
+        setError('');
+        setIsGoogleLoading(true);
+        try { onBeforeGoogleRedirect?.(); } catch { /* never block sign-in on this */ }
+        const err = await startGoogleSignIn({ returnTo, resume: resumeCheckout ? 'checkout' : undefined });
+        if (err) {
+            setIsGoogleLoading(false);
+            setError('Could not start Google sign-in. Please try again or continue with your email.');
+        }
+        // on success the page navigates away; keep the spinner until then
+    };
 
-        const verifiedUser = {
-            email: defaultGoogleEmail,
-            name: defaultGoogleName,
-            phone: defaultGooglePhone,
-            verified: true,
-            verifiedAt: Date.now(),
-        };
-        localStorage.setItem('ner_verified_user', JSON.stringify(verifiedUser));
-        localStorage.setItem('ner_user_email', verifiedUser.email);
-        localStorage.setItem('ner_user_name', verifiedUser.name);
-        localStorage.setItem('ner_user_phone', verifiedUser.phone);
-
-        onSuccess(verifiedUser);
+    // Google customers still need a delivery mobile number (no SMS OTP)
+    const handleSavePhone = async (e?: React.FormEvent) => {
+        if (e) e.preventDefault();
+        setError('');
+        setIsLoading(true);
+        const res = await saveCustomerPhone(phone);
+        setIsLoading(false);
+        if (res.error || !res.user) {
+            setError(res.error || 'Could not save your number. Please try again.');
+            return;
+        }
+        onSuccess({ email: res.user.email, name: res.user.name, phone: res.user.phone });
     };
 
     return (
@@ -431,22 +451,26 @@ export default function AuthDrawer({ isOpen, onClose, onSuccess, initialEmail = 
                                         <button
                                             type="button"
                                             onClick={handleGoogleLogin}
+                                            disabled={isGoogleLoading}
+                                            aria-label="Continue with Google"
+                                            title="Continue with Google"
                                             className="w-full h-[44px] rounded-[10px] border border-black/[0.16] hover:border-black/[0.3] bg-white hover:bg-gray-50/80 transition-all flex items-center justify-center gap-2.5 cursor-pointer shadow-2xs"
                                         >
-                                            <svg className="w-5 h-5" viewBox="0 0 24 24">
+                                            {isGoogleLoading ? <Loader2 size={18} className="animate-spin text-[#555]" /> : <svg className="w-5 h-5" viewBox="0 0 24 24">
                                                 <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
                                                 <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
                                                 <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
                                                 <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
-                                            </svg>
+                                            </svg>}
+                                            <span className="text-[14px] font-semibold text-[#111]">{isGoogleLoading ? 'Opening Google…' : 'Continue with Google'}</span>
                                         </button>
 
                                         {/* Legal Disclaimer */}
                                         <p className="text-[11px] text-[#777] text-center leading-relaxed pt-1 select-none">
                                             By continuing you agree to NER&apos;s{' '}
-                                            <span className="font-semibold text-[#111] underline underline-offset-2">Terms &amp; Conditions</span>,{' '}
-                                            <span className="font-semibold text-[#111] underline underline-offset-2">Privacy Policy</span> &amp;{' '}
-                                            <span className="font-semibold text-[#111] underline underline-offset-2">Disclaimer</span>
+                                            <a href="/terms" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#111] underline underline-offset-2">Terms &amp; Conditions</a>,{' '}
+                                            <a href="/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#111] underline underline-offset-2">Privacy Policy</a> &amp;{' '}
+                                            <a href="/disclaimer" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#111] underline underline-offset-2">Disclaimer</a>
                                         </p>
                                     </motion.div>
                                 )}
@@ -608,23 +632,92 @@ export default function AuthDrawer({ isOpen, onClose, onSuccess, initialEmail = 
                                         <button
                                             type="button"
                                             onClick={handleGoogleLogin}
+                                            disabled={isGoogleLoading}
+                                            aria-label="Continue with Google"
+                                            title="Continue with Google"
                                             className="w-full h-[44px] rounded-[10px] border border-black/[0.16] hover:border-black/[0.3] bg-white hover:bg-gray-50/80 transition-all flex items-center justify-center gap-2.5 cursor-pointer shadow-2xs"
                                         >
-                                            <svg className="w-5 h-5" viewBox="0 0 24 24">
+                                            {isGoogleLoading ? <Loader2 size={18} className="animate-spin text-[#555]" /> : <svg className="w-5 h-5" viewBox="0 0 24 24">
                                                 <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
                                                 <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
                                                 <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
                                                 <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
-                                            </svg>
+                                            </svg>}
+                                            <span className="text-[14px] font-semibold text-[#111]">{isGoogleLoading ? 'Opening Google…' : 'Continue with Google'}</span>
                                         </button>
 
                                         {/* Legal Disclaimer */}
                                         <p className="text-[11px] text-[#777] text-center leading-relaxed select-none">
                                             By continuing you agree to NER&apos;s{' '}
-                                            <span className="font-semibold text-[#111] underline underline-offset-2">Terms &amp; Conditions</span>,{' '}
-                                            <span className="font-semibold text-[#111] underline underline-offset-2">Privacy Policy</span> &amp;{' '}
-                                            <span className="font-semibold text-[#111] underline underline-offset-2">Disclaimer</span>
+                                            <a href="/terms" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#111] underline underline-offset-2">Terms &amp; Conditions</a>,{' '}
+                                            <a href="/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#111] underline underline-offset-2">Privacy Policy</a> &amp;{' '}
+                                            <a href="/disclaimer" target="_blank" rel="noopener noreferrer" className="font-semibold text-[#111] underline underline-offset-2">Disclaimer</a>
                                         </p>
+                                    </motion.div>
+                                )}
+
+                                {/* ── SCREEN: Mobile number for delivery (Google sign-in, no SMS OTP) ── */}
+                                {step === 'phone' && (
+                                    <motion.div
+                                        key="step-phone"
+                                        initial={{ opacity: 0, x: 20 }}
+                                        animate={{ opacity: 1, x: 0 }}
+                                        exit={{ opacity: 0, x: -20 }}
+                                        transition={{ duration: 0.2 }}
+                                        className="space-y-5"
+                                    >
+                                        <div className="text-center pt-2 flex flex-col items-center">
+                                            {(() => {
+                                                const u = readStoredCustomer();
+                                                return u?.picture ? (
+                                                    // eslint-disable-next-line @next/next/no-img-element
+                                                    <img src={u.picture} alt="" referrerPolicy="no-referrer" className="w-14 h-14 rounded-full object-cover mb-2.5 border border-amber-300 shadow-md" />
+                                                ) : (
+                                                    <div className="w-14 h-14 rounded-full mb-2.5 bg-[#bfa81f] flex items-center justify-center text-white text-xl font-bold">
+                                                        {(u?.name || 'N').charAt(0).toUpperCase()}
+                                                    </div>
+                                                );
+                                            })()}
+                                            <h2 className="font-sans text-[24px] sm:text-[26px] font-black text-[#111] tracking-tight">
+                                                Hi {(readStoredCustomer()?.name || 'there').split(' ')[0]}!
+                                            </h2>
+                                            <p className="text-[13px] text-[#666] font-medium mt-1">
+                                                One last step — where should we reach you for delivery?
+                                            </p>
+                                            <p className="text-[12px] text-[#888] mt-0.5">{readStoredCustomer()?.email}</p>
+                                        </div>
+
+                                        <form onSubmit={handleSavePhone} className="space-y-4 pt-1">
+                                            <div className="relative border border-black/[0.22] focus-within:border-[#bfa81f] focus-within:ring-1 focus-within:ring-[#bfa81f] rounded-[10px] px-3.5 py-3 transition-all">
+                                                <label className="absolute -top-2.5 left-3 bg-white px-1.5 text-[11px] font-bold text-[#666] leading-none select-none">
+                                                    Mobile number (for delivery)
+                                                </label>
+                                                <div className="flex items-center gap-2.5">
+                                                    <Phone size={18} className="text-[#666] flex-shrink-0" />
+                                                    <span className="text-[14.5px] font-semibold text-[#666]">+91</span>
+                                                    <input
+                                                        type="tel"
+                                                        inputMode="numeric"
+                                                        autoComplete="tel-national"
+                                                        value={phone}
+                                                        onChange={(e) => { setPhone(e.target.value.replace(/\D/g, '').slice(0, 10)); setError(''); }}
+                                                        placeholder="98765 43210"
+                                                        autoFocus
+                                                        className="w-full text-[14.5px] font-semibold text-[#111] bg-transparent outline-none placeholder:text-gray-400"
+                                                    />
+                                                </div>
+                                            </div>
+                                            {error && <p className="text-xs font-semibold text-rose-600 pl-1">{error}</p>}
+                                            <button
+                                                type="submit"
+                                                disabled={isLoading}
+                                                className="w-full h-[46px] rounded-[10px] bg-[#bfa81f] hover:bg-[#a89216] disabled:opacity-70 active:scale-[0.99] text-white font-bold text-[15px] tracking-wide transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"
+                                            >
+                                                {isLoading ? <Loader2 size={18} className="animate-spin" /> : null}
+                                                <span>{isLoading ? 'Saving…' : 'Continue'}</span>
+                                            </button>
+                                            <p className="text-[11px] text-[#777] text-center">We only use your number for delivery updates. No OTP needed.</p>
+                                        </form>
                                     </motion.div>
                                 )}
 
