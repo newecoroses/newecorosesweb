@@ -62,6 +62,20 @@ function getDb() {
     });
 }
 
+// Orders live in their own table (RLS on, no public policies -> only the server key can read it).
+// Older orders may still sit in site_settings as `order:<number>` rows; they are read as a
+// fallback and moved over the next time they are saved. See scripts/move-orders-to-private-table.sql
+const ORDERS_TABLE = 'ner_orders';
+
+function parseOrder(v: unknown): SavedOrder | null {
+    try {
+        if (!v) return null;
+        return (typeof v === 'string' ? JSON.parse(v) : v) as SavedOrder;
+    } catch {
+        return null;
+    }
+}
+
 /**
  * Normalizes user-input order numbers:
  * 'NER 387233' -> 'NER-387233'
@@ -86,10 +100,20 @@ export async function saveOrder(order: SavedOrder): Promise<void> {
     ordersStore.set(order.orderNumber, order);
     ordersStore.set(order.id, order);
 
-    // 2. Persistent Supabase DB save
+    // 2. Persistent Supabase DB save (private table first, legacy table only if that is unavailable)
     try {
         const db = getDb();
         if (db) {
+            const { error } = await db.from(ORDERS_TABLE).upsert(
+                { order_number: order.orderNumber, data: order, updated_at: new Date().toISOString() },
+                { onConflict: 'order_number' }
+            );
+            if (!error) {
+                // Drop any old public copy so it cannot go stale or stay exposed
+                await db.from('site_settings').delete().eq('key', `order:${order.orderNumber}`);
+                return;
+            }
+            console.warn('[orders] private table unavailable, using legacy storage:', error.message);
             await db.from('site_settings').upsert({
                 key: `order:${order.orderNumber}`,
                 value: JSON.stringify(order),
@@ -123,6 +147,31 @@ export async function findOrder(orderIdentifier: string): Promise<SavedOrder | n
     try {
         const db = getDb();
         if (db) {
+            const numbers = Array.from(new Set([normalized, raw, raw.toUpperCase(), raw.replace(/\s+/g, '-')]));
+            const { data: priv } = await db.from(ORDERS_TABLE)
+                .select('data')
+                .in('order_number', numbers)
+                .limit(1)
+                .maybeSingle();
+            const privOrder = parseOrder(priv?.data);
+            if (privOrder) {
+                ordersStore.set(privOrder.orderNumber, privOrder);
+                ordersStore.set(privOrder.id, privOrder);
+                return privOrder;
+            }
+            // Lookup by internal order id (e.g. "ord_17...")
+            const { data: privById } = await db.from(ORDERS_TABLE)
+                .select('data')
+                .eq('data->>id', raw)
+                .limit(1)
+                .maybeSingle();
+            const byId = parseOrder(privById?.data);
+            if (byId) {
+                ordersStore.set(byId.orderNumber, byId);
+                ordersStore.set(byId.id, byId);
+                return byId;
+            }
+
             const possibleKeys = Array.from(new Set([
                 `order:${normalized}`,
                 `order:${raw}`,
@@ -183,6 +232,18 @@ export async function getAllOrders(): Promise<SavedOrder[]> {
     try {
         const db = getDb();
         if (db) {
+            const { data: privRows } = await db.from(ORDERS_TABLE).select('data');
+            if (Array.isArray(privRows)) {
+                for (const row of privRows) {
+                    const parsed = parseOrder(row.data);
+                    if (parsed && !uniqueMap.has(parsed.orderNumber)) {
+                        uniqueMap.set(parsed.orderNumber, parsed);
+                        ordersStore.set(parsed.orderNumber, parsed);
+                        ordersStore.set(parsed.id, parsed);
+                    }
+                }
+            }
+
             const { data } = await db.from('site_settings')
                 .select('value')
                 .like('key', 'order:%');
@@ -273,6 +334,9 @@ export async function deleteOrder(orderIdentifier: string): Promise<boolean> {
                 `order:${raw.toUpperCase()}`,
                 `order:${raw.replace(/\s+/g, '-')}`
             ];
+            await db.from(ORDERS_TABLE)
+                .delete()
+                .in('order_number', [normalized, raw, raw.toUpperCase(), raw.replace(/\s+/g, '-')]);
             await db.from('site_settings')
                 .delete()
                 .in('key', possibleKeys);

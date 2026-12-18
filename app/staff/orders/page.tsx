@@ -629,6 +629,7 @@ export default function StaffOrdersPage() {
                                             <button onClick={() => setSelectedId(o.id)} title="Details" className={iconBtn}><Eye size={15} /></button>
                                             <button onClick={() => generateCourierShippingLabel(o, printName(o))} title="Shipping label" className={iconBtn}><Tag size={15} /></button>
                                             <button onClick={() => generateProductManifest(o, printName(o))} title="Product manifest" className={iconBtn}><FileText size={15} /></button>
+                                            <button onClick={() => giftCard(o)} title="Gift card" className={iconBtn}><Gift size={15} /></button>
                                         </div>
                                     </div>
                                 </div>

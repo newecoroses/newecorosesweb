@@ -627,10 +627,21 @@ export function fetchSetting(key: string): Promise<string | null> {
     }, 60_000);
 }
 
-/** Fetch all site settings as a key-value map */
+/**
+ * Settings the public website is allowed to read. Never add orders, staff data or secrets here:
+ * the site_settings table is readable from the browser.
+ */
+const PUBLIC_SETTING_KEYS = [
+    'show_new_arrivals', 'show_best_sellers', 'show_relationships', 'show_testimonials',
+    'show_celebrations', 'show_featured_roses', 'show_our_story',
+    'happy_customers_count', 'gifts_delivered_count', 'star_rating',
+    'delivery_cutoff_time', 'delivery_radius_km', 'whatsapp_number',
+];
+
+/** Fetch the public site settings as a key-value map (only whitelisted keys, never the whole table) */
 export function fetchAllSettings(): Promise<Record<string, string>> {
-    return dedupedQuery('site_settings:all', async () => {
-        const { data } = await supabase.from('site_settings').select('key, value');
+    return dedupedQuery('site_settings:public', async () => {
+        const { data } = await supabase.from('site_settings').select('key, value').in('key', PUBLIC_SETTING_KEYS);
         const map: Record<string, string> = {};
         (data ?? []).forEach(s => { map[s.key] = s.value ?? ''; });
         return map;
