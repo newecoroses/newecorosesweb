@@ -307,7 +307,7 @@ export default function StaffGuidePage() {
                                 href="https://mail.google.com/mail/?view=cm&to=syncwithadi@gmail.com&su=Staff%20Portal%20Support%20Request&body=Hi%20Aditya%2C%0A%0AI%20am%20reaching%20out%20regarding%20an%20issue%20with%20the%20New%20Eco%20Roses%20Staff%20Portal.%0A%0ADetails%3A"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-2 px-5 h-10 rounded-full bg-white hover:bg-zinc-100 text-xs font-semibold transition-colors cursor-pointer"
+                                className="ner-keep inline-flex items-center gap-2 px-5 h-10 rounded-full bg-white hover:bg-zinc-100 text-xs font-semibold transition-colors cursor-pointer"
                                 style={{ color: '#1c1917' }}
                             >
                                 <Mail size={14} style={{ color: '#1c1917' }} />

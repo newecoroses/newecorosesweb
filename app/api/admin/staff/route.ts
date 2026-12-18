@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
+import { isAdminRequest } from '@/lib/admin-session';
 import crypto from 'crypto';
 import {
     getStaffAccounts,
@@ -12,14 +12,14 @@ import { getStaffActivityLogs } from '@/lib/staff-activity';
 
 export const dynamic = 'force-dynamic';
 
-async function checkAdminAuth() {
-    const cookieStore = await cookies();
-    return cookieStore.get('admin_auth')?.value === 'true';
+// Signed, HttpOnly admin session (see lib/admin-session.ts)
+function checkAdminAuth(request: Request) {
+    return isAdminRequest(request);
 }
 
-export async function GET() {
+export async function GET(request: Request) {
     try {
-        const isAdmin = await checkAdminAuth();
+        const isAdmin = checkAdminAuth(request);
         if (!isAdmin) {
             return NextResponse.json({ error: 'Unauthorized: Admin access required' }, { status: 401 });
         }
@@ -39,7 +39,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
     try {
-        const isAdmin = await checkAdminAuth();
+        const isAdmin = checkAdminAuth(request);
         if (!isAdmin) {
             return NextResponse.json({ error: 'Unauthorized: Admin access required' }, { status: 401 });
         }
@@ -89,7 +89,7 @@ export async function POST(request: Request) {
 
 export async function PATCH(request: Request) {
     try {
-        const isAdmin = await checkAdminAuth();
+        const isAdmin = checkAdminAuth(request);
         if (!isAdmin) {
             return NextResponse.json({ error: 'Unauthorized: Admin access required' }, { status: 401 });
         }
@@ -134,7 +134,7 @@ export async function PATCH(request: Request) {
 
 export async function DELETE(request: Request) {
     try {
-        const isAdmin = await checkAdminAuth();
+        const isAdmin = checkAdminAuth(request);
         if (!isAdmin) {
             return NextResponse.json({ error: 'Unauthorized: Admin access required' }, { status: 401 });
         }

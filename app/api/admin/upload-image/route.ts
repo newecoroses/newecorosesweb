@@ -1,9 +1,12 @@
 import { NextResponse } from 'next/server';
+import { guardAdmin } from '@/lib/admin-session';
 import { supabaseAdmin as supabase } from '@/lib/supabase-admin';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: Request) {
+    const denied = guardAdmin(request, { allowStaff: true });
+    if (denied) return denied;
     try {
         const formData = await request.formData();
         const file = formData.get('file') as File;

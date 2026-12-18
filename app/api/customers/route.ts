@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAllCustomers, addInStoreCustomer, generateGreetingEmailHtml } from '@/lib/customer-store';
 import { logStaffActivity } from '@/lib/staff-activity';
+import { guardAdmin } from '@/lib/admin-session';
 
 export async function GET(req: NextRequest) {
+    const denied = guardAdmin(req, { allowStaff: true });
+    if (denied) return denied;
     try {
         const customers = getAllCustomers();
         return NextResponse.json({ success: true, customers });
@@ -13,6 +16,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+    const denied = guardAdmin(req, { allowStaff: true });
+    if (denied) return denied;
     try {
         const body = await req.json();
         const { name, phone, email, dob, specialDay, specialDayType, amountSpent, purchasedItems, notes } = body;

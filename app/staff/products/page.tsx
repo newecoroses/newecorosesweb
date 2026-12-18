@@ -237,7 +237,7 @@ function ToggleRow({ on, onChange, icon, title, desc }: { on: boolean; onChange:
                 <span className="block text-[11.5px] text-zinc-500 mt-0.5">{desc}</span>
             </span>
             <span className={`relative w-11 h-6 rounded-full flex-shrink-0 transition-colors duration-300 ${on ? 'bg-emerald-500' : 'bg-zinc-300'}`}>
-                <span className={`absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform duration-300 ${on ? 'translate-x-5' : 'translate-x-0'}`} />
+                <span className={`ner-thumb absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform duration-300 ${on ? 'translate-x-5' : 'translate-x-0'}`} />
             </span>
         </button>
     );
@@ -420,7 +420,7 @@ function ProductEditModal({ product, collections, onSave, onClose, saving }: Edi
                                 <div className="w-full h-full flex items-center justify-center text-zinc-300"><Package size={30} /></div>
                             )}
                             <span className={`absolute top-3 left-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider backdrop-blur-md ${isVisible ? 'bg-emerald-500/90' : 'bg-zinc-700/80'}`} style={WHITE_TXT}>
-                                <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                                <span className="ner-thumb w-1.5 h-1.5 rounded-full bg-white" />
                                 {isVisible ? 'Live' : 'Hidden'}
                             </span>
                         </div>
@@ -1359,7 +1359,7 @@ export default function StaffProductsPage() {
             onClick={onClick}
             className={`relative inline-flex items-center w-11 h-6 rounded-full transition-colors duration-300 cursor-pointer flex-shrink-0 ${on ? 'bg-emerald-500' : 'bg-zinc-300'}`}
         >
-            <span className={`absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform duration-300 ${on ? 'translate-x-5' : 'translate-x-0'}`} />
+            <span className={`ner-thumb absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform duration-300 ${on ? 'translate-x-5' : 'translate-x-0'}`} />
         </button>
     );
 
@@ -1627,7 +1627,7 @@ export default function StaffProductsPage() {
                 <div className="space-y-5">
                     <div className="flex items-center gap-4">
                         <div className="flex-1 h-1.5 rounded-full bg-black/[0.06] overflow-hidden max-w-xs">
-                            <div className="h-full rounded-full bg-[#1c1917] transition-all duration-500" style={{ width: `${(bestPicksProducts.length / 12) * 100}%` }} />
+                            <div className="ner-fill h-full rounded-full bg-[#1c1917] transition-all duration-500" style={{ width: `${(bestPicksProducts.length / 12) * 100}%` }} />
                         </div>
                         <span className="text-xs font-semibold text-[#1c1917] tabular-nums">{bestPicksProducts.length}<span className="text-zinc-400">/12</span></span>
                     </div>

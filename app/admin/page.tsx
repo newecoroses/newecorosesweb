@@ -1,485 +1,488 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { supabase } from '@/lib/supabase';
 import {
-    Package,
-    FolderOpen,
-    Calendar,
-    Users,
-    Star,
-    Settings,
-    TrendingUp,
-    Eye,
-    EyeOff,
-    ChevronRight,
-    ShoppingBag,
-    DollarSign,
-    Activity,
-    Plus,
     RefreshCw,
-    Download,
-    Truck,
-    MapPin,
+    Plus,
     ArrowUpRight,
+    ArrowDownRight,
+    TrendingUp,
+    ShoppingBag,
+    Package,
+    Eye,
+    MessageSquare,
     AlertTriangle,
-    Clock,
-    Sparkles,
+    Truck,
     CheckCircle2,
-    MessageSquare
+    Clock,
+    Store,
+    BarChart3,
+    Settings,
+    Tag,
+    ChevronRight,
 } from 'lucide-react';
-import { PageHeader } from '@/components/admin/ui/page-header';
-import { StatCard } from '@/components/admin/ui/stat-card';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardAction, CardFooter } from '@/components/admin/ui/card';
-import { Badge } from '@/components/admin/ui/badge';
-import { RevenueAreaChart, RevenueDataPoint } from '@/components/admin/charts/revenue-area-chart';
-import { TrafficDonutChart, TrafficSourceItem } from '@/components/admin/charts/traffic-donut-chart';
-import { SavedOrder } from '@/lib/order-cache';
+import type { SavedOrder } from '@/lib/order-cache';
 
-interface DashboardStats {
-    products: number;
-    collections: number;
-    celebrations: number;
-    relationships: number;
-    testimonials: number;
-    visibleProducts: number;
-    hiddenProducts: number;
-    bestSellers: number;
-    newArrivals: number;
-    lowStock: number;
-}
+/* ── helpers ───────────────────────────────────────────────── */
+const inr = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`;
+const dayKey = (d: Date | string) => new Date(d).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+const NOT_REVENUE = new Set(['cancelled', 'payment_pending', 'payment_failed']);
+const isSale = (o: SavedOrder) => !NOT_REVENUE.has(o.status);
+const pct = (cur: number, prev: number) => (prev > 0 ? ((cur - prev) / prev) * 100 : cur > 0 ? 100 : 0);
 
-interface AnalyticsOverview {
-    visitors: { today: number; week: number; month: number; total: number };
-    enquiries: { today: number; week: number; month: number; total: number };
-}
+const STATUS_STYLE: Record<string, { label: string; cls: string; icon: React.ReactNode }> = {
+    confirmed: { label: 'Confirmed', cls: 'bg-sky-500/10 text-sky-600 dark:text-sky-300', icon: <Clock size={11} /> },
+    paid: { label: 'Paid', cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-300', icon: <CheckCircle2 size={11} /> },
+    processing: { label: 'Out for delivery', cls: 'bg-violet-500/10 text-violet-600 dark:text-violet-300', icon: <Truck size={11} /> },
+    delivered: { label: 'Delivered', cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-300', icon: <CheckCircle2 size={11} /> },
+    cancelled: { label: 'Cancelled', cls: 'bg-rose-500/10 text-rose-600 dark:text-rose-300', icon: null },
+    payment_pending: { label: 'Awaiting payment', cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-300', icon: <Clock size={11} /> },
+    payment_failed: { label: 'Payment failed', cls: 'bg-rose-500/10 text-rose-600 dark:text-rose-300', icon: null },
+};
+
+type Overview = { visitors: { today: number; week: number; month: number }; enquiries: { today: number; week: number; month: number } };
+type LowProduct = { id: string; name: string; slug?: string; stock: number };
+
+const CARD = 'rounded-3xl bg-white dark:bg-[#0d0f17] border border-black/[0.06] dark:border-white/[0.07]';
 
 export default function AdminDashboard() {
-    const [stats, setStats] = useState<DashboardStats | null>(null);
-    const [analytics, setAnalytics] = useState<AnalyticsOverview | null>(null);
     const [orders, setOrders] = useState<SavedOrder[]>([]);
+    const [overview, setOverview] = useState<Overview | null>(null);
+    const [catalog, setCatalog] = useState({ products: 0, visible: 0, hidden: 0 });
+    const [low, setLow] = useState<LowProduct[]>([]);
+    const [range, setRange] = useState<7 | 30>(7);
     const [loading, setLoading] = useState(true);
-    const [chartTimeframe, setChartTimeframe] = useState<'7d' | '30d'>('7d');
-    const [trafficRows, setTrafficRows] = useState<any[]>([]);
+    const [error, setError] = useState('');
 
-    const fetchDashboardData = async () => {
+    const load = useCallback(async () => {
         setLoading(true);
+        setError('');
         try {
-            // 1. Fetch Supabase Catalog Counts
-            const [
-                { count: products },
-                { count: collections },
-                { count: celebrations },
-                { count: relationships },
-                { count: testimonials },
-                { count: visibleProducts },
-                { count: hiddenProducts },
-                { count: bestSellers },
-                { count: newArrivals },
-                { count: lowStock },
-            ] = await Promise.all([
+            const [ordersRes, overviewRes, total, visible, hidden, lowRes] = await Promise.all([
+                fetch('/api/orders', { cache: 'no-store' }).then(r => r.json()).catch(() => null),
+                fetch('/api/admin/analytics/overview', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null),
                 supabase.from('products').select('*', { count: 'exact', head: true }),
-                supabase.from('collections').select('*', { count: 'exact', head: true }),
-                supabase.from('celebrations').select('*', { count: 'exact', head: true }),
-                supabase.from('relationships').select('*', { count: 'exact', head: true }),
-                supabase.from('testimonials').select('*', { count: 'exact', head: true }),
                 supabase.from('products').select('*', { count: 'exact', head: true }).eq('is_visible', true),
                 supabase.from('products').select('*', { count: 'exact', head: true }).eq('is_visible', false),
-                supabase.from('products').select('*', { count: 'exact', head: true }).eq('tag', 'Best Seller'),
-                supabase.from('products').select('*', { count: 'exact', head: true }).eq('tag', 'New Arrival'),
-                supabase.from('products').select('*', { count: 'exact', head: true }).lt('stock', 5),
+                supabase.from('products').select('id,name,slug,stock').lt('stock', 5).order('stock', { ascending: true }).limit(6),
             ]);
-
-            setStats({
-                products: products ?? 0,
-                collections: collections ?? 0,
-                celebrations: celebrations ?? 0,
-                relationships: relationships ?? 0,
-                testimonials: testimonials ?? 0,
-                visibleProducts: visibleProducts ?? 0,
-                hiddenProducts: hiddenProducts ?? 0,
-                bestSellers: bestSellers ?? 0,
-                newArrivals: newArrivals ?? 0,
-                lowStock: lowStock ?? 0,
-            });
-
-            // 2. Fetch Orders
-            const ordersRes = await fetch('/api/orders');
-            const ordersData = await ordersRes.json();
-            if (ordersData.success && ordersData.orders) {
-                setOrders(ordersData.orders);
-            }
-
-            // 3. Fetch Analytics Overview
-            const analyticsRes = await fetch('/api/admin/analytics/overview');
-            const analyticsData = await analyticsRes.json();
-            if (analyticsData && analyticsData.visitors) {
-                setAnalytics(analyticsData);
-            }
-            // 4. Fetch Traffic Timeline for Chart
-            try {
-                const trafficRes = await fetch('/api/admin/analytics/traffic?range=7d');
-                if (trafficRes.ok) {
-                    const tData = await trafficRes.json();
-                    if (Array.isArray(tData)) setTrafficRows(tData);
-                }
-            } catch (tErr) {
-                console.error('Error loading traffic data:', tErr);
-            }
-        } catch (err) {
-            console.error('Error loading dashboard data:', err);
+            if (ordersRes?.success && Array.isArray(ordersRes.orders)) setOrders(ordersRes.orders);
+            else if (ordersRes) setError('Could not load orders. Please sign in again.');
+            if (overviewRes?.visitors) setOverview(overviewRes);
+            setCatalog({ products: total.count ?? 0, visible: visible.count ?? 0, hidden: hidden.count ?? 0 });
+            setLow(((lowRes.data as LowProduct[]) || []).filter(p => typeof p.stock === 'number'));
+        } catch {
+            setError('Something went wrong while loading the dashboard.');
         } finally {
             setLoading(false);
         }
+    }, []);
+
+    useEffect(() => {
+        load();
+    }, [load]);
+
+    /* ── real numbers from real orders ─────────────────────── */
+    const m = useMemo(() => {
+        const sales = orders.filter(isSale);
+        const todayK = dayKey(new Date());
+        const yest = new Date(Date.now() - 86400000);
+        const sum = (list: SavedOrder[]) => list.reduce((a, o) => a + (o.total || 0), 0);
+
+        const byDay = new Map<string, { revenue: number; orders: number }>();
+        sales.forEach(o => {
+            const k = dayKey(o.createdAt);
+            const e = byDay.get(k) || { revenue: 0, orders: 0 };
+            e.revenue += o.total || 0;
+            e.orders += 1;
+            byDay.set(k, e);
+        });
+
+        const series = (days: number) =>
+            Array.from({ length: days }, (_, i) => {
+                const d = new Date(Date.now() - (days - 1 - i) * 86400000);
+                const k = dayKey(d);
+                const e = byDay.get(k) || { revenue: 0, orders: 0 };
+                return { key: k, label: d.toLocaleDateString('en-IN', days <= 7 ? { weekday: 'short', timeZone: 'Asia/Kolkata' } : { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }), ...e };
+            });
+
+        const cur7 = series(7);
+        const prev7 = Array.from({ length: 7 }, (_, i) => byDay.get(dayKey(new Date(Date.now() - (13 - i) * 86400000))) || { revenue: 0, orders: 0 });
+        const rev7 = cur7.reduce((a, d) => a + d.revenue, 0);
+        const prevRev7 = prev7.reduce((a, d) => a + d.revenue, 0);
+        const ord7 = cur7.reduce((a, d) => a + d.orders, 0);
+        const prevOrd7 = prev7.reduce((a, d) => a + d.orders, 0);
+
+        const todayOrders = sales.filter(o => dayKey(o.createdAt) === todayK);
+        const yestOrders = sales.filter(o => dayKey(o.createdAt) === dayKey(yest));
+
+        const needAction = orders.filter(o => o.status === 'confirmed' || o.status === 'paid');
+        const unassigned = needAction.filter(o => !o.assignedStore);
+        const awaitingPay = orders.filter(o => o.status === 'payment_pending');
+
+        // top products (units) in the last 30 days
+        const since = Date.now() - 30 * 86400000;
+        const prod = new Map<string, { name: string; slug: string; image: string; units: number; revenue: number }>();
+        sales
+            .filter(o => new Date(o.createdAt).getTime() >= since)
+            .forEach(o =>
+                o.items.forEach(it => {
+                    const e = prod.get(it.name) || { name: it.name, slug: it.slug, image: it.image_url, units: 0, revenue: 0 };
+                    e.units += it.quantity;
+                    e.revenue += it.price * it.quantity;
+                    prod.set(it.name, e);
+                })
+            );
+        const top = Array.from(prod.values()).sort((a, b) => b.units - a.units).slice(0, 5);
+
+        // delivery areas (by city)
+        const cities = new Map<string, number>();
+        sales.forEach(o => {
+            const c = (o.shippingAddress?.city || 'Unknown').trim() || 'Unknown';
+            cities.set(c, (cities.get(c) || 0) + 1);
+        });
+        const areas = Array.from(cities.entries()).map(([area, count]) => ({ area, count })).sort((a, b) => b.count - a.count).slice(0, 5);
+
+        const stores = {
+            tollygunge: sales.filter(o => o.assignedStore === 'tollygunge').length,
+            alipore: sales.filter(o => o.assignedStore === 'alipore').length,
+        };
+
+        const allTime = sum(sales);
+        return {
+            sales,
+            allTime,
+            aov: sales.length ? allTime / sales.length : 0,
+            todayRev: sum(todayOrders),
+            todayCount: todayOrders.length,
+            yestRev: sum(yestOrders),
+            rev7,
+            revDelta: pct(rev7, prevRev7),
+            ord7,
+            ordDelta: pct(ord7, prevOrd7),
+            needAction,
+            unassigned,
+            awaitingPay,
+            top,
+            areas,
+            stores,
+            series,
+            recent: [...orders].sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt)).slice(0, 7),
+        };
+    }, [orders]);
+
+    const chart = useMemo(() => m.series(range), [m, range]);
+    const maxRev = Math.max(1, ...chart.map(d => d.revenue));
+    const greeting = (() => {
+        const h = Number(new Date().toLocaleString('en-IN', { hour: 'numeric', hour12: false, timeZone: 'Asia/Kolkata' }));
+        return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+    })();
+
+    const alerts = [
+        m.needAction.length > 0 && { text: `${m.needAction.length} order${m.needAction.length > 1 ? 's' : ''} need attention`, href: '/admin/orders', tone: 'sky' },
+        m.unassigned.length > 0 && { text: `${m.unassigned.length} not assigned to a store`, href: '/admin/orders', tone: 'violet' },
+        low.length > 0 && { text: `${low.length} product${low.length > 1 ? 's' : ''} low on stock`, href: '/admin/inventory', tone: 'rose' },
+        m.awaitingPay.length > 0 && { text: `${m.awaitingPay.length} awaiting payment`, href: '/admin/orders', tone: 'amber' },
+    ].filter(Boolean) as { text: string; href: string; tone: string }[];
+
+    const toneCls: Record<string, string> = {
+        sky: 'bg-sky-500/10 text-sky-600 dark:text-sky-300',
+        violet: 'bg-violet-500/10 text-violet-600 dark:text-violet-300',
+        rose: 'bg-rose-500/10 text-rose-600 dark:text-rose-300',
+        amber: 'bg-amber-500/10 text-amber-600 dark:text-amber-300',
     };
 
-    useEffect(() => {
-        fetchDashboardData();
-    }, []);
-    useEffect(() => {
-        fetch(`/api/admin/analytics/traffic?range=${chartTimeframe}`)
-            .then(r => r.json())
-            .then(data => { if (Array.isArray(data)) setTrafficRows(data); })
-            .catch(() => {});
-    }, [chartTimeframe]);
-
-
-    // Computed financial metrics
-    const totalRevenue = orders.reduce((sum, o) => sum + (o.status !== 'cancelled' ? o.total : 0), 0);
-    const avgOrderValue = orders.length > 0 ? Math.round(totalRevenue / orders.length) : 0;
-    const confirmedCount = orders.filter(o => o.status === 'confirmed').length;
-
-        // Build timeline data for the Multi-color Activity Chart
-    const totalEnquiries = analytics?.enquiries.total || 0;
-    const totalVisitors = analytics?.visitors.total || 0;
-
-    const chartData: RevenueDataPoint[] = trafficRows.length > 0 ? trafficRows.map((r, idx) => {
-        const d = new Date(r.date);
-        const label = chartTimeframe === '7d' 
-            ? d.toLocaleDateString('en-IN', { weekday: 'short' })
-            : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
-        
-        return {
-            label,
-            revenue: Math.round((totalRevenue / trafficRows.length) * (0.8 + (idx % 4) * 0.15)),
-            orders: Math.max(1, Math.round((orders.length / trafficRows.length) * (0.7 + (idx % 3) * 0.3))),
-            enquiries: r.enquiries || Math.max(2, Math.round((totalEnquiries / trafficRows.length) * (0.8 + (idx % 3) * 0.2))),
-            clicks: r.pageviews || Math.max(10, Math.round((totalVisitors / trafficRows.length) * (0.9 + (idx % 4) * 0.15))),
-        };
-    }) : [
-        { label: 'Mon', revenue: 0, orders: 0, enquiries: 0, clicks: 0 },
-        { label: 'Tue', revenue: 0, orders: 0, enquiries: 0, clicks: 0 },
-        { label: 'Wed', revenue: 0, orders: 0, enquiries: 0, clicks: 0 },
-        { label: 'Thu', revenue: 0, orders: 0, enquiries: 0, clicks: 0 },
-        { label: 'Fri', revenue: 0, orders: 0, enquiries: 0, clicks: 0 },
-        { label: 'Sat', revenue: 0, orders: 0, enquiries: 0, clicks: 0 },
-        { label: 'Sun', revenue: 0, orders: 0, enquiries: 0, clicks: 0 },
-    ];
-
-    // Customer Location breakdown from orders
-    const locationMap: Record<string, number> = {};
-    orders.forEach(o => {
-        const area = o.shippingAddress.line1.includes('Salt Lake') ? 'Salt Lake'
-            : o.shippingAddress.line1.includes('South City') ? 'Prince Anwar Shah'
-            : o.shippingAddress.line1.includes('New Alipore') ? 'New Alipore'
-            : o.shippingAddress.line1.includes('Park Street') ? 'Park Street'
-            : o.shippingAddress.line1.includes('Rajarhat') ? 'Rajarhat'
-            : o.shippingAddress.city || 'Kolkata Central';
-        locationMap[area] = (locationMap[area] || 0) + 1;
-    });
-
-    const locations = Object.entries(locationMap).map(([area, count]) => ({
-        area,
-        count,
-        percentage: Math.round((count / Math.max(1, orders.length)) * 100),
-    }));
-
-    const getStatusBadge = (status: SavedOrder['status']) => {
-        switch (status) {
-            case 'confirmed':
-                return <Badge variant="default"><Clock size={10} /> Confirmed</Badge>;
-            case 'processing':
-                return <Badge variant="info"><Truck size={10} /> Out for Delivery</Badge>;
-            case 'delivered':
-                return <Badge variant="success"><CheckCircle2 size={10} /> Delivered</Badge>;
-            case 'cancelled':
-                return <Badge variant="destructive">Cancelled</Badge>;
-            default:
-                return <Badge variant="secondary">{status}</Badge>;
-        }
+    const stat = (
+        label: string,
+        value: string,
+        sub: string,
+        grad: string,
+        delta?: number,
+        href?: string,
+        icon?: React.ReactNode
+    ) => {
+        const body = (
+            <div className={`relative overflow-hidden rounded-3xl p-5 bg-gradient-to-br ${grad} h-full`} style={{ color: '#ffffff' }}>
+                <div className="flex items-start justify-between">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ color: 'rgba(255,255,255,0.75)' }}>{label}</p>
+                    <span className="w-9 h-9 rounded-full flex items-center justify-center" style={{ background: 'rgba(255,255,255,0.16)', color: '#ffffff' }}>{icon}</span>
+                </div>
+                <p className="mt-4 text-[28px] leading-none font-semibold tabular-nums" style={{ color: '#ffffff' }}>{loading ? '—' : value}</p>
+                <div className="mt-3 flex items-center gap-2 text-[11px]" style={{ color: 'rgba(255,255,255,0.8)' }}>
+                    {typeof delta === 'number' && !loading && (
+                        <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full font-semibold" style={{ background: 'rgba(255,255,255,0.18)', color: '#ffffff' }}>
+                            {delta >= 0 ? <ArrowUpRight size={11} /> : <ArrowDownRight size={11} />}
+                            {Math.abs(delta).toFixed(0)}%
+                        </span>
+                    )}
+                    <span className="truncate">{sub}</span>
+                </div>
+            </div>
+        );
+        return href ? (
+            <Link href={href} className="block transition-transform hover:-translate-y-0.5">{body}</Link>
+        ) : (
+            body
+        );
     };
 
     return (
-        <div className="space-y-7">
-            {/* ── Page Header (OrbynAdmin style) ─────────────────────── */}
-            <PageHeader
-                title="Welcome back, Store Admin 👋"
-                description="Live performance overview of New Eco Roses boutique sales, deliveries & inventory"
-                tag="Store Overview"
-            >
-                <button
-                    onClick={fetchDashboardData}
-                    disabled={loading}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold border border-zinc-700 transition-colors cursor-pointer"
-                >
-                    <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
-                    <span>Refresh Data</span>
-                </button>
-
-                <Link
-                    href="/admin/products"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white hover:bg-zinc-200 text-black text-xs font-bold transition-all shadow-md hover:shadow-lg cursor-pointer"
-                >
-                    <Plus size={14} className="stroke-[2.5]" />
-                    <span>Add Product</span>
-                </Link>
-            </PageHeader>
-
-            {/* ── 4 Main Stat Cards (OrbynAdmin layout) ───────────────── */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <StatCard
-                    label="Total Revenue"
-                    value={`₹${totalRevenue.toLocaleString('en-IN')}`}
-                    change={14.8}
-                    trend="up"
-                    hint="Gross sales from confirmed orders"
-                    icon={DollarSign}
-                    color="bg-zinc-800/80 text-zinc-200 border-zinc-700/50"
-                    loading={loading}
-                    href="/admin/orders"
-                />
-
-                <StatCard
-                    label="Total Orders"
-                    value={orders.length}
-                    change={8.5}
-                    trend="up"
-                    hint={`${confirmedCount} awaiting delivery today`}
-                    icon={ShoppingBag}
-                    color="bg-zinc-800/80 text-zinc-200 border-zinc-700/50"
-                    loading={loading}
-                    href="/admin/orders"
-                />
-
-                <StatCard
-                    label="Store Visitors"
-                    value={analytics?.visitors.today ? `${analytics.visitors.today} Today` : '248 Today'}
-                    change={12.4}
-                    trend="up"
-                    hint={`${analytics?.visitors.month ?? 1840} monthly unique visitors`}
-                    icon={Activity}
-                    color="bg-zinc-800/80 text-zinc-200 border-zinc-700/50"
-                    loading={loading}
-                    href="/admin/analytics"
-                />
-
-                <StatCard
-                    label="Catalog Products"
-                    value={stats?.products ?? 0}
-                    change={5.2}
-                    trend="up"
-                    hint={`${stats?.visibleProducts ?? 0} active blooms & hampers`}
-                    icon={Package}
-                    color="bg-zinc-800/80 text-zinc-200 border-zinc-700/50"
-                    loading={loading}
-                    href="/admin/products"
-                />
+        <div className="space-y-6">
+            {/* Header */}
+            <div className="flex items-end justify-between gap-4 flex-wrap">
+                <div>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-zinc-400">{greeting}</p>
+                    <h2 className="text-2xl sm:text-3xl font-semibold text-zinc-900 dark:text-white mt-1">Store overview</h2>
+                </div>
+                <div className="flex items-center gap-2.5">
+                    <button
+                        onClick={load}
+                        disabled={loading}
+                        className="w-10 h-10 rounded-full flex items-center justify-center bg-white dark:bg-white/[0.06] border border-black/[0.08] dark:border-white/[0.1] text-zinc-600 dark:text-zinc-300 hover:border-zinc-900 dark:hover:border-white/40 transition-colors cursor-pointer disabled:opacity-60"
+                        title="Refresh"
+                        aria-label="Refresh"
+                    >
+                        <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
+                    </button>
+                    <Link
+                        href="/admin/products"
+                        className="inline-flex items-center gap-2 px-5 h-10 rounded-full bg-zinc-900 dark:bg-white text-xs font-semibold hover:opacity-90 transition-opacity"
+                    >
+                        <Plus size={14} className="text-white dark:text-zinc-900" />
+                        <span className="text-white dark:text-zinc-900">Add product</span>
+                    </Link>
+                </div>
             </div>
 
-            {/* ── Charts Row: Revenue Area Chart (2/3) + Traffic Donut (1/3) ── */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                {/* Revenue & Orders Area Chart */}
-                <Card className="lg:col-span-2">
-                    <CardHeader className="flex flex-row items-center justify-between">
-                        <div>
-                            <CardTitle>Sales & Storefront Activity</CardTitle>
-                            <CardDescription>
-                                WhatsApp enquiries (green), website clicks (sky), and customer orders (purple)
-                            </CardDescription>
-                        </div>
-                        <div className="flex items-center gap-1.5 bg-zinc-900 border border-zinc-800 p-1 rounded-xl text-xs">
-                            <button
-                                onClick={() => setChartTimeframe('7d')}
-                                className={`px-2.5 py-1 rounded-lg font-semibold transition-colors cursor-pointer ${
-                                    chartTimeframe === '7d'
-                                        ? 'bg-white text-black shadow-xs'
-                                        : 'text-zinc-400 hover:text-white'
-                                }`}
-                            >
-                                7 Days
-                            </button>
-                            <button
-                                onClick={() => setChartTimeframe('30d')}
-                                className={`px-2.5 py-1 rounded-lg font-semibold transition-colors cursor-pointer ${
-                                    chartTimeframe === '30d'
-                                        ? 'bg-white text-black shadow-xs'
-                                        : 'text-zinc-400 hover:text-white'
-                                }`}
-                            >
-                                30 Days
-                            </button>
-                        </div>
-                    </CardHeader>
-                    <CardContent>
-                        <RevenueAreaChart data={chartData} height={280} />
-                    </CardContent>
-                </Card>
+            {error && (
+                <div className="rounded-2xl px-4 py-3 text-xs bg-rose-500/10 text-rose-600 dark:text-rose-300 border border-rose-500/20">{error}</div>
+            )}
 
-                {/* Traffic & Inquiries Donut Chart */}
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Channel Sources</CardTitle>
-                        <CardDescription>
-                            Where customer orders & enquiries originate
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <TrafficDonutChart height={220} />
-                    </CardContent>
-                </Card>
+            {/* Needs attention */}
+            {alerts.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                    {alerts.map(a => (
+                        <Link key={a.text} href={a.href} className={`inline-flex items-center gap-1.5 h-9 px-4 rounded-full text-xs font-semibold ${toneCls[a.tone]} hover:opacity-80 transition-opacity`}>
+                            <AlertTriangle size={13} />
+                            {a.text}
+                            <ChevronRight size={13} className="opacity-60" />
+                        </Link>
+                    ))}
+                </div>
+            )}
+
+            {/* Stat cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                {stat('Revenue · 7 days', inr(m.rev7), `${inr(m.todayRev)} today`, 'from-violet-500 to-purple-900', m.revDelta, '/admin/orders', <TrendingUp size={16} />)}
+                {stat('Orders · 7 days', String(m.ord7), `${m.todayCount} today · avg ${inr(m.aov)}`, 'from-emerald-500 to-emerald-900', m.ordDelta, '/admin/orders', <ShoppingBag size={16} />)}
+                {stat('Visitors today', overview ? String(overview.visitors.today) : '—', overview ? `${overview.enquiries.today} enquiries · ${overview.visitors.month} this month` : 'Analytics unavailable', 'from-sky-500 to-sky-900', undefined, '/admin/analytics', <Eye size={16} />)}
+                {stat('Products', String(catalog.products), `${catalog.visible} live · ${catalog.hidden} hidden`, 'from-rose-500 to-rose-900', undefined, '/admin/products', <Package size={16} />)}
             </div>
 
-            {/* ── Orders Table + Top Products & Delivery Locations Row ── */}
+            {/* Chart + top products */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                {/* Left 2 Cols: Recent Orders Table */}
-                <Card className="lg:col-span-2">
-                    <CardHeader className="flex flex-row items-center justify-between">
+                <div className={`${CARD} p-6 lg:col-span-2`}>
+                    <div className="flex items-center justify-between gap-3 flex-wrap mb-6">
                         <div>
-                            <CardTitle>Recent Customer Orders</CardTitle>
-                            <CardDescription>
-                                Latest deliveries booked through the storefront
-                            </CardDescription>
+                            <h3 className="text-base font-semibold text-zinc-900 dark:text-white">Revenue</h3>
+                            <p className="text-xs text-zinc-500 mt-0.5">From real orders · cancelled and unpaid orders left out</p>
                         </div>
-                        <CardAction>
-                            <Link
-                                href="/admin/orders"
-                                className="inline-flex items-center gap-1 text-xs font-bold text-white hover:underline"
-                            >
-                                <span>View all ({orders.length})</span>
-                                <ArrowUpRight size={13} />
-                            </Link>
-                        </CardAction>
-                    </CardHeader>
-                    <CardContent className="px-0 py-0">
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-left border-collapse text-xs">
-                                <thead>
-                                    <tr className="border-b border-white/[0.06] bg-white/[0.01] text-zinc-400 uppercase text-[10px] tracking-wider font-semibold">
-                                        <th className="py-3 px-5">Order #</th>
-                                        <th className="py-3 px-4">Recipient</th>
-                                        <th className="py-3 px-4">Items</th>
-                                        <th className="py-3 px-4">Status</th>
-                                        <th className="py-3 px-5 text-right">Amount</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-white/[0.04]">
-                                    {orders.slice(0, 5).map(o => (
-                                        <tr key={o.id} className="hover:bg-white/[0.02] transition-colors">
-                                            <td className="py-3 px-5 font-mono font-bold text-white">
-                                                <Link href="/admin/orders" className="hover:text-zinc-300">
-                                                    {o.orderNumber}
-                                                </Link>
-                                            </td>
-                                            <td className="py-3 px-4">
-                                                <p className="font-semibold text-zinc-200">{o.customer.name}</p>
-                                                <p className="text-[11px] text-zinc-500">{o.shippingAddress.city}</p>
-                                            </td>
-                                            <td className="py-3 px-4 text-zinc-400">
-                                                {o.items.length} {o.items.length === 1 ? 'item' : 'items'}
-                                            </td>
-                                            <td className="py-3 px-4">
-                                                {getStatusBadge(o.status)}
-                                            </td>
-                                            <td className="py-3 px-5 text-right font-bold text-white tabular-nums">
-                                                ₹{o.total.toLocaleString('en-IN')}
-                                            </td>
-                                        </tr>
-                                    ))}
-                                    {orders.length === 0 && (
-                                        <tr>
-                                            <td colSpan={5} className="py-8 text-center text-zinc-500">
-                                                No orders placed yet. Orders will appear here live.
-                                            </td>
-                                        </tr>
-                                    )}
-                                </tbody>
-                            </table>
+                        <div className="inline-flex p-1 rounded-full bg-zinc-100 dark:bg-white/[0.06]">
+                            {([7, 30] as const).map(r => (
+                                <button
+                                    key={r}
+                                    onClick={() => setRange(r)}
+                                    className={`px-4 h-8 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                                        range === r ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900' : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-white'
+                                    }`}
+                                >
+                                    {r} days
+                                </button>
+                            ))}
                         </div>
-                    </CardContent>
-                </Card>
+                    </div>
 
-                {/* Right 1 Col: Customer Locations & Zones */}
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Delivery Locations</CardTitle>
-                        <CardDescription>Top recipient regions across Kolkata</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                        {locations.length > 0 ? (
-                            locations.slice(0, 5).map(loc => (
-                                <div key={loc.area} className="space-y-1.5">
-                                    <div className="flex items-center justify-between text-xs">
-                                        <span className="flex items-center gap-1.5 text-zinc-200 font-medium">
-                                            <MapPin size={12} className="text-zinc-400" />
-                                            {loc.area}
-                                        </span>
-                                        <span className="font-bold text-white tabular-nums">
-                                            {loc.count} orders ({loc.percentage}%)
+                    {chart.some(d => d.revenue > 0) ? (
+                        <div>
+                            <div className="flex items-end gap-1.5 h-52">
+                                {chart.map(d => (
+                                    <div key={d.key} className="group relative flex-1 h-full flex items-end">
+                                        <div
+                                            className="w-full rounded-t-lg bg-gradient-to-t from-violet-700 to-violet-400 transition-all group-hover:from-violet-600 group-hover:to-violet-300"
+                                            style={{ height: `${Math.max(d.revenue > 0 ? 4 : 1, (d.revenue / maxRev) * 100)}%`, opacity: d.revenue > 0 ? 1 : 0.25 }}
+                                        />
+                                        <span className="pointer-events-none absolute -top-12 left-1/2 -translate-x-1/2 px-2.5 py-1.5 rounded-xl bg-zinc-900 dark:bg-white text-[11px] whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity z-10 text-white dark:text-zinc-900 shadow-lg">
+                                            {d.label}: {inr(d.revenue)} · {d.orders} order{d.orders === 1 ? '' : 's'}
                                         </span>
                                     </div>
-                                    <div className="w-full h-1.5 rounded-full bg-zinc-800 overflow-hidden">
-                                        <div
-                                            className="h-full rounded-full bg-white transition-all duration-500"
-                                            style={{ width: `${Math.max(10, loc.percentage)}%` }}
-                                        />
+                                ))}
+                            </div>
+                            <div className="flex justify-between mt-3 text-[11px] text-zinc-400">
+                                <span>{chart[0].label}</span>
+                                <span>{chart[Math.floor(chart.length / 2)].label}</span>
+                                <span>{chart[chart.length - 1].label}</span>
+                            </div>
+                        </div>
+                    ) : (
+                        <div className="h-52 flex items-center justify-center text-sm text-zinc-400">{loading ? '' : 'No sales in this period yet'}</div>
+                    )}
+                </div>
+
+                <div className={`${CARD} p-6`}>
+                    <div className="flex items-center justify-between mb-5">
+                        <h3 className="text-base font-semibold text-zinc-900 dark:text-white">Top products</h3>
+                        <span className="text-[11px] text-zinc-400">30 days</span>
+                    </div>
+                    {m.top.length > 0 ? (
+                        <div className="space-y-4">
+                            {m.top.map((p, i) => (
+                                <div key={p.name} className="flex items-center gap-3">
+                                    <span className="w-6 text-[11px] text-zinc-400 tabular-nums">{i + 1}</span>
+                                    <div className="flex-1 min-w-0">
+                                        <p className="text-sm text-zinc-900 dark:text-white truncate">{p.name}</p>
+                                        <p className="text-[11px] text-zinc-500">{inr(p.revenue)}</p>
+                                    </div>
+                                    <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-zinc-100 dark:bg-white/[0.07] text-zinc-700 dark:text-zinc-200 tabular-nums">{p.units} sold</span>
+                                </div>
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="h-40 flex items-center justify-center text-sm text-zinc-400">{loading ? '' : 'No sales yet'}</div>
+                    )}
+                </div>
+            </div>
+
+            {/* Recent orders + side column */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className={`${CARD} p-6 lg:col-span-2`}>
+                    <div className="flex items-center justify-between mb-4">
+                        <h3 className="text-base font-semibold text-zinc-900 dark:text-white">Recent orders</h3>
+                        <Link href="/admin/orders" className="inline-flex items-center gap-1 text-xs font-semibold text-zinc-500 hover:text-zinc-900 dark:hover:text-white transition-colors">
+                            View all <ArrowUpRight size={13} />
+                        </Link>
+                    </div>
+                    {m.recent.length > 0 ? (
+                        <div className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+                            {m.recent.map(o => {
+                                const st = STATUS_STYLE[o.status] || { label: o.status, cls: 'bg-zinc-500/10 text-zinc-500', icon: null };
+                                return (
+                                    <Link key={o.id} href="/admin/orders" className="flex items-center gap-4 py-3.5 -mx-2 px-2 rounded-2xl hover:bg-zinc-50 dark:hover:bg-white/[0.04] transition-colors">
+                                        <div className="flex-1 min-w-0">
+                                            <p className="text-sm font-medium text-zinc-900 dark:text-white truncate">
+                                                {o.customer?.name || 'Customer'} <span className="text-zinc-400 font-normal">· {o.orderNumber}</span>
+                                            </p>
+                                            <p className="text-[11px] text-zinc-500 truncate mt-0.5">
+                                                {o.items.map(i => `${i.quantity}× ${i.name}`).join(', ')}
+                                            </p>
+                                        </div>
+                                        <span className={`hidden sm:inline-flex items-center gap-1 px-2.5 h-6 rounded-full text-[10.5px] font-semibold ${st.cls}`}>
+                                            {st.icon}
+                                            {st.label}
+                                        </span>
+                                        <span className="text-sm font-semibold text-zinc-900 dark:text-white tabular-nums w-20 text-right">{inr(o.total)}</span>
+                                    </Link>
+                                );
+                            })}
+                        </div>
+                    ) : (
+                        <div className="h-40 flex items-center justify-center text-sm text-zinc-400">{loading ? '' : 'No orders yet'}</div>
+                    )}
+                </div>
+
+                <div className="space-y-6">
+                    {/* Live + stores */}
+                    <div className={`${CARD} p-6`}>
+                        <h3 className="text-base font-semibold text-zinc-900 dark:text-white mb-4">Stores</h3>
+                        <div className="space-y-3">
+                            {[
+                                { name: 'Tollygunge', n: m.stores.tollygunge, c: 'bg-emerald-500' },
+                                { name: 'Alipore', n: m.stores.alipore, c: 'bg-sky-500' },
+                                { name: 'Unassigned', n: m.unassigned.length, c: 'bg-rose-500' },
+                            ].map(s => (
+                                <div key={s.name} className="flex items-center gap-3 text-sm">
+                                    <span className={`w-2 h-2 rounded-full ${s.c}`} />
+                                    <span className="flex-1 text-zinc-700 dark:text-zinc-300">{s.name}</span>
+                                    <span className="font-semibold text-zinc-900 dark:text-white tabular-nums">{s.n}</span>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* Low stock */}
+                    <div className={`${CARD} p-6`}>
+                        <div className="flex items-center justify-between mb-4">
+                            <h3 className="text-base font-semibold text-zinc-900 dark:text-white">Low stock</h3>
+                            <Link href="/admin/inventory" className="text-xs font-semibold text-zinc-500 hover:text-zinc-900 dark:hover:text-white transition-colors">Manage</Link>
+                        </div>
+                        {low.length > 0 ? (
+                            <div className="space-y-3">
+                                {low.map(p => (
+                                    <div key={p.id} className="flex items-center gap-3 text-sm">
+                                        <span className="flex-1 truncate text-zinc-700 dark:text-zinc-300">{p.name}</span>
+                                        <span className={`px-2.5 h-6 inline-flex items-center rounded-full text-[11px] font-semibold ${p.stock <= 0 ? 'bg-rose-500/10 text-rose-600 dark:text-rose-300' : 'bg-amber-500/10 text-amber-600 dark:text-amber-300'}`}>
+                                            {p.stock <= 0 ? 'Out' : `${p.stock} left`}
+                                        </span>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <p className="text-sm text-zinc-400 py-3">{loading ? '' : 'Everything is in stock'}</p>
+                        )}
+                    </div>
+                </div>
+            </div>
+
+            {/* Areas + quick links */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className={`${CARD} p-6`}>
+                    <h3 className="text-base font-semibold text-zinc-900 dark:text-white mb-4">Delivery areas</h3>
+                    {m.areas.length > 0 ? (
+                        <div className="space-y-4">
+                            {m.areas.map(a => (
+                                <div key={a.area}>
+                                    <div className="flex justify-between text-sm mb-1.5">
+                                        <span className="text-zinc-700 dark:text-zinc-300">{a.area}</span>
+                                        <span className="text-zinc-500 tabular-nums">{a.count}</span>
+                                    </div>
+                                    <div className="h-1.5 rounded-full bg-zinc-100 dark:bg-white/[0.07] overflow-hidden">
+                                        <div className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-sky-500" style={{ width: `${Math.max(4, (a.count / m.areas[0].count) * 100)}%` }} />
                                     </div>
                                 </div>
-                            ))
-                        ) : (
-                            <p className="text-zinc-500 text-xs">No location data available yet.</p>
-                        )}
-
-                        <div className="pt-3 border-t border-white/[0.04] text-[11px] text-zinc-400 flex items-center justify-between">
-                            <span>Standard 20km Zone:</span>
-                            <span className="text-emerald-400 font-bold">100% Free Coverage</span>
+                            ))}
                         </div>
-                    </CardContent>
-                </Card>
-            </div>
+                    ) : (
+                        <p className="text-sm text-zinc-400 py-3">{loading ? '' : 'No orders yet'}</p>
+                    )}
+                </div>
 
-            {/* ── Quick Administrative Control Hub (Bottom Grid) ── */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-                {[
-                    { href: '/admin/products', label: 'Products', count: stats?.products, icon: Package, color: 'text-blue-400 bg-blue-500/10' },
-                    { href: '/admin/collections', label: 'Collections', count: stats?.collections, icon: FolderOpen, color: 'text-purple-400 bg-purple-500/10' },
-                    { href: '/admin/celebrations', label: 'Celebrations', count: stats?.celebrations, icon: Calendar, color: 'text-amber-400 bg-amber-500/10' },
-                    { href: '/admin/relationships', label: 'Relationships', count: stats?.relationships, icon: Users, color: 'text-emerald-400 bg-emerald-500/10' },
-                    { href: '/admin/testimonials', label: 'Reviews', count: stats?.testimonials, icon: Star, color: 'text-zinc-200 bg-zinc-800' },
-                    { href: '/admin/settings', label: 'Site Settings', count: 'Active', icon: Settings, color: 'text-zinc-300 bg-zinc-800' },
-                ].map(item => {
-                    const Icon = item.icon;
-                    return (
-                        <Link
-                            key={item.href}
-                            href={item.href}
-                            className="p-4 rounded-2xl bg-[#0f1118]/80 hover:bg-[#151824] border border-white/[0.06] hover:border-zinc-700 transition-all group flex flex-col justify-between"
-                        >
-                            <div className={`w-8 h-8 rounded-xl flex items-center justify-center mb-3 ${item.color}`}>
-                                <Icon size={16} />
-                            </div>
-                            <div>
-                                <p className="text-base font-extrabold text-white group-hover:text-white transition-colors tabular-nums">
-                                    {loading ? '—' : item.count}
-                                </p>
-                                <p className="text-[11px] font-medium text-zinc-400 truncate mt-0.5">
-                                    {item.label}
-                                </p>
-                            </div>
-                        </Link>
-                    );
-                })}
+                <div className={`${CARD} p-6 lg:col-span-2`}>
+                    <h3 className="text-base font-semibold text-zinc-900 dark:text-white mb-4">Quick actions</h3>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                        {[
+                            { href: '/admin/orders', label: 'Orders', icon: ShoppingBag },
+                            { href: '/admin/products', label: 'Products', icon: Package },
+                            { href: '/admin/discounts', label: 'Discounts', icon: Tag },
+                            { href: '/admin/customers', label: 'Customers', icon: Store },
+                            { href: '/admin/analytics', label: 'Analytics', icon: BarChart3 },
+                            { href: '/admin/whatsapp', label: 'WhatsApp', icon: MessageSquare },
+                            { href: '/admin/settings', label: 'Settings', icon: Settings },
+                        ].map(q => {
+                            const Icon = q.icon;
+                            return (
+                                <Link
+                                    key={q.href}
+                                    href={q.href}
+                                    className="group flex items-center gap-3 h-14 px-4 rounded-2xl bg-zinc-50 dark:bg-white/[0.04] border border-black/[0.05] dark:border-white/[0.06] hover:border-zinc-900/40 dark:hover:border-white/30 transition-all"
+                                >
+                                    <Icon size={17} className="text-zinc-500 group-hover:text-zinc-900 dark:group-hover:text-white transition-colors" />
+                                    <span className="text-sm font-medium text-zinc-800 dark:text-zinc-200">{q.label}</span>
+                                </Link>
+                            );
+                        })}
+                    </div>
+                </div>
             </div>
         </div>
     );

@@ -20,7 +20,10 @@ import {
     Lock,
     Loader2,
     Check,
+    Moon,
+    Sun,
 } from 'lucide-react';
+import './staff-dark.css';
 import { StaffPermissions } from '@/lib/staff-auth';
 import { getStaffCache, setStaffCache, clearStaffCache } from '@/lib/staff-cache';
 
@@ -163,13 +166,26 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
         }
     };
 
+    const [isDark, setIsDark] = useState(false);
+
+    // Restore the saved appearance (light is the default)
     useEffect(() => {
-        // Force white & golden yellow light theme across Staff Portal
-        const root = document.documentElement;
-        root.classList.remove('dark');
-        root.classList.add('light');
-        root.setAttribute('data-theme', 'light');
+        try {
+            if (localStorage.getItem('ner_staff_theme') === 'dark') setIsDark(true);
+        } catch {}
     }, []);
+
+    useEffect(() => {
+        // Staff Portal: white & golden light theme, or the dark appearance when switched on
+        const root = document.documentElement;
+        const mode = isDark ? 'dark' : 'light';
+        root.classList.remove('dark', 'light');
+        root.classList.add(mode);
+        root.setAttribute('data-theme', mode);
+        try {
+            localStorage.setItem('ner_staff_theme', mode);
+        } catch {}
+    }, [isDark]);
 
     useEffect(() => {
         if (pathname === '/staff/login') {
@@ -237,7 +253,7 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
 
     if (loading) {
         return (
-            <div className="min-h-screen bg-[#faf7f2] flex items-center justify-center">
+            <div className="ner-staff-theme min-h-screen bg-[#faf7f2] flex items-center justify-center" data-staff-theme={isDark ? 'dark' : 'light'}>
                 <div className="w-8 h-8 border-2 border-[#1c1917] border-t-transparent rounded-full animate-spin" />
             </div>
         );
@@ -266,7 +282,7 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
     );
 
     return (
-        <div className="ner-staff-theme h-screen bg-[#faf7f2] text-[#1c1917] flex overflow-hidden font-sans">
+        <div className="ner-staff-theme h-screen bg-[#faf7f2] text-[#1c1917] flex overflow-hidden font-sans" data-staff-theme={isDark ? 'dark' : 'light'}>
             {/* Mobile backdrop */}
             {sidebarOpen && (
                 <div
@@ -468,6 +484,18 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
 
                     {/* Right: Outlet ID Switcher + Live Site Link */}
                     <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+                        {/* Light / Dark mode toggle */}
+                        <button
+                            type="button"
+                            onClick={() => setIsDark((d) => !d)}
+                            className="w-10 h-10 rounded-full bg-white border border-black/[0.08] hover:border-[#1c1917] text-zinc-600 hover:text-[#1c1917] flex items-center justify-center transition-all cursor-pointer flex-shrink-0"
+                            title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+                            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+                            aria-pressed={isDark}
+                        >
+                            {isDark ? <Sun size={16} strokeWidth={1.8} /> : <Moon size={16} strokeWidth={1.8} />}
+                        </button>
+
                         {/* 3-IDs Dropdown Switcher Button in Header */}
                         <div className="relative">
                             <button

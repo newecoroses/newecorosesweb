@@ -82,3 +82,17 @@ Then open your browser to:
 - The public can only **read** visible data
 - Row Level Security (RLS) is enabled on all tables
 - To add more admins: create more users in Supabase Auth
+
+
+## Admin login security (required on Render)
+
+The admin password is now checked on the server and the session is a signed, HttpOnly cookie.
+
+Set these in Render → Environment:
+
+- `ADMIN_PASSWORD` – your new admin password (pick a strong one). Until this is set, the old built-in password still works and the admin panel shows an amber warning banner.
+- `ADMIN_SESSION_SECRET` – any long random string (32+ characters). Optional but recommended.
+
+After changing `ADMIN_PASSWORD`, also change the password of the Supabase user `admin@newecoroses.com` (Supabase → Authentication → Users) to the same value, so admin pages can still write through row-level security.
+
+The order, customer, upload and analytics APIs now require an admin or staff session.

@@ -3,6 +3,7 @@ import { SavedOrder, getAllOrders, saveOrder, findOrder, updateOrderStatus, assi
 import { calculateAutoDiscount } from '@/lib/coupons';
 import { logStaffActivity } from '@/lib/staff-activity';
 import { sendOrderConfirmationEmail } from '@/lib/email';
+import { guardAdmin, isAdminRequest, isStaffRequest } from '@/lib/admin-session';
 
 export async function POST(request: NextRequest) {
     try {
@@ -125,8 +126,10 @@ export async function GET(request: NextRequest) {
         const { searchParams } = new URL(request.url);
         const orderNumber = searchParams.get('orderNumber');
 
-        // If no orderNumber specified, return all orders for the admin panel
+        // If no orderNumber specified, return all orders — admin / staff only (contains customer details)
         if (!orderNumber) {
+            const denied = guardAdmin(request, { allowStaff: true });
+            if (denied) return denied;
             const orders = await getAllOrders();
             return NextResponse.json({
                 success: true,
@@ -157,6 +160,22 @@ export async function PATCH(request: NextRequest) {
     try {
         const body = await request.json();
         const { orderIdentifier, status, assignedStore, storeAcknowledged, orderId } = body;
+
+        // Only the checkout page (a customer closing / failing the payment window) may call this
+        // without signing in, and only to mark its own unpaid order as failed.
+        const privileged = isAdminRequest(request) || isStaffRequest(request);
+        if (!privileged) {
+            const id = orderIdentifier || orderId;
+            const isCustomerFail =
+                status === 'payment_failed' && typeof assignedStore === 'undefined' && storeAcknowledged !== true && !!id;
+            if (!isCustomerFail) {
+                return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+            }
+            const existing = await findOrder(String(id));
+            if (!existing || existing.status !== 'payment_pending') {
+                return NextResponse.json({ success: true, ignored: true });
+            }
+        }
 
         // Handle store assignment
         if (typeof assignedStore !== 'undefined') {
@@ -222,6 +241,8 @@ export async function PATCH(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
+    const denied = guardAdmin(request, { allowStaff: true });
+    if (denied) return denied;
     try {
         const { searchParams } = new URL(request.url);
         const orderNumber = searchParams.get('orderNumber') || searchParams.get('orderId');

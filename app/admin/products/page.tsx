@@ -281,146 +281,276 @@ export default function AdminProductsPage() {
         await supabase.from('products').update({ is_visible: nextState }).eq('id', p.id);
     };
 
-    const filtered = products.filter(p => {
-        const matchSearch = !search || p.name.toLowerCase().includes(search.toLowerCase()) || p.collection_name?.toLowerCase().includes(search.toLowerCase());
-        const matchTag = filterTag === 'All' || p.tag === filterTag;
-        const matchVisible = filterVisible === 'All' || (filterVisible === 'Visible' ? p.is_visible : !p.is_visible);
-        return matchSearch && matchTag && matchVisible;
-    });
+    // ── list state: sorting, selection, bulk actions ──────────────
+    const [sortBy, setSortBy] = useState<'order' | 'name' | 'price' | 'stock' | 'new'>('order');
+    const [selected, setSelected] = useState<Set<string>>(new Set());
+    const [bulkBusy, setBulkBusy] = useState(false);
+    const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+    const [limit, setLimit] = useState(25);
+
+    const LOW_STOCK = 5;
+    const inr = (n?: number | null) => (typeof n === 'number' ? `₹${Math.round(n).toLocaleString('en-IN')}` : '—');
+
+    const filtered = products
+        .filter(p => {
+            const q = search.trim().toLowerCase();
+            const matchSearch = !q || p.name.toLowerCase().includes(q) || (p.collection_name || '').toLowerCase().includes(q) || (p.slug || '').toLowerCase().includes(q);
+            const matchTag = filterTag === 'All' || p.tag === filterTag;
+            const matchVisible =
+                filterVisible === 'All' ||
+                (filterVisible === 'Visible' && p.is_visible) ||
+                (filterVisible === 'Hidden' && !p.is_visible) ||
+                (filterVisible === 'Low stock' && typeof p.stock === 'number' && p.stock < LOW_STOCK);
+            return matchSearch && matchTag && matchVisible;
+        })
+        .sort((a, b) => {
+            if (sortBy === 'name') return a.name.localeCompare(b.name);
+            if (sortBy === 'price') return (b.price ?? 0) - (a.price ?? 0);
+            if (sortBy === 'stock') return (a.stock ?? 0) - (b.stock ?? 0);
+            if (sortBy === 'new') return +new Date(b.created_at || 0) - +new Date(a.created_at || 0);
+            return (a.sort_order ?? 0) - (b.sort_order ?? 0);
+        });
+
+    useEffect(() => { setLimit(25); }, [search, filterTag, filterVisible, sortBy]);
+
+    const shown = filtered.slice(0, limit);
+    const allShownSelected = shown.length > 0 && shown.every(p => selected.has(p.id));
+    const liveCount = products.filter(p => p.is_visible).length;
+    const lowCount = products.filter(p => typeof p.stock === 'number' && p.stock < LOW_STOCK).length;
+
+    const flash = (msg: string) => { setSuccess(msg); setTimeout(() => setSuccess(''), 3000); };
+
+    const toggleSelect = (id: string) =>
+        setSelected(prev => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+
+    const bulkVisibility = async (visible: boolean) => {
+        const ids = Array.from(selected);
+        if (!ids.length) return;
+        setBulkBusy(true);
+        const { error: err } = await supabase.from('products').update({ is_visible: visible }).in('id', ids);
+        setBulkBusy(false);
+        if (err) { setError(err.message); return; }
+        setProducts(prev => prev.map(pr => (selected.has(pr.id) ? { ...pr, is_visible: visible } : pr)));
+        flash(`${ids.length} product${ids.length > 1 ? 's' : ''} ${visible ? 'shown on' : 'hidden from'} the website`);
+        setSelected(new Set());
+    };
+
+    const bulkTag = async (tag: string) => {
+        const ids = Array.from(selected);
+        if (!ids.length || !tag) return;
+        setBulkBusy(true);
+        const { error: err } = await supabase.from('products').update({ tag }).in('id', ids);
+        setBulkBusy(false);
+        if (err) { setError(err.message); return; }
+        setProducts(prev => prev.map(pr => (selected.has(pr.id) ? { ...pr, tag } : pr)));
+        flash(`Tag set to "${tag}" for ${ids.length} product${ids.length > 1 ? 's' : ''}`);
+        setSelected(new Set());
+    };
+
+    const bulkDelete = async () => {
+        const ids = Array.from(selected);
+        setBulkBusy(true);
+        const { error: err } = await supabase.from('products').delete().in('id', ids);
+        setBulkBusy(false);
+        setBulkDeleteOpen(false);
+        if (err) { setError(err.message); return; }
+        setProducts(prev => prev.filter(pr => !selected.has(pr.id)));
+        flash(`${ids.length} product${ids.length > 1 ? 's' : ''} deleted`);
+        setSelected(new Set());
+    };
+
+    const exportProductsCsv = () => {
+        const list = selected.size ? products.filter(pr => selected.has(pr.id)) : filtered;
+        const cell = (v: unknown) => { const t = String(v ?? ''); return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+        const head = ['Name', 'Slug', 'Collection', 'Tag', 'Price', 'Original price', 'Stock', 'Visible', 'Featured'];
+        const rows = list.map(pr => [pr.name, pr.slug, pr.collection_name, pr.tag, pr.price ?? '', pr.original_price ?? '', pr.stock, pr.is_visible ? 'Yes' : 'No', pr.is_featured ? 'Yes' : 'No']);
+        const csv = [head, ...rows].map(r => r.map(cell).join(',')).join('\n');
+        const url = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' }));
+        const a = document.createElement('a');
+        a.href = url; a.download = `products-${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    };
+
+    const CARD = 'rounded-3xl bg-white dark:bg-[#0d0f17] border border-black/[0.06] dark:border-white/[0.07]';
+    const PILL = 'h-10 rounded-full bg-zinc-100 dark:bg-white/[0.06] border border-transparent focus:border-zinc-900/30 dark:focus:border-white/30 text-sm text-zinc-900 dark:text-white focus:outline-none transition-colors';
+    const chipBtn = 'inline-flex items-center justify-center gap-2 h-9 px-4 rounded-full text-xs font-semibold transition-all cursor-pointer disabled:opacity-50';
 
     return (
-        <div className="max-w-7xl mx-auto">
+        <div className="space-y-6">
             {/* Header */}
-            <div className="flex items-center justify-between mb-6">
+            <div className="flex items-end justify-between gap-4 flex-wrap">
                 <div>
-                    <h1 className="text-2xl font-bold text-white">Products</h1>
-                    <p className="text-gray-400 text-sm mt-0.5">{products.length} total products</p>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-zinc-400">Catalog</p>
+                    <h2 className="text-2xl sm:text-3xl font-semibold text-zinc-900 dark:text-white mt-1">Products</h2>
                 </div>
-                <button onClick={openAdd} className="flex items-center gap-2 bg-white hover:bg-zinc-200 text-black font-bold px-5 py-2.5 rounded-xl text-sm transition-colors">
-                    <Plus size={16} /> Add Product
-                </button>
+                <div className="flex items-center gap-2.5">
+                    <button onClick={exportProductsCsv} className={`${chipBtn} h-10 bg-white dark:bg-white/[0.06] border border-black/[0.08] dark:border-white/[0.1] text-zinc-700 dark:text-zinc-200 hover:border-zinc-900 dark:hover:border-white/40`}>
+                        <UploadCloud size={14} className="rotate-180" /> Export CSV
+                    </button>
+                    <button onClick={openAdd} className={`${chipBtn} h-10 px-5 bg-zinc-900 dark:bg-white hover:opacity-90`}>
+                        <Plus size={14} className="text-white dark:text-zinc-900" />
+                        <span className="text-white dark:text-zinc-900">Add product</span>
+                    </button>
+                </div>
             </div>
 
-            {/* Alerts */}
             {success && (
-                <div className="bg-green-500/10 border border-green-500/20 text-green-400 text-sm rounded-xl px-4 py-3 mb-4 flex items-center gap-2">
-                    <AlertCircle size={14} /> {success}
+                <div className="rounded-2xl px-4 py-3 text-xs bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 border border-emerald-500/20 flex items-center gap-2"><AlertCircle size={14} /> {success}</div>
+            )}
+            {error && !modalOpen && (
+                <div className="rounded-2xl px-4 py-3 text-xs bg-rose-500/10 text-rose-600 dark:text-rose-300 border border-rose-500/20 flex items-center justify-between gap-3">
+                    <span>{error}</span><button onClick={() => setError('')} className="cursor-pointer" aria-label="Dismiss"><X size={14} /></button>
                 </div>
             )}
 
-            {/* Filters */}
-            <div className="flex flex-wrap gap-3 mb-6">
-                <div className="relative flex-1 min-w-48">
-                    <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
-                    <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search products..."
-                        className="w-full bg-gray-900 border border-gray-800 text-white rounded-xl pl-9 pr-4 py-2.5 text-sm focus:outline-none focus:border-zinc-400 transition-colors placeholder:text-gray-600" />
-                </div>
-                <select value={filterTag} onChange={e => setFilterTag(e.target.value)}
-                    className="bg-gray-900 border border-gray-800 text-white rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-zinc-400 transition-colors">
-                    <option value="All">All Tags</option>
-                    {TAGS.map(t => <option key={t}>{t}</option>)}
-                </select>
-                <select value={filterVisible} onChange={e => setFilterVisible(e.target.value)}
-                    className="bg-gray-900 border border-gray-800 text-white rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-zinc-400 transition-colors">
-                    <option value="All">All Visibility</option>
-                    <option value="Visible">Visible</option>
-                    <option value="Hidden">Hidden</option>
-                </select>
+            {/* Summary */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                {[
+                    { label: 'All products', value: products.length, sub: 'In the catalog', grad: 'from-violet-500 to-purple-900', f: 'All' },
+                    { label: 'Live on website', value: liveCount, sub: 'Visible to customers', grad: 'from-emerald-500 to-emerald-900', f: 'Visible' },
+                    { label: 'Hidden', value: products.length - liveCount, sub: 'Not shown', grad: 'from-sky-500 to-sky-900', f: 'Hidden' },
+                    { label: 'Low stock', value: lowCount, sub: `Fewer than ${LOW_STOCK} left`, grad: 'from-rose-500 to-rose-900', f: 'Low stock' },
+                ].map(c => (
+                    <button key={c.label} onClick={() => setFilterVisible(c.f)} className={`text-left rounded-3xl p-5 bg-gradient-to-br ${c.grad} transition-transform hover:-translate-y-0.5 cursor-pointer ${filterVisible === c.f ? 'ring-2 ring-offset-2 ring-offset-[#f6f5f2] dark:ring-offset-[#090a0f] ring-zinc-900/40 dark:ring-white/50' : ''}`} style={{ color: '#ffffff' }}>
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ color: 'rgba(255,255,255,0.75)' }}>{c.label}</p>
+                        <p className="mt-3 text-[28px] leading-none font-semibold tabular-nums" style={{ color: '#ffffff' }}>{loading ? '—' : c.value}</p>
+                        <p className="mt-2.5 text-[11px]" style={{ color: 'rgba(255,255,255,0.8)' }}>{c.sub}</p>
+                    </button>
+                ))}
             </div>
 
-            {/* Table */}
-            <div className="bg-gray-900 border border-gray-800 rounded-2xl overflow-hidden">
-                <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
-                        <thead>
-                            <tr className="border-b border-gray-800">
-                                <th className="text-left text-gray-500 text-xs uppercase tracking-wider font-medium px-5 py-4 w-14">#</th>
-                                <th className="text-left text-gray-500 text-xs uppercase tracking-wider font-medium px-5 py-4">Product</th>
-                                <th className="text-left text-gray-500 text-xs uppercase tracking-wider font-medium px-5 py-4">Collection</th>
-                                <th className="text-left text-gray-500 text-xs uppercase tracking-wider font-medium px-5 py-4">Tag</th>
-                                <th className="text-left text-gray-500 text-xs uppercase tracking-wider font-medium px-5 py-4">Stock</th>
-                                <th className="text-left text-gray-500 text-xs uppercase tracking-wider font-medium px-5 py-4">Visible</th>
-                                <th className="text-right text-gray-500 text-xs uppercase tracking-wider font-medium px-5 py-4">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {loading ? (
-                                Array.from({ length: 5 }).map((_, i) => (
-                                    <tr key={i} className="border-b border-gray-800/50">
-                                        <td colSpan={7} className="px-5 py-4">
-                                            <div className="h-4 bg-gray-800 rounded animate-pulse" />
-                                        </td>
-                                    </tr>
-                                ))
-                            ) : filtered.length === 0 ? (
-                                <tr><td colSpan={7} className="text-center text-gray-500 py-12">No products found</td></tr>
-                            ) : (
-                                filtered.map((product, idx) => (
-                                    <tr key={product.id} className="border-b border-gray-800/50 hover:bg-gray-800/30 transition-colors">
-                                        <td className="px-5 py-4 font-mono font-bold text-xs text-zinc-400">#{idx + 1}</td>
-                                        <td className="px-5 py-4">
-                                            <div className="flex items-center gap-3">
-                                                {product.image_url && (
-                                                    <div className="w-12 h-12 rounded-xl overflow-hidden bg-gray-800 flex-shrink-0 border border-zinc-700/60">
-                                                        <img
-                                                            src={product.image_url}
-                                                            alt={product.name}
-                                                            className="w-full h-full object-cover"
-                                                            onError={(e) => {
-                                                                (e.currentTarget as HTMLImageElement).src = '/images/placeholder.webp';
-                                                            }}
-                                                        />
-                                                    </div>
-                                                )}
-                                                <div>
-        <p className="text-white font-medium">{product.name}</p>
-        <div className="flex items-center gap-2 mt-0.5">
-            <span className="text-gray-500 text-xs truncate max-w-48">{product.slug}</span>
-            <a
-                href={`/product/${product.slug}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-[10px] text-zinc-300 hover:text-white bg-zinc-800 hover:bg-zinc-700 px-1.5 py-0.5 rounded border border-zinc-700 transition-colors"
-                title="View product live on website"
-            >
-                <ExternalLink size={10} />
-                <span>View</span>
-            </a>
-        </div>
-    </div>
-                                            </div>
-                                        </td>
-                                        <td className="px-5 py-4 text-gray-400">{product.collection_name ?? '—'}</td>
-                                        <td className="px-5 py-4">
-                                            <span className={`inline-flex px-2.5 py-1 rounded-lg text-xs font-medium ${product.tag === 'Best Seller' ? 'bg-zinc-800 text-zinc-300 border border-zinc-700' :
-                                                product.tag === 'New Arrival' ? 'bg-blue-500/10 text-blue-400' :
-                                                    product.tag === 'Seasonal' ? 'bg-green-500/10 text-green-400' :
-                                                        'bg-gray-700 text-gray-400'
-                                                }`}>{product.tag}</span>
-                                        </td>
-                                        <td className="px-5 py-4 text-gray-400">{product.stock}</td>
-                                        <td className="px-5 py-4">
-                                            <button onClick={() => toggleVisibility(product)} className={`w-10 h-5 rounded-full transition-colors relative ${product.is_visible ? 'bg-green-500' : 'bg-gray-700'}`}>
-                                                <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all ${product.is_visible ? 'left-5.5 left-[22px]' : 'left-0.5'}`} />
-                                            </button>
-                                        </td>
-                                        <td className="px-5 py-4">
-                                            <div className="flex items-center justify-end gap-2">
-                                                <button onClick={() => openEdit(product)} className="text-gray-500 hover:text-zinc-100 transition-colors p-1.5 hover:bg-zinc-200/10 rounded-lg">
-                                                    <Edit2 size={15} />
-                                                </button>
-                                                <button onClick={() => setDeleteId(product.id)} className="text-gray-500 hover:text-red-400 transition-colors p-1.5 hover:bg-red-400/10 rounded-lg">
-                                                    <Trash2 size={15} />
-                                                </button>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                ))
-                            )}
-                        </tbody>
-                    </table>
+            {/* Toolbar */}
+            <div className={`${CARD} p-4 sm:p-5`}>
+                <div className="flex flex-col lg:flex-row gap-3">
+                    <div className="relative flex-1">
+                        <Search size={15} className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
+                        <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search name, collection or link…" className={`${PILL} w-full pl-11 pr-10 placeholder:text-zinc-400`} />
+                        {search && <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full flex items-center justify-center text-zinc-400 hover:text-zinc-900 dark:hover:text-white cursor-pointer" aria-label="Clear search"><X size={14} /></button>}
+                    </div>
+                    <div className="grid grid-cols-3 gap-3 lg:flex">
+                        <select value={filterTag} onChange={e => setFilterTag(e.target.value)} className={`${PILL} px-4 cursor-pointer`}>
+                            <option value="All">All tags</option>
+                            {TAGS.map(t => <option key={t}>{t}</option>)}
+                        </select>
+                        <select value={filterVisible} onChange={e => setFilterVisible(e.target.value)} className={`${PILL} px-4 cursor-pointer`}>
+                            <option value="All">Any status</option>
+                            <option value="Visible">Visible</option>
+                            <option value="Hidden">Hidden</option>
+                            <option value="Low stock">Low stock</option>
+                        </select>
+                        <select value={sortBy} onChange={e => setSortBy(e.target.value as typeof sortBy)} className={`${PILL} px-4 cursor-pointer`}>
+                            <option value="order">Site order</option>
+                            <option value="new">Newest</option>
+                            <option value="name">Name A–Z</option>
+                            <option value="price">Price high–low</option>
+                            <option value="stock">Stock low–high</option>
+                        </select>
+                    </div>
                 </div>
             </div>
+
+            {/* Bulk bar */}
+            {selected.size > 0 && (
+                <div className="sticky top-2 z-20 rounded-3xl px-4 sm:px-5 py-3 bg-zinc-900 dark:bg-white shadow-[0_18px_40px_-14px_rgba(0,0,0,0.55)] flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-semibold mr-2 text-white dark:text-zinc-900">{selected.size} selected</span>
+                    <button disabled={bulkBusy} onClick={() => bulkVisibility(true)} className={`${chipBtn} bg-white/15 dark:bg-zinc-900/10 hover:bg-white/25`}><Eye size={13} className="text-white dark:text-zinc-900" /><span className="text-white dark:text-zinc-900">Show</span></button>
+                    <button disabled={bulkBusy} onClick={() => bulkVisibility(false)} className={`${chipBtn} bg-white/15 dark:bg-zinc-900/10 hover:bg-white/25`}><EyeOff size={13} className="text-white dark:text-zinc-900" /><span className="text-white dark:text-zinc-900">Hide</span></button>
+                    <select disabled={bulkBusy} value="" onChange={e => bulkTag(e.target.value)} className="h-9 px-4 rounded-full text-xs font-semibold bg-white/15 dark:bg-zinc-900/10 text-white dark:text-zinc-900 cursor-pointer focus:outline-none">
+                        <option value="" style={{ color: '#111' }}>Set tag…</option>
+                        {TAGS.map(t => <option key={t} value={t} style={{ color: '#111' }}>{t}</option>)}
+                    </select>
+                    <button onClick={exportProductsCsv} className={`${chipBtn} bg-white/15 dark:bg-zinc-900/10 hover:bg-white/25`}><span className="text-white dark:text-zinc-900">Export</span></button>
+                    <button disabled={bulkBusy} onClick={() => setBulkDeleteOpen(true)} className={`${chipBtn} bg-rose-500/90 hover:bg-rose-500`}><Trash2 size={13} style={{ color: '#fff' }} /><span style={{ color: '#fff' }}>Delete</span></button>
+                    <button onClick={() => setSelected(new Set())} className="ml-auto w-8 h-8 rounded-full flex items-center justify-center bg-white/15 dark:bg-zinc-900/10 cursor-pointer" aria-label="Clear selection"><X size={14} className="text-white dark:text-zinc-900" /></button>
+                </div>
+            )}
+
+            {/* List */}
+            <div className={`${CARD} overflow-hidden`}>
+                <div className="hidden md:grid grid-cols-[44px_2.2fr_1.1fr_0.9fr_0.8fr_0.7fr_0.7fr_92px] gap-3 items-center px-5 h-12 border-b border-black/[0.06] dark:border-white/[0.07] text-[10.5px] font-semibold uppercase tracking-[0.14em] text-zinc-400">
+                    <input type="checkbox" checked={allShownSelected} onChange={() => setSelected(allShownSelected ? new Set() : new Set(shown.map(p => p.id)))} className="w-4 h-4 accent-zinc-900 dark:accent-white cursor-pointer" aria-label="Select all" />
+                    <span>Product</span><span>Collection</span><span>Tag</span><span>Price</span><span>Stock</span><span>Live</span><span className="text-right">Actions</span>
+                </div>
+
+                {loading ? (
+                    <div className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+                        {Array.from({ length: 6 }).map((_, i) => <div key={i} className="px-5 py-5"><div className="h-10 rounded-2xl bg-zinc-100 dark:bg-white/[0.05] animate-pulse" /></div>)}
+                    </div>
+                ) : shown.length === 0 ? (
+                    <div className="py-20 text-center text-sm text-zinc-500">
+                        No products found
+                        {(search || filterTag !== 'All' || filterVisible !== 'All') && (
+                            <div><button onClick={() => { setSearch(''); setFilterTag('All'); setFilterVisible('All'); }} className="mt-3 text-xs font-semibold text-zinc-900 dark:text-white underline underline-offset-4 cursor-pointer">Clear filters</button></div>
+                        )}
+                    </div>
+                ) : (
+                    <div className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+                        {shown.map(product => {
+                            const low = typeof product.stock === 'number' && product.stock < LOW_STOCK;
+                            return (
+                                <div key={product.id} className={`grid grid-cols-[28px_1fr_auto] md:grid-cols-[44px_2.2fr_1.1fr_0.9fr_0.8fr_0.7fr_0.7fr_92px] gap-3 items-center px-4 sm:px-5 py-3.5 transition-colors hover:bg-zinc-50 dark:hover:bg-white/[0.03] ${selected.has(product.id) ? 'bg-zinc-50 dark:bg-white/[0.04]' : ''}`}>
+                                    <input type="checkbox" checked={selected.has(product.id)} onChange={() => toggleSelect(product.id)} className="w-4 h-4 accent-zinc-900 dark:accent-white cursor-pointer" aria-label={`Select ${product.name}`} />
+                                    <div className="flex items-center gap-3 min-w-0">
+                                        <div className="w-12 h-12 rounded-2xl overflow-hidden bg-zinc-100 dark:bg-white/[0.06] flex-shrink-0 ring-1 ring-black/[0.06] dark:ring-white/10">
+                                            {product.image_url && (
+                                                // eslint-disable-next-line @next/next/no-img-element
+                                                <img src={product.image_url} alt={product.name} loading="lazy" className="w-full h-full object-cover" onError={(e) => { (e.currentTarget as HTMLImageElement).style.visibility = 'hidden'; }} />
+                                            )}
+                                        </div>
+                                        <div className="min-w-0">
+                                            <p className="text-sm font-medium text-zinc-900 dark:text-white truncate">{product.name}</p>
+                                            <div className="flex items-center gap-2 mt-0.5">
+                                                <span className="text-[11px] text-zinc-500 truncate max-w-40">{product.slug}</span>
+                                                <a href={`/product/${product.slug}`} target="_blank" rel="noopener noreferrer" title="View live on website" className="inline-flex items-center gap-1 text-[10px] font-semibold text-zinc-500 hover:text-zinc-900 dark:hover:text-white transition-colors"><ExternalLink size={10} />View</a>
+                                            </div>
+                                            <div className="md:hidden mt-1 flex items-center gap-2 text-[11px] text-zinc-500">
+                                                <span className="font-semibold text-zinc-900 dark:text-white">{inr(product.price)}</span>
+                                                <span className={low ? 'text-rose-500 font-semibold' : ''}>{product.stock} in stock</span>
+                                                <button onClick={() => toggleVisibility(product)} className={`h-5 px-2 rounded-full text-[10px] font-semibold cursor-pointer ${product.is_visible ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-300' : 'bg-zinc-500/10 text-zinc-500'}`}>{product.is_visible ? 'Live' : 'Hidden'}</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <p className="hidden md:block text-xs text-zinc-600 dark:text-zinc-300 truncate">{product.collection_name || '—'}</p>
+                                    <div className="hidden md:block">
+                                        <span className={`inline-flex items-center px-2.5 h-6 rounded-full text-[10.5px] font-semibold ${product.tag === 'Best Seller' ? 'bg-violet-500/10 text-violet-600 dark:text-violet-300' : product.tag === 'New Arrival' ? 'bg-sky-500/10 text-sky-600 dark:text-sky-300' : product.tag === 'Seasonal' ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-300' : 'bg-zinc-500/10 text-zinc-500 dark:text-zinc-400'}`}>{product.tag || 'Standard'}</span>
+                                    </div>
+                                    <div className="hidden md:block text-sm tabular-nums">
+                                        <span className="font-semibold text-zinc-900 dark:text-white">{inr(product.price)}</span>
+                                        {product.original_price && product.price && product.original_price > product.price && <span className="block text-[10.5px] text-zinc-400 line-through">{inr(product.original_price)}</span>}
+                                    </div>
+                                    <p className={`hidden md:block text-sm tabular-nums ${low ? 'text-rose-500 font-semibold' : 'text-zinc-600 dark:text-zinc-300'}`}>{product.stock}{low && <span className="ml-1.5 text-[10px] uppercase tracking-wide">low</span>}</p>
+                                    <div className="hidden md:block">
+                                        <button onClick={() => toggleVisibility(product)} role="switch" aria-checked={product.is_visible} aria-label={product.is_visible ? 'Hide product' : 'Show product'} title={product.is_visible ? 'Live — click to hide' : 'Hidden — click to show'} className={`relative w-11 h-6 rounded-full transition-colors duration-300 cursor-pointer ${product.is_visible ? 'bg-emerald-500' : 'bg-zinc-300 dark:bg-white/15'}`}>
+                                            <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform duration-300 ${product.is_visible ? 'translate-x-5' : 'translate-x-0'}`} />
+                                        </button>
+                                    </div>
+                                    <div className="flex items-center justify-end gap-1.5">
+                                        <button onClick={() => openEdit(product)} title="Edit" aria-label="Edit product" className="w-9 h-9 rounded-full flex items-center justify-center text-zinc-500 hover:text-zinc-900 dark:hover:text-white bg-zinc-100 dark:bg-white/[0.06] hover:bg-zinc-200 dark:hover:bg-white/10 transition-colors cursor-pointer"><Edit2 size={14} /></button>
+                                        <button onClick={() => setDeleteId(product.id)} title="Delete" aria-label="Delete product" className="w-9 h-9 rounded-full flex items-center justify-center text-zinc-500 hover:text-rose-500 bg-zinc-100 dark:bg-white/[0.06] hover:bg-rose-500/10 transition-colors cursor-pointer"><Trash2 size={14} /></button>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                )}
+
+                {filtered.length > 0 && (
+                    <div className="flex items-center justify-between px-5 h-14 border-t border-black/[0.06] dark:border-white/[0.07] text-xs text-zinc-500">
+                        <span>Showing {Math.min(limit, filtered.length)} of {filtered.length}</span>
+                        {limit < filtered.length && <button onClick={() => setLimit(l => l + 25)} className="inline-flex items-center gap-1 font-semibold text-zinc-900 dark:text-white cursor-pointer">Show more <ChevronDown size={14} /></button>}
+                    </div>
+                )}
+            </div>
+
+            {/* Bulk delete confirm */}
+            <Modal open={bulkDeleteOpen} onClose={() => setBulkDeleteOpen(false)}>
+                <h3 className="text-white text-lg font-bold">Delete {selected.size} product{selected.size > 1 ? 's' : ''}?</h3>
+                <p className="text-gray-400 text-sm mt-2">They will be removed from the database permanently. This cannot be undone.</p>
+                <div className="flex gap-3 mt-6">
+                    <button onClick={() => setBulkDeleteOpen(false)} className="flex-1 bg-gray-800 hover:bg-gray-700 text-white font-medium py-2.5 rounded-xl text-sm transition-colors">Keep</button>
+                    <button disabled={bulkBusy} onClick={bulkDelete} className="flex-1 bg-red-500 hover:bg-red-400 text-white font-bold py-2.5 rounded-xl text-sm transition-colors disabled:opacity-60">Delete</button>
+                </div>
+            </Modal>
 
             {/* Add/Edit Modal */}
             <Modal open={modalOpen} onClose={() => setModalOpen(false)}>

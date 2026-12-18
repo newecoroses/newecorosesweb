@@ -286,6 +286,119 @@ function Donut({ items }: { items: { label: string; value: number; color: string
     );
 }
 
+/* ── Traffic by location ───────────────────────────────────── */
+type LocationData = {
+    rows: { city: string; region: string; country: string; views: number; visitors: number; percentage: number }[];
+    states: { state: string; country: string; views: number; percentage: number }[];
+    totalViews: number;
+    locatedViews: number;
+    setup: boolean;
+};
+
+const CITY_PRIORITY_ORDER = ['mumbai', 'bangalore', 'delhi', 'kolkata'];
+
+function sortCityRows(rows: LocationData['rows']): LocationData['rows'] {
+    return [...rows].sort((a, b) => {
+        const idxA = CITY_PRIORITY_ORDER.indexOf(a.city.trim().toLowerCase());
+        const idxB = CITY_PRIORITY_ORDER.indexOf(b.city.trim().toLowerCase());
+        if (idxA !== -1 || idxB !== -1) {
+            if (idxA === -1) return 1;
+            if (idxB === -1) return -1;
+            return idxA - idxB;
+        }
+        return b.views - a.views || b.visitors - a.visitors;
+    });
+}
+
+function LocationCard({ data, days, onDays, loading }: { data: LocationData | null; days: '7' | '30' | '90'; onDays: (d: '7' | '30' | '90') => void; loading: boolean }) {
+    const rows = sortCityRows(data?.rows ?? []);
+    const states = data?.states ?? [];
+    const max = Math.max(1, ...rows.map(r => r.views));
+    const sMax = Math.max(1, ...states.map(s => s.views));
+    const colors = [C.violet, C.emerald, C.sky, C.rose, C.orange];
+    const coverage = data && data.totalViews > 0 ? Math.round((data.locatedViews / data.totalViews) * 100) : 0;
+
+    return (
+        <Card
+            title="Traffic by location"
+            right={<Pills value={days} onChange={onDays} options={[{ value: '7', label: '7 days' }, { value: '30', label: '30 days' }, { value: '90', label: '90 days' }]} />}
+        >
+            {rows.length > 0 ? (
+                <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
+                    {/* Cities */}
+                    <div className="lg:col-span-3">
+                        <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.14em] text-zinc-400 font-semibold mb-4">
+                            <span>City</span>
+                            <span className="flex items-center gap-6">
+                                <span className="w-14 text-right">Visitors</span>
+                                <span className="w-12 text-right">Share</span>
+                            </span>
+                        </div>
+                        <div className="space-y-4">
+                            {rows.map((r, i) => (
+                                <div key={`${r.city}-${r.region}-${i}`}>
+                                    <div className="flex items-center justify-between gap-3 mb-1.5">
+                                        <div className="flex items-center gap-3 min-w-0">
+                                            <span className="w-5 text-[11px] text-zinc-400 tabular-nums">{i + 1}</span>
+                                            <p className="text-sm text-[#1c1917] truncate">
+                                                {r.city}
+                                                {(r.region || r.country) && (
+                                                    <span className="text-zinc-400 text-xs ml-2">{r.region || r.country}</span>
+                                                )}
+                                            </p>
+                                        </div>
+                                        <span className="flex items-center gap-6 flex-shrink-0 text-sm tabular-nums">
+                                            <span className="w-14 text-right text-[#1c1917]">{nf(r.visitors)}</span>
+                                            <span className="w-12 text-right text-zinc-500">{r.percentage}%</span>
+                                        </span>
+                                    </div>
+                                    <div className="ml-8 h-1.5 rounded-full bg-[#f3f0ea] overflow-hidden">
+                                        <div className="h-full rounded-full transition-all duration-500" style={{ width: `${Math.max(3, (r.views / max) * 100)}%`, background: colors[i % colors.length] }} />
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+
+                    {/* States */}
+                    <div className="lg:col-span-2 lg:border-l lg:border-black/[0.06] lg:pl-8">
+                        <p className="text-[11px] uppercase tracking-[0.14em] text-zinc-400 font-semibold mb-4">By state</p>
+                        <div className="space-y-4">
+                            {states.map((s, i) => (
+                                <div key={s.state}>
+                                    <div className="flex items-baseline justify-between mb-1.5 text-sm">
+                                        <span className="text-[#1c1917] truncate pr-3">{s.state}</span>
+                                        <span className="text-zinc-500 tabular-nums">{s.percentage}%</span>
+                                    </div>
+                                    <div className="h-1.5 rounded-full bg-[#f3f0ea] overflow-hidden">
+                                        <div className="h-full rounded-full transition-all duration-500" style={{ width: `${Math.max(3, (s.views / sMax) * 100)}%`, background: colors[(i + 2) % colors.length] }} />
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                        <p className="text-[11px] text-zinc-400 mt-6">
+                            Location known for {coverage}% of page views in this period.
+                        </p>
+                    </div>
+                </div>
+            ) : (
+                <div className="flex flex-col items-center justify-center text-center py-10 px-4">
+                    <p className="text-sm text-zinc-500">
+                        {loading ? '' : data?.setup ? 'Location tracking is not switched on in the database yet.' : 'No location data yet'}
+                    </p>
+                    {!loading && (
+                        <p className="text-xs text-zinc-400 mt-1.5 max-w-sm">
+                            {data?.setup
+                                ? 'Run the one-time SQL in scripts/add-analytics-location.sql, then cities will appear as new visitors arrive.'
+                                : 'Cities appear here as new visitors browse the website.'}
+                        </p>
+                    )}
+                </div>
+            )}
+        </Card>
+    );
+}
+
 /* ── Page ──────────────────────────────────────────────────── */
 export default function StaffAnalyticsPage() {
     const [range, setRange] = useState<Range>('7d');
@@ -298,6 +411,8 @@ export default function StaffAnalyticsPage() {
     const [sort, setSort] = useState<'views' | 'enquiries' | 'conversion'>('views');
     const [products, setProducts] = useState<ProductStat[]>([]);
     const [logs, setLogs] = useState<LogRow[]>([]);
+    const [locDays, setLocDays] = useState<'7' | '30' | '90'>('30');
+    const [locData, setLocData] = useState<LocationData | null>(null);
     const [live, setLive] = useState<Realtime>({ online: 0, activePages: [] });
     const [auto, setAuto] = useState(false);
     const [loading, setLoading] = useState(true);
@@ -335,6 +450,9 @@ export default function StaffAnalyticsPage() {
     useEffect(() => {
         getJson<{ hour: number; count: number }[]>(`/api/admin/analytics/hourly?type=${hourType}&days=7`, []).then(h => setHourly(Array.isArray(h) ? h : []));
     }, [hourType]);
+    useEffect(() => {
+        getJson<LocationData | null>(`/api/admin/analytics/locations?days=${locDays}`, null).then(d => setLocData(d && Array.isArray(d.rows) ? d : null));
+    }, [locDays]);
     useEffect(() => {
         getJson<ProductStat[]>(`/api/admin/analytics/products?sort=${sort}&limit=6`, []).then(p => setProducts(Array.isArray(p) ? p : []));
     }, [sort]);
@@ -592,6 +710,9 @@ export default function StaffAnalyticsPage() {
                     )}
                 </Card>
             </div>
+
+            {/* Traffic by location */}
+            <LocationCard data={locData} days={locDays} onDays={setLocDays} loading={loading} />
 
             {/* Recent enquiries */}
             <Card
