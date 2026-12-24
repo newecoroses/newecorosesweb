@@ -33,6 +33,19 @@ export async function getProductPriceOverrides(): Promise<Record<string, Product
     }
 }
 
+/** Strict read used before writing: a failed read must STOP the write, never look like "no prices". */
+async function readOverridesStrict(): Promise<Record<string, ProductPriceRecord>> {
+    const { data, error }: any = await (supabaseAdmin as any)
+        .from('site_settings')
+        .select('value')
+        .eq('key', SETTINGS_KEY)
+        .maybeSingle();
+    if (error) throw new Error(`Could not read current prices: ${error.message}`);
+    if (!data?.value) return {};
+    const map = JSON.parse(data.value);
+    return typeof map === 'object' && map !== null ? map : {};
+}
+
 export function setProductPriceOverride(
     productKey: string | string[],
     price: number,
@@ -41,7 +54,7 @@ export function setProductPriceOverride(
 ): Promise<boolean> {
     const run = async (): Promise<boolean> => {
         try {
-            const current = await getProductPriceOverrides();
+            const current = await readOverridesStrict();
             const keys = (Array.isArray(productKey) ? productKey : [productKey]).filter(Boolean);
             const updated: Record<string, ProductPriceRecord> = { ...current };
 

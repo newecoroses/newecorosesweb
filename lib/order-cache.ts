@@ -49,6 +49,13 @@ const globalForOrders = global as unknown as {
     nerOrdersMap?: Map<string, SavedOrder>;
 };
 
+// Short shared cache for the "all orders" list. Staff screens poll every few seconds and each call used to
+// scan the whole orders table; now concurrent callers share one load, reused for a few seconds.
+let allOrdersCache: { at: number; data: SavedOrder[] } | null = null;
+let allOrdersInflight: Promise<SavedOrder[]> | null = null;
+const ALL_ORDERS_TTL_MS = 4000;
+const dropAllOrdersCache = () => { allOrdersCache = null; };
+
 export const ordersStore = globalForOrders.nerOrdersMap || new Map<string, SavedOrder>();
 if (process.env.NODE_ENV !== 'production') globalForOrders.nerOrdersMap = ordersStore;
 
@@ -96,6 +103,7 @@ export function normalizeOrderNumber(input: string): string {
  * Saves order to memory AND persists to Supabase PostgreSQL table
  */
 export async function saveOrder(order: SavedOrder): Promise<void> {
+    dropAllOrdersCache();
     // 1. In-memory save
     ordersStore.set(order.orderNumber, order);
     ordersStore.set(order.id, order);
@@ -219,6 +227,16 @@ export async function findOrder(orderIdentifier: string): Promise<SavedOrder | n
  * Returns all orders (from memory + DB) for admin view
  */
 export async function getAllOrders(): Promise<SavedOrder[]> {
+    if (allOrdersCache && Date.now() - allOrdersCache.at < ALL_ORDERS_TTL_MS) return [...allOrdersCache.data];
+    if (!allOrdersInflight) {
+        allOrdersInflight = loadAllOrders()
+            .then(data => { allOrdersCache = { at: Date.now(), data }; return data; })
+            .finally(() => { allOrdersInflight = null; });
+    }
+    return [...(await allOrdersInflight)];
+}
+
+async function loadAllOrders(): Promise<SavedOrder[]> {
     const uniqueMap = new Map<string, SavedOrder>();
 
     // 1. Add memory orders
@@ -316,6 +334,7 @@ export async function acknowledgeOrderAtStore(orderIdentifier: string): Promise<
  */
 export async function deleteOrder(orderIdentifier: string): Promise<boolean> {
     if (!orderIdentifier) return false;
+    dropAllOrdersCache();
     const raw = orderIdentifier.trim();
     const normalized = normalizeOrderNumber(raw);
 

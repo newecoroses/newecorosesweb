@@ -13,7 +13,7 @@ export interface StaffActivityItem {
 }
 
 const SETTINGS_KEY = 'staff_activity_logs';
-const MAX_LOGS = 1000;
+const MAX_LOGS = 300;
 
 export async function getStaffActivityLogs(limit = 100): Promise<StaffActivityItem[]> {
     try {

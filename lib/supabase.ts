@@ -316,7 +316,7 @@ export function fetchProducts(): Promise<DBProduct[]> {
                 if (timeA !== timeB) return timeB - timeA;
                 return (b.sort_order ?? 0) - (a.sort_order ?? 0);
             });
-    }, 0);
+    }, 30_000);
 }
 
 /** Fetch visible products by tag — reuses deduplicated products query with zero extra network overhead */

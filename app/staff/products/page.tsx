@@ -927,14 +927,14 @@ export default function StaffProductsPage() {
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ productId: p.id, slug: p.slug, name: p.name, price: parsed }),
                 });
-                if (!res.ok) throw new Error('Server error');
-            } catch {
+                if (!res.ok) { const errData = await res.json().catch(() => ({} as any)); throw new Error(errData.error || 'Server error'); }
+            } catch (err: any) {
                 setProducts(prev => {
                     const reverted = prev.map(prod => prod.id === p.id ? { ...prod, price: prevPrice } : prod);
                     updateCachedState({ products: reverted });
                     return reverted;
                 });
-                showNotice(`Failed to save price for "${p.name}" — reverted.`);
+                showNotice(`Failed to save price for "${p.name}" — reverted. ${err?.message || ''}`);
             }
         });
     };
@@ -957,14 +957,14 @@ export default function StaffProductsPage() {
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ productId: p.id, slug: p.slug, name: p.name, stock: parsed }),
                 });
-                if (!res.ok) throw new Error('Server error');
-            } catch {
+                if (!res.ok) { const errData = await res.json().catch(() => ({} as any)); throw new Error(errData.error || 'Server error'); }
+            } catch (err: any) {
                 setProducts(prev => {
                     const reverted = prev.map(prod => prod.id === p.id ? { ...prod, stock: prevStock } : prod);
                     updateCachedState({ products: reverted });
                     return reverted;
                 });
-                showNotice(`Failed to save stock for "${p.name}" — reverted.`);
+                showNotice(`Failed to save stock for "${p.name}" — reverted. ${err?.message || ''}`);
             }
         });
     };
@@ -1034,8 +1034,8 @@ export default function StaffProductsPage() {
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(payload),
                 });
-                if (!res.ok) throw new Error('Server error');
-            } catch {
+                if (!res.ok) { const errData = await res.json().catch(() => ({} as any)); throw new Error(errData.error || 'Server error'); }
+            } catch (err: any) {
                 setProducts(prev => {
                     const reverted = prev
                         .map(prod => (prod.id === p.id ? { ...prod, ...prevItem } : prod))
@@ -1043,7 +1043,7 @@ export default function StaffProductsPage() {
                     updateCachedState({ products: reverted });
                     return reverted;
                 });
-                showNotice(`Failed to update Best Picks for "${p.name}" — reverted.`);
+                showNotice(`Failed to update Best Picks for "${p.name}" — reverted. ${err?.message || ''}`);
             }
         });
     };
@@ -1198,15 +1198,15 @@ export default function StaffProductsPage() {
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ addonId: addon.id, name: trimmed }),
                 });
-                if (!res.ok) throw new Error('Server error');
-            } catch {
+                if (!res.ok) { const errData = await res.json().catch(() => ({} as any)); throw new Error(errData.error || 'Server error'); }
+            } catch (err: any) {
                 setAddons(prev => {
                     const reverted = prev.map(a => a.id === addon.id ? { ...a, name: prevName } : a);
                     updateCachedState({ addons: reverted });
                     return reverted;
                 });
                 writeCachedAddonOverride(addon.id, { name: prevName });
-                showNotice(`Failed to rename "${prevName}" — reverted.`);
+                showNotice(`Failed to rename "${prevName}" — reverted. ${err?.message || ''}`);
             }
         });
     };
@@ -1231,15 +1231,15 @@ export default function StaffProductsPage() {
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ addonId: addon.id, price: parsed }),
                 });
-                if (!res.ok) throw new Error('Server error');
-            } catch {
+                if (!res.ok) { const errData = await res.json().catch(() => ({} as any)); throw new Error(errData.error || 'Server error'); }
+            } catch (err: any) {
                 setAddons(prev => {
                     const reverted = prev.map(a => a.id === addon.id ? { ...a, price: prevPrice } : a);
                     updateCachedState({ addons: reverted });
                     return reverted;
                 });
                 writeCachedAddonOverride(addon.id, { price: prevPrice });
-                showNotice(`Failed to save price for "${addon.name}" — reverted.`);
+                showNotice(`Failed to save price for "${addon.name}" — reverted. ${err?.message || ''}`);
             }
         });
     };
@@ -1262,15 +1262,15 @@ export default function StaffProductsPage() {
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ addonId: addon.id, isActive: nextActive }),
                 });
-                if (!res.ok) throw new Error('Server error');
-            } catch {
+                if (!res.ok) { const errData = await res.json().catch(() => ({} as any)); throw new Error(errData.error || 'Server error'); }
+            } catch (err: any) {
                 setAddons(prev => {
                     const reverted = prev.map(a => a.id === addon.id ? { ...a, isActive: prevActive } : a);
                     updateCachedState({ addons: reverted });
                     return reverted;
                 });
                 writeCachedAddonOverride(addon.id, { isActive: prevActive });
-                showNotice(`Failed to update visibility for "${addon.name}" — reverted.`);
+                showNotice(`Failed to update visibility for "${addon.name}" — reverted. ${err?.message || ''}`);
             }
         });
     };

@@ -256,7 +256,13 @@ export async function PATCH(request: Request) {
             
             const priceKeys = [productId, existing?.id, slug, existing?.slug].filter((k): k is string => Boolean(k));
             if (priceKeys.length > 0) {
-                await setProductPriceOverride(priceKeys, numPrice, numOrig, session.name);
+                const saved = await setProductPriceOverride(priceKeys, numPrice, numOrig, session.name);
+                if (!saved) {
+                    return NextResponse.json(
+                        { error: 'The price could not be saved to the database. Nothing was changed, please try again.' },
+                        { status: 500 }
+                    );
+                }
             }
             changesList.push(numPrice > 0 ? `Price updated to ₹${numPrice}` : 'Price removed');
         }
@@ -289,7 +295,7 @@ export async function PATCH(request: Request) {
 
         // If no DB column changes, we're done with just the price update!
         if (!hasDbColumnChanges) {
-            await logStaffActivity({
+            void logStaffActivity({
                 staffId: session.id,
                 staffName: session.name,
                 action: 'Updated Product Price',
@@ -328,7 +334,13 @@ export async function PATCH(request: Request) {
             if (delivery_note !== undefined) metaUpdates.delivery_note = String(delivery_note).slice(0, 160);
             if (variants !== undefined) metaUpdates.variants = variants;
             if (metaKeys.length > 0) {
-                await setProductMetadata(metaKeys, metaUpdates, session.name);
+                const metaSaved = await setProductMetadata(metaKeys, metaUpdates, session.name);
+                if (!metaSaved) {
+                    return NextResponse.json(
+                        { error: 'Delivery / variant settings could not be saved to the database. Please try again.' },
+                        { status: 500 }
+                    );
+                }
             }
         }
 
@@ -404,7 +416,7 @@ export async function PATCH(request: Request) {
         }
 
         // ── 5. Record Activity ──
-        await logStaffActivity({
+        void logStaffActivity({
             staffId: session.id,
             staffName: session.name,
             action: 'Updated Product',

@@ -1,0 +1,100 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Picture Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#faf9f6;color:#1c1917;padding-bottom:260px}
+header{position:sticky;top:0;z-index:10;background:rgba(250,249,246,.96);backdrop-filter:blur(6px);border-bottom:1px solid rgba(0,0,0,.08);padding:12px 20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+h1{font-size:16px;margin:0 8px 0 0;font-weight:600}select,button{font:inherit;font-size:13px;border-radius:999px;border:1px solid rgba(0,0,0,.18);background:#fff;padding:8px 14px;color:#1c1917}
+button{cursor:pointer}button:hover:not(:disabled){border-color:#1c1917}button:disabled{opacity:.45;cursor:default}button.dark{background:#1c1917;color:#fff;border-color:#1c1917}button.green{background:#16a34a;color:#fff;border-color:#16a34a}
+.sp{flex:1}.chip{font-size:12px;border-radius:999px;padding:4px 10px;background:#eee9df;color:#5c574d;white-space:nowrap}.chip.ok{background:#dcfce7;color:#166534}.chip.bad{background:#fee2e2;color:#991b1b}.chip.warn{background:#fef3c7;color:#92400e}
+main{max-width:1200px;margin:0 auto;padding:18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:14px}
+.card{background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:18px;padding:12px;display:grid;gap:10px}.card.approved{border-color:#16a34a;box-shadow:0 0 0 1px #16a34a inset}.card.rejected{border-color:#dc2626;box-shadow:0 0 0 1px #dc2626 inset}.card.applied{opacity:.6}
+.top{display:flex;align-items:center;gap:8px}.num{font-weight:700;font-size:17px;color:#1c1917}.top label{display:flex;gap:6px;align-items:center;font-size:12px;color:#6b665c;margin-left:auto}
+.pics{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pic{position:relative;border-radius:12px;overflow:hidden;background:#f3f0ea;aspect-ratio:1/1}.pic img{width:100%;height:100%;object-fit:contain;display:block;cursor:zoom-in}
+.tag{position:absolute;left:6px;top:6px;font-size:10px;background:rgba(28,25,23,.8);color:#fff;border-radius:999px;padding:2px 8px}.empty{height:100%;display:flex;align-items:center;justify-content:center;color:#a8a398;font-size:12px;text-align:center;padding:8px}
+.gen{position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;background:linear-gradient(110deg,#f3f0ea 30%,#fff 50%,#f3f0ea 70%);background-size:200% 100%;animation:sh 1.2s linear infinite;font-size:12px;color:#6b665c}
+@keyframes sh{to{background-position:-200% 0}}.spin{width:22px;height:22px;border:3px solid #d9d3c6;border-top-color:#1c1917;border-radius:50%;animation:rot .8s linear infinite}@keyframes rot{to{transform:rotate(360deg)}}
+.checks{display:flex;flex-wrap:wrap;gap:6px}.acts{display:flex;flex-wrap:wrap;gap:6px}.acts button{padding:6px 12px;font-size:12px}
+.pbox{display:none;gap:6px}.pbox.on{display:grid}textarea{width:100%;font:12px/1.4 system-ui;border:1px solid rgba(0,0,0,.15);border-radius:10px;padding:8px;resize:vertical;min-height:90px}.small{font-size:11px;color:#8a857b}
+#logwrap{position:fixed;left:0;right:0;bottom:0;background:#1c1917;color:#e7e2d8;border-top:1px solid #000;z-index:12}#logbar{display:flex;gap:10px;align-items:center;padding:8px 16px;font-size:12px;cursor:pointer}#log{height:170px;overflow:auto;padding:0 16px 10px;font:12px/1.5 ui-monospace,Consolas,monospace}#log.min{display:none}
+#big{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;z-index:30;cursor:zoom-out}#big img{max-width:94vw;max-height:94vh;border-radius:8px}
+#banner{display:none;margin:12px 18px 0;padding:10px 14px;border-radius:12px;background:#fee2e2;color:#991b1b;font-size:13px}
+@media(max-width:520px){main{grid-template-columns:1fr}}
+</style></head><body>
+<header>
+  <h1>Picture Studio</h1>
+  <select id="batch"></select>
+  <select id="model" title="Which Magic Hour model edits the picture. Paid ones need a paid Magic Hour plan.">
+    <option value="gpt-image-2">gpt-image-2 · 50 credits · paid plan</option>
+    <option value="nano-banana-2.1">nano-banana-2.1 · 50 credits · paid plan</option>
+    <option value="seedream-v4.5">seedream-v4.5 · 50 credits · paid plan</option>
+    <option value="qwen-edit">qwen-edit · 10 credits · free tier</option>
+    <option value="flux-3-klein">flux-3-klein · 5 credits · free tier</option>
+    <option value="default">default · server picks</option></select>
+  <select id="resolution"><option value="1k" selected>1k (1024px)</option><option value="2k">2k (resized to 1024)</option></select>
+  <span class="sp"></span>
+  <span class="chip" id="keychip">…</span><span class="chip" id="counts"></span>
+  <button id="gmissing" class="dark">Generate missing</button>
+  <button id="gsel">Generate selected</button>
+  <button id="appall">Approve all done</button>
+  <button id="apply" class="green">Apply approved to site</button>
+</header>
+<div id="banner"></div>
+<main id="grid"></main>
+<div id="logwrap"><div id="logbar"><b>Live log</b><span class="small" id="logsub" style="color:#a8a398"></span><span class="sp"></span><span id="logtoggle">hide</span></div><div id="log"></div></div>
+<div id="big"><img alt=""></div>
+<script>
+const $=s=>document.querySelector(s);let state=null,selected=new Set(),openPrompts=new Set(),timer=null,busy={};
+const api=(p,b)=>fetch(p,b?{method:'POST',headers:{'Content-Type':'application/json','X-Studio':'1'},body:JSON.stringify(b)}:undefined).then(r=>r.json());
+for(let i=1;i<=10;i++){const o=document.createElement('option');o.value=i;o.textContent=`Batch ${i} (${(i-1)*30+1}–${i*30})`;$('#batch').appendChild(o)}
+$('#batch').onchange=()=>{selected.clear();load()};
+function addLog(t,time){const l=$('#log');const d=document.createElement('div');d.textContent=`${time||new Date().toLocaleTimeString()}  ${t}`;l.appendChild(d);l.scrollTop=l.scrollHeight}
+$('#logbar').onclick=()=>{const l=$('#log');l.classList.toggle('min');$('#logtoggle').textContent=l.classList.contains('min')?'show':'hide'};
+function chip(t,c){return `<span class="chip ${c||''}">${t}</span>`}
+function checks(c){if(!c)return state.sharp?'':chip('checks need "sharp"','warn');
+ return chip(`${c.width}×${c.height}`,c.size1024?'ok':'warn')+chip(`white edge ${c.whiteEdge}%`,c.whiteEdge>=97?'ok':'warn')+chip(`fills ${c.coverage}%`,c.coverage>=75&&c.coverage<=90?'ok':'warn')+chip(`off-centre ${c.offCentre}%`,c.offCentre<=4?'ok':'warn')}
+function status(it){if(it.decision==='applied')return chip('replaced on site','ok');if(it.job==='running')return chip('generating…','warn');if(it.job==='queued')return chip('queued');if(it.job==='failed')return chip('failed','bad');
+ if(it.decision==='approved')return chip('approved','ok');if(it.decision==='rejected')return chip('rejected','bad');return it.hasNew?chip('ready to check'):chip('no new picture')}
+function render(){const g=$('#grid');g.innerHTML='';
+ for(const it of state.items){const c=document.createElement('div');c.className='card '+(it.decision||'');const n=it.n,run=it.job==='running'||it.job==='queued';
+  const newPane=run?`<div class="gen"><div class="spin"></div>${it.job==='running'?'Generating…'+(it.step?' ('+it.step+')':''):'Waiting in queue'}</div>`:it.hasNew?`<img src="/img/new/${n}?v=${it.newV}" data-big>`:`<div class="empty">No new picture yet</div>`;
+  const pv=it.custom||state.defaults.edit||'';
+  c.innerHTML=`<div class="top"><span class="num">#${n}</span>${status(it)}${it.decision==='applied'?'':`<label><input type="checkbox" data-sel="${n}" ${selected.has(n)?'checked':''}> select</label>`}</div>
+  <div class="pics"><div class="pic"><span class="tag">Old</span><img src="/img/old/${n}" data-big></div><div class="pic"><span class="tag">New</span>${newPane}</div></div>
+  ${it.error?`<div class="small" style="color:#991b1b">Error: ${it.error.replace(/</g,'&lt;')}</div>`:''}
+  <div class="checks">${it.hasNew?checks(it.check):''}</div>
+  <div class="acts">
+   <button data-gen="${n}" ${run||it.decision==='applied'?'disabled':''}>${it.hasNew?'Regenerate':'Generate'}</button>
+   <button data-appr="${n}" ${!it.hasNew||it.decision==='applied'?'disabled':''} class="${it.decision==='approved'?'green':''}">✓ Approve</button>
+   <button data-rej="${n}" ${!it.hasNew||it.decision==='applied'?'disabled':''}>✗ Reject</button>
+   <button data-pr="${n}">Prompt ${it.custom?'•':''}</button></div>
+  <div class="pbox ${openPrompts.has(n)?'on':''}"><textarea id="pt${n}" placeholder="Using the default prompt. Type here to use your own for this picture only.">${(it.custom||'').replace(/</g,'&lt;')}</textarea>
+   <div class="acts"><button data-psave="${n}">Save prompt</button><button data-pdef="${n}">Use default prompt</button></div>
+   <div class="small">Default: ${pv.replace(/</g,'&lt;').slice(0,160)}…</div></div>
+  <div class="small">Site file: ${it.orig.replace(/</g,'&lt;')}</div>`;g.appendChild(c)}
+ const done=state.items.filter(i=>i.hasNew).length,ap=state.items.filter(i=>i.decision==='approved').length;
+ $('#counts').textContent=`${done}/${state.items.length} have new · ${ap} approved · running ${state.running} · queued ${state.queued} · made ${state.made}`;
+ $('#keychip').textContent=state.fake?'TEST MODE (no cost)':state.keyFound?'Magic Hour key found':'No API key';$('#keychip').className='chip '+(state.fake?'warn':state.keyFound?'ok':'bad');
+ const b=$('#banner');if(!state.keyFound){b.style.display='block';b.textContent='No Magic Hour key found. Put MAGIC_HOUR_API_KEY=... in .env.local (or run  $env:MAGIC_HOUR_API_KEY="..."  in PowerShell), then start the studio again.'}else if(!state.sharp){b.style.display='block';b.style.background='#fef3c7';b.style.color='#92400e';b.textContent='The image library "sharp" was not found: run  npm install  in the project folder. Generating works, but checks and Apply need it.'}else b.style.display='none'}
+async function load(){state=await api('/api/state?batch='+$('#batch').value);render()}
+function soon(){clearTimeout(timer);timer=setTimeout(load,250)}
+$('#grid').addEventListener('click',async e=>{const t=e.target;
+ if(t.matches('img[data-big]')){$('#big img').src=t.src;$('#big').style.display='flex';return}
+ if(t.dataset.sel){const n=+t.dataset.sel;t.checked?selected.add(n):selected.delete(n);return}
+ if(t.dataset.gen){const n=+t.dataset.gen;await api('/api/generate',{numbers:[n],model:$('#model').value,resolution:$('#resolution').value,force:true});return soon()}
+ if(t.dataset.appr){const n=+t.dataset.appr,it=state.items.find(i=>i.n===n);await api('/api/decision',{n,decision:it.decision==='approved'?null:'approved'});return load()}
+ if(t.dataset.rej){const n=+t.dataset.rej,it=state.items.find(i=>i.n===n);await api('/api/decision',{n,decision:it.decision==='rejected'?null:'rejected'});return load()}
+ if(t.dataset.pr){const n=+t.dataset.pr;openPrompts.has(n)?openPrompts.delete(n):openPrompts.add(n);return render()}
+ if(t.dataset.psave){const n=+t.dataset.psave;await api('/api/prompt',{n,prompt:$('#pt'+n).value});addLog(`#${n}: prompt saved`);return load()}
+ if(t.dataset.pdef){const n=+t.dataset.pdef;await api('/api/prompt',{n,prompt:''});addLog(`#${n}: using default prompt`);return load()}});
+$('#big').onclick=e=>e.currentTarget.style.display='none';
+const gen=(nums,force)=>api('/api/generate',{numbers:nums,model:$('#model').value,resolution:$('#resolution').value,force}).then(r=>{if(r.error)addLog('ERROR: '+r.error);soon()});
+$('#gmissing').onclick=()=>gen(state.items.filter(i=>!i.hasNew&&i.hasOld&&i.job==='idle').map(i=>i.n),false);
+$('#gsel').onclick=()=>{if(!selected.size)return addLog('Tick "select" on some pictures first');if(confirm(`Generate ${selected.size} picture(s)? This uses Magic Hour credits. Existing new pictures for them are kept in a _previous folder.`))gen([...selected],true)};
+$('#appall').onclick=async()=>{for(const i of state.items)if(i.hasNew&&!i.decision&&i.job!=='running')await api('/api/decision',{n:i.n,decision:'approved'});load()};
+$('#apply').onclick=async()=>{const nums=state.items.filter(i=>i.decision==='approved').map(i=>i.n);if(!nums.length)return addLog('Nothing approved yet');
+ if(!confirm(`Replace the real site pictures for ${nums.length} approved item(s)? The old versions stay in "old images" so you can restore them.`))return;
+ const r=await api('/api/apply',{numbers:nums});const bad=r.results.filter(x=>x.error);addLog(`Applied ${r.results.length-bad.length} of ${r.results.length}`+(bad.length?` (${bad.length} failed, see above)`:''));load()};
+const es=new EventSource('/events');
+es.onmessage=m=>{const d=JSON.parse(m.data);if(d.type==='log')addLog(d.text,d.t);if(d.type==='job'){$('#logsub').textContent=`made ${d.made} · failed ${d.failedCount}`;soon()}};
+es.onerror=()=>{$('#logsub').textContent='disconnected'};
+load();
+</script></body></html>

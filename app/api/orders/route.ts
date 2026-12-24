@@ -10,7 +10,12 @@ import { consumeRewards, getRewardStatus, rewardDiscount, verifyCustomer, type R
 export async function POST(request: NextRequest) {
     try {
         const body = await request.json();
-        const { items, customer, shippingAddress, specialNote, paymentMethod, applyDiscount, status, staffName } = body;
+        const { items, customer, shippingAddress, specialNote, paymentMethod, applyDiscount } = body;
+        // Only signed-in staff/admin may choose an order status or record a staff name.
+        // Public checkout can never create an order that is already "paid" or "confirmed".
+        const privileged = isAdminRequest(request) || isStaffRequest(request);
+        const status = privileged ? body.status : undefined;
+        const staffName = privileged ? body.staffName : undefined;
 
         if (!items || items.length === 0) {
             return NextResponse.json({ success: false, error: 'No items in order' }, { status: 400 });
