@@ -174,14 +174,14 @@ function ShopContent() {
     const FilterSidebar = ({ mobile = false }: { mobile?: boolean }) => (
         <div className={mobile ? '' : 'hidden lg:block'}>
             {/* Collections */}
-            <div className="mb-8">
-                <h3 className="font-serif text-lg text-foreground mb-5">Collections</h3>
-                <div className="space-y-2">
+            <div className="mb-5">
+                <h3 className="font-serif text-base text-foreground mb-2.5">Collections</h3>
+                <div className="space-y-0.5">
                     {['All', ...collections.map((c) => c.name)].map((cat) => (
                         <button
                             key={cat}
                             onClick={() => { setActiveCollection(cat); if (mobile) setShowMobileFilter(false); }}
-                            className={`block w-full text-left px-4 py-2.5 rounded-lg text-sm transition-all duration-300 ${activeCollection === cat ? 'bg-primary text-white font-medium' : 'text-muted hover:bg-secondary hover:text-foreground'}`}
+                            className={`block w-full text-left px-3.5 py-1.5 rounded-lg text-[13.5px] transition-all duration-300 ${activeCollection === cat ? 'bg-primary text-white font-medium' : 'text-muted hover:bg-secondary hover:text-foreground'}`}
                         >
                             {cat}
                             <span className="float-right text-xs opacity-50">
@@ -193,14 +193,14 @@ function ShopContent() {
             </div>
 
             {/* Tags */}
-            <div className="mb-8 pt-6 border-t border-gray-200">
-                <h3 className="font-serif text-lg text-foreground mb-5">Filter By</h3>
-                <div className="space-y-2">
+            <div className="mb-4 pt-4 border-t border-gray-200">
+                <h3 className="font-serif text-base text-foreground mb-2.5">Filter By</h3>
+                <div className="space-y-0.5">
                     {TAG_FILTERS.map((tag) => (
                         <button
                             key={tag}
                             onClick={() => { setActiveTag(tag); if (mobile) setShowMobileFilter(false); }}
-                            className={`block w-full text-left px-4 py-2.5 rounded-lg text-sm transition-all duration-300 ${activeTag === tag ? 'bg-primary text-white font-medium' : 'text-muted hover:bg-secondary hover:text-foreground'}`}
+                            className={`block w-full text-left px-3.5 py-1.5 rounded-lg text-[13.5px] transition-all duration-300 ${activeTag === tag ? 'bg-primary text-white font-medium' : 'text-muted hover:bg-secondary hover:text-foreground'}`}
                         >
                             {tag}
                         </button>
@@ -208,17 +208,13 @@ function ShopContent() {
                 </div>
             </div>
 
-            <div className="pt-6 border-t border-gray-200">
-                <h3 className="font-serif text-lg text-foreground mb-3">Delivery</h3>
-                <p className="text-sm text-muted font-light leading-relaxed">Same-day delivery available across Kolkata.</p>
-            </div>
         </div>
     );
 
     if (loading) {
         return (
-            <div className="pt-20 sm:pt-24 lg:pt-26 pb-16 min-h-screen bg-background">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="pt-20 sm:pt-24 lg:pt-[78px] pb-10 min-h-screen bg-background">
+                <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-[50px]">
                     <div className="text-center mb-6">
                         <h1 className="font-serif text-2xl sm:text-3xl text-foreground font-bold">Our Collection</h1>
                         <p className="text-xs sm:text-sm text-muted mt-1 font-light">Thoughtfully curated luxury gifts & flowers</p>
@@ -234,30 +230,23 @@ function ShopContent() {
     }
 
     return (
-        <div className="pt-20 sm:pt-24 lg:pt-26 pb-16 min-h-screen bg-background">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                {/* Minimal Header */}
-                <div className="text-center mb-5 sm:mb-6">
-                    <h1 className="font-serif text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
-                        {isLakshmiPuja 
-                            ? 'Lakkhi Puja Specials' 
+        <div className="pt-20 sm:pt-24 lg:pt-[78px] pb-10 min-h-screen bg-background">
+            <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-[50px]">
+                {/* Compact header: title only */}
+                <div className="mb-3 sm:mb-4">
+                    <h1 className="font-serif text-xl sm:text-2xl font-bold text-foreground tracking-tight">
+                        {isLakshmiPuja
+                            ? 'Lakkhi Puja Specials'
                             : activeTag === 'Luxe'
                                 ? 'Luxe Collection'
-                                : activeCollection !== 'All' 
-                                    ? `${activeCollection} Collection` 
+                                : activeCollection !== 'All'
+                                    ? `${activeCollection} Collection`
                                     : 'Our Collection'}
                     </h1>
-                    <p className="text-xs sm:text-sm text-muted mt-0.5 font-light">
-                        {isLakshmiPuja 
-                            ? 'Auspicious fresh blooms, traditional garlands & sacred floral decor for Maa Lakshmi’s blessings' 
-                            : activeTag === 'Luxe'
-                                ? 'Curated luxury blooms, grand bouquets & opulent floral hampers above ₹1,250'
-                                : 'Thoughtfully curated luxury gifts & flowers'}
-                    </p>
                 </div>
 
                 {/* Compact Search + Mobile Filter Toggle */}
-                <div className="flex items-center gap-3 mb-6 max-w-lg mx-auto sm:mx-0">
+                <div className="flex items-center gap-3 mb-4 max-w-lg xl:hidden">
                     <div className="relative flex-grow">
                         <input
                             type="text"
@@ -278,16 +267,16 @@ function ShopContent() {
                     </button>
                 </div>
 
-                <div className="flex flex-col lg:flex-row gap-8 lg:gap-12">
+                <div className="flex flex-col lg:flex-row gap-6 lg:gap-10">
                     {/* Desktop Sidebar */}
-                    <aside className="hidden lg:block w-56 flex-shrink-0">
+                    <aside className="hidden lg:block w-52 flex-shrink-0">
                         <FilterSidebar />
                     </aside>
 
                     {/* Product Grid */}
                     <div className="flex-grow w-full">
                         {(activeCollection !== 'All' || activeTag !== 'All' || searchQuery || isLakshmiPuja) && (
-                            <div className="mb-6 flex flex-wrap items-center gap-2">
+                            <div className="mb-4 flex flex-wrap items-center gap-2">
                                 {isLakshmiPuja && (
                                     <span className="inline-flex items-center gap-1.5 bg-[#bfa81f] text-white text-xs uppercase tracking-wider font-medium px-3.5 py-1.5 rounded-full shadow-xs">
                                         🪔 Lakkhi Puja Specials
@@ -316,7 +305,7 @@ function ShopContent() {
                             </div>
                         )}
 
-                        <div className="grid grid-cols-2 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-8">
+                        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-3 sm:gap-5">
                             <AnimatePresence mode="wait">
                                 {filteredProducts.map((product, idx) => (
                                     <ProductCard key={product.id} product={product as unknown as { id: string; name: string; image_url: string; slug: string; stock: number; image_scale?: number; tag?: string }} index={idx} />

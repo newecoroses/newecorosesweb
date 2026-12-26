@@ -1,10 +1,9 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { X, MapPin, Navigation, CheckCircle2, AlertTriangle, Search, Loader2, Check } from 'lucide-react';
+import { X, MapPin, Navigation, AlertTriangle, Loader2, Check, ArrowRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { evaluatePincode, PincodeCheckResult } from '@/lib/kolkata-pincodes';
-import AnimatedDeliveryScooter from './animated-delivery-scooter';
 
 interface DeliveryLocationModalProps {
     isOpen: boolean;
@@ -13,12 +12,12 @@ interface DeliveryLocationModalProps {
 }
 
 const POPULAR_PINCODES = [
-    { code: '700040', name: 'Regent Park' },
     { code: '700053', name: 'New Alipore' },
     { code: '700033', name: 'Tollygunge' },
     { code: '700019', name: 'Ballygunge' },
     { code: '700016', name: 'Park Street' },
     { code: '700091', name: 'Salt Lake' },
+    { code: '700040', name: 'Regent Park' },
 ];
 
 export default function DeliveryLocationModal({ isOpen, onClose, onLocationSet }: DeliveryLocationModalProps) {
@@ -120,6 +119,10 @@ export default function DeliveryLocationModal({ isOpen, onClose, onLocationSet }
 
     if (!isOpen) return null;
 
+    const SERIF = { fontFamily: 'var(--font-cormorant), Georgia, serif' } as const;
+    const INK = '#1c1917';
+    const GOLD = '#bfa81f';
+
     return (
         <AnimatePresence>
             <div className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center p-0 sm:p-4">
@@ -129,170 +132,173 @@ export default function DeliveryLocationModal({ isOpen, onClose, onLocationSet }
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.2 }}
-                    className="fixed inset-0 bg-black/45 backdrop-blur-xs"
+                    className="fixed inset-0 bg-black/45 backdrop-blur-[3px]"
                     onClick={onClose}
                 />
 
-                {/* Modal Container (Secure Checkout UI Style) */}
+                {/* Modal: centred card on desktop, bottom sheet on phones */}
                 <motion.div
                     initial={{ opacity: 0, y: 30, scale: 0.98 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 30, scale: 0.98 }}
                     transition={{ duration: 0.22, ease: [0.25, 0.1, 0.25, 1] }}
-                    className="relative w-full sm:max-w-[430px] bg-white rounded-t-[24px] sm:rounded-[22px] border border-black/[0.08] shadow-[0_20px_60px_rgba(0,0,0,0.14)] z-10 overflow-hidden"
+                    className="relative w-full sm:max-w-[640px] bg-[#faf9f6] rounded-t-[28px] sm:rounded-[28px] shadow-[0_24px_70px_rgba(0,0,0,0.22)] z-10 overflow-hidden max-h-[92vh] overflow-y-auto"
                 >
+                    {/* soft gold glow, top left */}
+                    <div
+                        aria-hidden="true"
+                        className="sm:hidden pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full"
+                        style={{ background: 'radial-gradient(circle, rgba(191,168,31,0.16) 0%, rgba(191,168,31,0) 70%)' }}
+                    />
+
+                    {/* Pink lilies background, desktop only */}
+                    <div
+                        aria-hidden="true"
+                        className="hidden sm:block pointer-events-none absolute inset-0"
+                        style={{ backgroundImage: "url('/images/home/delivery-bg.webp')", backgroundSize: 'cover', backgroundPosition: 'center', backgroundRepeat: 'no-repeat' }}
+                    />
+
                     {/* Mobile drag bar */}
-                    <div className="sm:hidden flex justify-center pt-2.5 pb-1">
-                        <div className="w-10 h-1 rounded-full bg-black/15" />
+                    <div className="sm:hidden flex justify-center pt-3">
+                        <div className="w-10 h-1 rounded-full bg-black/20" />
                     </div>
 
-                    {/* Close button */}
+                    {/* Close */}
                     <button
                         type="button"
                         onClick={onClose}
-                        className="absolute top-4 right-4 z-20 w-8 h-8 rounded-full bg-[#f4f4f4] hover:bg-[#eaeaea] text-[#111] flex items-center justify-center transition-colors cursor-pointer"
+                        className="absolute top-4 right-4 sm:top-5 sm:right-5 z-20 w-9 h-9 rounded-full hover:bg-black/[0.06] text-[#1c1917] flex items-center justify-center transition-colors cursor-pointer"
                         aria-label="Close"
                     >
-                        <X size={16} className="stroke-[2.2]" />
+                        <X size={20} className="stroke-[1.8]" />
                     </button>
 
-                    {/* Modal Content */}
-                    <div className="p-6 sm:p-7 space-y-4">
-                        {/* Header */}
-                        <div>
-                            <p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#777] mb-1">
-                                Delivery Location
-                            </p>
-                            <h3 className="font-sans text-[20px] font-extrabold text-[#111] tracking-tight leading-tight">
-                                Where should we deliver?
+                    <div className="relative px-6 sm:px-14 pt-5 sm:pt-8 pb-7 sm:pb-9">
+                        {/* Brand + pin + heading */}
+                        <div className="flex flex-col items-center text-center">
+                            <span style={{ ...SERIF, color: INK, letterSpacing: '0.3em', fontSize: 22, fontWeight: 600 }}>ner</span>
+                            <span className="mt-4 w-11 h-11 rounded-full flex items-center justify-center" style={{ background: 'rgba(191,168,31,0.16)' }}>
+                                <MapPin size={20} style={{ color: GOLD }} className="stroke-[1.8]" />
+                            </span>
+                            <h3 className="mt-3 text-[26px] sm:text-[32px] leading-tight" style={{ ...SERIF, color: INK, fontWeight: 600 }}>
+                                Where are we delivering?
                             </h3>
-                            <p className="text-xs text-[#666] mt-1 font-normal">
-                                Same-day &amp; slot delivery across Kolkata from our Tollygunge &amp; New Alipore hubs.
+                            <p className="mt-1.5 text-[13px] sm:text-sm text-[#57534e]">
+                                Beautiful gifts, delivered to your doorstep.
                             </p>
                         </div>
 
-                        {/* Pincode Input Box (Checkout Field Style) */}
-                        <div className="space-y-1.5">
-                            <label className="text-xs font-bold text-[#111] flex items-center gap-1.5">
-                                <MapPin size={13} className="text-[#bfa81f]" />
-                                <span>Enter 6-digit Pincode</span>
+                        {/* Pincode */}
+                        <div className="mt-7">
+                            <label htmlFor="delivery-pincode" className="block text-[13px] font-bold mb-2" style={{ color: INK }}>
+                                Delivery Pincode
                             </label>
-                            
-                            <div className="flex items-center bg-[#f7f7f7] border border-black/[0.1] rounded-[13px] overflow-hidden focus-within:border-[#bfa81f] focus-within:ring-2 focus-within:ring-[#bfa81f]/20 transition-all shadow-2xs">
-                                <div className="flex items-center gap-1.5 px-3 py-3 border-r border-black/[0.08] bg-white flex-shrink-0 cursor-default">
-                                    <div className="w-5 h-3.5 rounded-[2px] overflow-hidden border border-black/10 flex-shrink-0">
-                                        <svg className="w-full h-full" viewBox="0 0 36 24" fill="none">
-                                            <rect width="36" height="8" fill="#FF9933" />
-                                            <rect y="8" width="36" height="8" fill="#FFFFFF" />
-                                            <rect y="16" width="36" height="8" fill="#138808" />
-                                            <circle cx="18" cy="12" r="3" fill="none" stroke="#000080" strokeWidth="0.8" />
-                                        </svg>
-                                    </div>
-                                    <span className="text-xs font-bold text-[#111]">IND</span>
+                            <div className="flex flex-col sm:flex-row gap-3">
+                                <div className="flex-1 flex items-center gap-2.5 h-[50px] px-4 rounded-full bg-white border border-black/[0.14] focus-within:border-[#bfa81f] focus-within:ring-2 focus-within:ring-[#bfa81f]/20 transition-all">
+                                    <MapPin size={17} className="text-[#57534e] stroke-[1.8] flex-shrink-0" />
+                                    <input
+                                        id="delivery-pincode"
+                                        type="text"
+                                        inputMode="numeric"
+                                        pattern="[0-9]*"
+                                        maxLength={6}
+                                        value={pincode}
+                                        onChange={(e) => performPincodeCheck(e.target.value)}
+                                        placeholder="Enter 6-digit pincode"
+                                        className="w-full text-[15px] text-[#1c1917] placeholder:text-[#8a8580] focus:outline-none bg-transparent tracking-wide"
+                                    />
                                 </div>
-
-                                <input
-                                    type="text"
-                                    inputMode="numeric"
-                                    pattern="[0-9]*"
-                                    maxLength={6}
-                                    value={pincode}
-                                    onChange={(e) => performPincodeCheck(e.target.value)}
-                                    placeholder="e.g. 700001"
-                                    className="w-full px-3 py-3 text-sm font-mono tracking-wider font-bold text-[#111] placeholder:text-gray-400 focus:outline-none bg-transparent"
-                                />
-
                                 <button
                                     type="button"
                                     disabled={pincode.length !== 6 || loading}
                                     onClick={() => performPincodeCheck(pincode)}
-                                    className="px-4 py-3 bg-[#bfa81f] hover:bg-[#a89216] disabled:opacity-40 text-white text-xs font-bold uppercase tracking-wider transition-colors flex-shrink-0 cursor-pointer"
+                                    className="h-[50px] px-7 rounded-full text-white text-[15px] font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed hover:brightness-95"
+                                    style={{ backgroundColor: GOLD }}
                                 >
-                                    {loading ? <Loader2 size={14} className="animate-spin" /> : 'Check'}
+                                    {loading ? <Loader2 size={17} className="animate-spin" /> : <>Continue <ArrowRight size={17} className="stroke-[2]" /></>}
                                 </button>
                             </div>
                         </div>
 
-                        {/* ── Status Result Alert (Matching Checkout Page Style) ── */}
-                        {checkResult && (
-                            <motion.div
-                                initial={{ opacity: 0, y: 4 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                className={`p-3.5 rounded-[13px] border ${
-                                    checkResult.isServiceable
-                                        ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-950'
-                                        : 'bg-amber-500/10 border-amber-500/25 text-amber-950'
-                                }`}
-                            >
-                                <div className="flex items-start gap-2.5">
-                                    {checkResult.isServiceable ? (
-                                        <CheckCircle2 size={17} className="text-emerald-700 stroke-[2.5] flex-shrink-0 mt-0.5" />
-                                    ) : (
-                                        <AlertTriangle size={17} className="text-amber-700 stroke-[2.2] flex-shrink-0 mt-0.5" />
-                                    )}
-                                    <div className="flex-1">
-                                        <div className="flex items-center gap-1.5 flex-wrap">
-                                            <p className="text-xs font-bold leading-tight">
-                                                {checkResult.isServiceable
-                                                    ? 'Same-Day Delivery Available'
-                                                    : 'Special Delivery Route Required'}
-                                            </p>
-                                            {checkResult.isServiceable && (
-                                                <AnimatedDeliveryScooter className="w-5 h-3.6 inline" />
-                                            )}
-                                        </div>
-                                        <p className="text-[11.5px] opacity-90 leading-snug mt-1">
-                                            {checkResult.message}
-                                        </p>
-                                        {checkResult.isServiceable && (
-                                            <button
-                                                type="button"
-                                                onClick={onClose}
-                                                className="mt-2.5 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold uppercase tracking-wider transition-colors shadow-2xs cursor-pointer"
-                                            >
-                                                <Check size={14} className="stroke-[3]" />
-                                                <span>Confirm &amp; Use Location</span>
-                                            </button>
+                        {/* Result: fixed-height slot so the card never changes size */}
+                        <div className="mt-4 h-[76px] sm:h-[68px]">
+                            {checkResult ? (
+                                <motion.div
+                                    key={checkResult.isServiceable ? 'ok' : 'no'}
+                                    initial={{ opacity: 0 }}
+                                    animate={{ opacity: 1 }}
+                                    className="h-full flex items-center gap-3 rounded-2xl px-3.5 sm:px-4"
+                                    style={{ backgroundColor: checkResult.isServiceable ? '#f1eee4' : '#fbf1dc' }}
+                                >
+                                    <span
+                                        className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0"
+                                        style={{ backgroundColor: checkResult.isServiceable ? GOLD : '#b45309' }}
+                                    >
+                                        {checkResult.isServiceable ? (
+                                            <Check size={18} className="stroke-[3]" style={{ color: '#ffffff' }} />
+                                        ) : (
+                                            <AlertTriangle size={17} className="stroke-[2.4]" style={{ color: '#ffffff' }} />
                                         )}
+                                    </span>
+                                    <div className="flex-1 min-w-0">
+                                        <p className="text-[15px] sm:text-[16px] leading-tight truncate" style={{ ...SERIF, color: INK, fontWeight: 700 }}>
+                                            {checkResult.isServiceable ? 'We Deliver Here' : 'Delivery Not Available'}
+                                        </p>
+                                        <p className="text-[11.5px] sm:text-[12px] leading-snug mt-0.5 text-[#57534e] line-clamp-2">{checkResult.message}</p>
                                     </div>
+                                    {checkResult.isServiceable && (
+                                        <button
+                                            type="button"
+                                            onClick={onClose}
+                                            className="h-10 px-4 sm:px-5 rounded-full text-[13px] sm:text-[14px] font-semibold whitespace-nowrap flex-shrink-0 transition-all cursor-pointer hover:brightness-95 active:scale-[0.98]"
+                                            style={{ backgroundColor: GOLD, color: '#ffffff' }}
+                                        >
+                                            Confirm &amp; Use
+                                        </button>
+                                    )}
+                                </motion.div>
+                            ) : (
+                                <div className="h-full flex items-center justify-center rounded-2xl border border-dashed border-black/[0.14] text-[12.5px] text-[#57534e] text-center px-4">
+                                    Enter a pincode to see if we can deliver there
                                 </div>
-                            </motion.div>
-                        )}
+                            )}
+                        </div>
 
-                        {/* Detect GPS Location Button */}
+                        {/* Use my current location */}
                         <button
                             type="button"
                             disabled={loading}
                             onClick={handleDetectLocation}
-                            className="w-full bg-white hover:bg-gray-50 border border-black/[0.12] rounded-[13px] py-2.5 px-4 text-xs font-bold text-[#111] flex items-center justify-center gap-2 transition-all cursor-pointer shadow-2xs"
+                            className="mt-4 mx-auto flex items-center justify-center gap-2.5 text-[15px] font-semibold cursor-pointer disabled:opacity-60 hover:opacity-80 transition-opacity"
+                            style={{ color: INK }}
                         >
                             {loading ? (
                                 <>
-                                    <Loader2 size={14} className="animate-spin text-[#bfa81f]" />
-                                    <span>Detecting location...</span>
+                                    <Loader2 size={18} className="animate-spin" style={{ color: GOLD }} />
+                                    <span>Detecting location…</span>
                                 </>
                             ) : (
                                 <>
-                                    <Navigation size={14} className="text-[#bfa81f]" />
-                                    <span>Use My Current Location</span>
+                                    <Navigation size={18} className="stroke-[1.7]" style={{ color: GOLD }} />
+                                    <span>Use my current location</span>
                                 </>
                             )}
                         </button>
 
-                        {/* Popular Areas Quick-Pills */}
-                        <div className="pt-2 border-t border-black/[0.07]">
-                            <p className="text-[10px] uppercase font-bold tracking-[0.14em] text-[#777] mb-2">
-                                Popular Kolkata Hubs
+                        {/* Popular locations */}
+                        <div className="mt-6 pt-6 border-t border-black/[0.09]">
+                            <p className="text-center text-[11px] font-semibold uppercase text-[#57534e] mb-4" style={{ letterSpacing: '0.24em' }}>
+                                Popular locations in Kolkata
                             </p>
-                            <div className="flex flex-wrap gap-1.5">
+                            <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
                                 {POPULAR_PINCODES.map((p) => (
                                     <button
                                         key={p.code}
                                         type="button"
                                         onClick={() => performPincodeCheck(p.code)}
-                                        className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#f7f7f7] hover:bg-[#bfa81f]/10 hover:border-[#bfa81f] border border-black/[0.08] text-[#111] transition-all cursor-pointer"
+                                        className="h-10 sm:h-11 px-2 rounded-full bg-[#f0ece3] hover:bg-[#bfa81f]/20 text-[13px] sm:text-[14px] font-medium text-[#1c1917] transition-colors cursor-pointer truncate"
                                     >
-                                        {p.name} ({p.code})
+                                        {p.name}
                                     </button>
                                 ))}
                             </div>

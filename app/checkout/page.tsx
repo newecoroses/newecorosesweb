@@ -6,6 +6,8 @@ import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCart } from '@/lib/cart-context';
 import { calculateAutoDiscount } from '@/lib/coupons';
+import { useCoupon } from '@/components/cart/use-coupon';
+import CouponBox from '@/components/cart/coupon-box';
 import {
     DELIVERY_SLOTS,
     DeliverySlotOption,
@@ -266,6 +268,7 @@ function CheckoutContent() {
     }, []);
 
     const handleToggleOffer = (apply: boolean) => {
+        if (apply) coupon.remove(); // a coupon code and the 10% offer never stack
         setIsOfferApplied(apply);
         try {
             if (apply) sessionStorage.setItem('ner_10pct_offer_applied', 'true');
@@ -275,7 +278,9 @@ function CheckoutContent() {
 
     const subtotal = items.reduce((sum, item) => sum + (Number(item.price) || 0) * item.quantity, 0);
     const eligibleDiscountAmount = useMemo(() => calculateAutoDiscount(subtotal), [subtotal]);
-    const discountAmount = isOfferApplied ? eligibleDiscountAmount : 0;
+    const coupon = useCoupon(subtotal);
+    const couponActive = coupon.applied;
+    const discountAmount = couponActive ? coupon.discount : (isOfferApplied ? eligibleDiscountAmount : 0);
     // Birthday / anniversary rewards (the server re-checks and is the final authority)
     const rewardAmount = subtotal > rewardCfg.minSubtotal ? Math.round(subtotal * (rewardCfg.percent / 100) * rewardKinds.length) : 0;
     const total = Math.max(0, subtotal - discountAmount - rewardAmount);
@@ -453,7 +458,8 @@ function CheckoutContent() {
                     specialNote: specialNotesList.join(' | '),
                     paymentMethod: 'online',
                     status: 'payment_pending',
-                    applyDiscount: isOfferApplied,
+                    applyDiscount: isOfferApplied && !couponActive,
+                    couponCode: couponActive ? coupon.code : undefined,
                     applyRewards: rewardKinds.length > 0,
                 }),
             });
@@ -519,6 +525,7 @@ function CheckoutContent() {
                     try {
                         sessionStorage.removeItem('ner_buy_now');
                         sessionStorage.removeItem('ner_10pct_offer_applied');
+                        sessionStorage.removeItem('ner_coupon_code');
                     } catch {}
                     router.push(`/order-confirmation?order=${order.orderNumber}`);
                 },
@@ -963,7 +970,7 @@ function CheckoutContent() {
                                                     <div>
                                                         <p style={{ margin: 0, fontSize: 12, fontWeight: 700, color: '#000000', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Not Serviceable{pincodeStatus.distanceKm !== undefined ? ` · ${pincodeStatus.distanceKm} km away` : ''}</p>
                                                         {pincodeStatus.area && <p style={{ margin: '2px 0 0', fontSize: 12.5, color: '#000000', fontWeight: 500 }}>📍 {pincodeStatus.area}</p>}
-                                                        <p style={{ margin: '2px 0 0', fontSize: 11.5, color: '#000000', fontWeight: 500 }}>We deliver within 15 km of Tollygunge, Kolkata only.</p>
+                                                        <p style={{ margin: '2px 0 0', fontSize: 11.5, color: '#000000', fontWeight: 500 }}>We deliver across Kolkata city only.</p>
                                                     </div>
                                                 </div>
                                             )}
@@ -1202,46 +1209,29 @@ function CheckoutContent() {
                                     ))}
                                 </ul>
 
-                                {/* 10% Discount Offer (Up to ₹120 — click Apply, never auto-applied) */}
-                                {eligibleDiscountAmount > 0 && (
-                                    <div style={{
-                                        marginTop: 14,
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'space-between',
-                                        gap: 10,
-                                        background: isOfferApplied ? '#ecfdf5' : '#fafafa',
-                                        border: isOfferApplied ? '1px solid #a7f3d0' : '1px solid rgba(0,0,0,0.12)',
-                                        borderRadius: 10,
-                                        padding: '10px 14px',
-                                    }}>
-                                        <div>
-                                            <p style={{ margin: 0, fontSize: 11.5, fontWeight: 800, color: isOfferApplied ? '#065f46' : '#111111', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                                                {isOfferApplied ? '10% Discount Applied' : '10% Off (Up to ₹120)'}
-                                            </p>
-                                            <p style={{ margin: '1px 0 0', fontSize: 11, color: isOfferApplied ? '#047857' : '#555555' }}>
-                                                {isOfferApplied
-                                                    ? `Saving ${formatPrice(eligibleDiscountAmount)} on this order`
-                                                    : `Save ${formatPrice(eligibleDiscountAmount)} — click Apply`}
-                                            </p>
-                                        </div>
-                                        {isOfferApplied ? (
-                                            <button
-                                                type="button"
-                                                onClick={() => handleToggleOffer(false)}
-                                                style={{ fontSize: 11, fontWeight: 700, color: '#dc2626', background: '#ffffff', border: '1px solid #fecaca', borderRadius: 8, padding: '6px 10px', cursor: 'pointer', textTransform: 'uppercase', letterSpacing: '0.05em' }}
-                                            >
-                                                Remove
-                                            </button>
-                                        ) : (
-                                            <button
-                                                type="button"
-                                                onClick={() => handleToggleOffer(true)}
-                                                style={{ fontSize: 11, fontWeight: 700, color: '#ffffff', background: '#bfa81f', border: 'none', borderRadius: 8, padding: '7px 12px', cursor: 'pointer', textTransform: 'uppercase', letterSpacing: '0.06em' }}
-                                            >
-                                                Apply
-                                            </button>
-                                        )}
+                                {/* Coupon box: type a code, or "View available coupons" (the 10% offer is listed there) */}
+                                {subtotal > 0 && (
+                                    <div style={{ marginTop: 14 }}>
+                                        <CouponBox
+                                            subtotal={subtotal}
+                                            applied={couponActive}
+                                            code={coupon.code}
+                                            discount={coupon.discount}
+                                            busy={coupon.busy}
+                                            message={coupon.message}
+                                            onApply={async (c) => {
+                                                const ok = await coupon.apply(c);
+                                                if (ok) handleToggleOffer(false);
+                                                return ok;
+                                            }}
+                                            onRemove={coupon.remove}
+                                            offer={eligibleDiscountAmount > 0 ? {
+                                                amount: eligibleDiscountAmount,
+                                                applied: isOfferApplied,
+                                                onApply: () => handleToggleOffer(true),
+                                                onRemove: () => handleToggleOffer(false),
+                                            } : null}
+                                        />
                                     </div>
                                 )}
 
@@ -1249,7 +1239,7 @@ function CheckoutContent() {
                                 <div className="ner-wc-sum">
                                     <div className="ner-wc-sum-row"><span>Subtotal</span><strong style={{ color: '#000000' }}>{formatPrice(subtotal)}</strong></div>
                                     {discountAmount > 0 && (
-                                        <div className="ner-wc-sum-row"><span>10% Discount (Max ₹120)</span><strong style={{ color: '#047857' }}>−{formatPrice(discountAmount)}</strong></div>
+                                        <div className="ner-wc-sum-row"><span>{couponActive ? `Coupon ${coupon.code}` : '10% Discount (Max ₹120)'}</span><strong style={{ color: '#047857' }}>−{formatPrice(discountAmount)}</strong></div>
                                     )}
                                     {rewardAmount > 0 && (
                                         <div className="ner-wc-sum-row"><span>{rewardKinds.includes('birthday') && rewardKinds.includes('anniversary') ? 'Birthday + Anniversary reward' : rewardKinds[0] === 'birthday' ? 'Birthday reward' : 'Anniversary reward'} ({rewardCfg.percent * rewardKinds.length}%)</span><strong style={{ color: '#047857' }}>−{formatPrice(rewardAmount)}</strong></div>
@@ -1288,7 +1278,7 @@ function CheckoutContent() {
                                         )}
                                         <div>
                                             <dt>Delivery area</dt>
-                                            <dd>{pincodeStatus?.status === 'serviceable' ? `${pincodeStatus.area || ''}, Kolkata` : 'Within 15 km of Tollygunge, Kolkata'}</dd>
+                                            <dd>{pincodeStatus?.status === 'serviceable' ? `${pincodeStatus.area || ''}, Kolkata` : 'Kolkata city'}</dd>
                                         </div>
                                         <div>
                                             <dt>Payment</dt>

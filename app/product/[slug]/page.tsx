@@ -765,101 +765,6 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
                             </div>
                         )}
 
-                        {/* Buttons: DM Sans Medium (Add to Cart transforms into +/- in-cart quantity controller) */}
-                        {hasPrice ? (
-                            <div className="space-y-2 mb-3 mt-1">
-                                <div className="hidden md:flex items-center gap-3">
-                                    {/* Add to Cart / Interactive In-Cart Quantity Button */}
-                                    {currentCartQty === 0 ? (
-                                        <button
-                                            type="button"
-                                            onClick={handleAddToCart}
-                                            style={FONT_DM_SANS}
-                                            className="font-dm-sans font-medium flex-1 bg-[#2d3a27] hover:bg-[#222c1e] text-white h-[48px] px-6 rounded-full text-xs sm:text-sm tracking-wide flex items-center justify-center gap-2 shadow-sm hover:shadow transition-all duration-300 cursor-pointer active:scale-[0.99]"
-                                        >
-                                            <ShoppingCart size={16} />
-                                            <span>Add to Cart</span>
-                                        </button>
-                                    ) : (
-                                        <div 
-                                            style={FONT_DM_SANS} 
-                                            className="font-dm-sans font-medium flex-1 h-[48px] bg-[#2d3a27] text-white rounded-full px-3 flex items-center justify-between shadow-sm transition-all select-none"
-                                        >
-                                            <button
-                                                type="button"
-                                                onClick={() => {
-                                                    const targetId = cartItem?.id || variantItemId;
-                                                    if (currentCartQty <= 1) {
-                                                        removeItem(targetId);
-                                                    } else {
-                                                        updateQuantity(targetId, currentCartQty - 1);
-                                                    }
-                                                }}
-                                                className="w-8 h-8 rounded-full hover:bg-white/20 active:scale-95 flex items-center justify-center text-white transition-all cursor-pointer"
-                                                aria-label="Decrease quantity in cart"
-                                            >
-                                                <Minus size={15} />
-                                            </button>
-
-                                            <div className="flex items-center gap-1.5 px-1">
-                                                <span className="text-sm font-semibold">{currentCartQty}</span>
-                                                <span className="text-[11px] text-white/80 font-normal">in cart</span>
-                                            </div>
-
-                                            <button
-                                                type="button"
-                                                onClick={() => {
-                                                    const targetId = cartItem?.id || variantItemId;
-                                                    updateQuantity(targetId, currentCartQty + 1);
-                                                }}
-                                                className="w-8 h-8 rounded-full hover:bg-white/20 active:scale-95 flex items-center justify-center text-white transition-all cursor-pointer"
-                                                aria-label="Increase quantity in cart"
-                                            >
-                                                <Plus size={15} />
-                                            </button>
-                                        </div>
-                                    )}
-
-                                    {/* Buy Now: DM Sans Medium */}
-                                    <button
-                                        type="button"
-                                        onClick={handleBuyNow}
-                                        style={FONT_DM_SANS}
-                                        className="font-dm-sans font-medium flex-1 bg-white hover:bg-black/[0.04] text-[#1c1917] border border-[#2d3a27] h-[48px] px-6 rounded-full text-xs sm:text-sm tracking-wide flex items-center justify-center gap-2 transition-all duration-300 cursor-pointer active:scale-[0.99]"
-                                    >
-                                        <span style={FONT_DM_SANS} className="font-dm-sans font-medium">Buy Now</span>
-                                    </button>
-                                </div>
-
-                                {/* WhatsApp Concierge Enquiry: DM Sans */}
-                                <a
-                                    href={whatsappLink}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    onClick={() => trackEnquiry(product.id, product.name)}
-                                    style={FONT_DM_SANS}
-                                    className="font-dm-sans font-medium w-full flex items-center justify-center gap-1.5 py-1 text-[11px] sm:text-xs text-gray-500 hover:text-gray-800 transition-colors"
-                                >
-                                    <WhatsappIcon size={13} className="text-[#25D366]" />
-                                    <span style={FONT_DM_SANS}>Have a special request? Ask our florist on WhatsApp</span>
-                                </a>
-                            </div>
-                        ) : (
-                            <div className="space-y-2 mb-2.5">
-                                <a
-                                    href={whatsappLink}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    onClick={() => trackEnquiry(product.id, product.name)}
-                                    style={FONT_DM_SANS}
-                                    className="font-dm-sans font-medium w-full flex items-center justify-center gap-2 py-3 px-6 rounded-full bg-[#2d3a27] hover:bg-[#222c1e] text-white text-xs sm:text-sm tracking-wide shadow-sm hover:shadow transition-all"
-                                >
-                                    <WhatsappIcon size={18} className="text-[#25D366]" />
-                                    <span style={FONT_DM_SANS} className="font-dm-sans font-medium">Enquire Price &amp; Availability</span>
-                                </a>
-                            </div>
-                        )}
-
                         {/* Trust Badges Strip: DM Sans (Shifted upwards with reduced space) */}
                         <div style={FONT_DM_SANS} className="font-dm-sans grid grid-cols-3 divide-x divide-gray-200/90 pt-2 pb-2 border-t border-b border-gray-200/60 text-center">
                             <div className="flex flex-col items-center gap-1 px-1">
@@ -974,6 +879,104 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
                                     );
                                 })}
                             </div>
+                        </div>
+                        {/* Add to Cart / Buy Now — stays pinned to the bottom of the screen while the details scroll,
+                            then scrolls away together with the panel once its end is reached (desktop). */}
+                        <div className="md:sticky md:bottom-0 md:z-30 md:bg-[#faf8f5] md:pt-3 md:pb-2 md:mt-4 md:border-t md:border-black/[0.07]">
+                            {/* Buttons: DM Sans Medium (Add to Cart transforms into +/- in-cart quantity controller) */}
+                            {hasPrice ? (
+                                <div className="space-y-2 mb-3 mt-1">
+                                    <div className="hidden md:flex items-center gap-3">
+                                        {/* Add to Cart / Interactive In-Cart Quantity Button */}
+                                        {currentCartQty === 0 ? (
+                                            <button
+                                                type="button"
+                                                onClick={handleAddToCart}
+                                                style={FONT_DM_SANS}
+                                                className="font-dm-sans font-medium flex-1 bg-[#2d3a27] hover:bg-[#222c1e] text-white h-[48px] px-6 rounded-full text-xs sm:text-sm tracking-wide flex items-center justify-center gap-2 shadow-sm hover:shadow transition-all duration-300 cursor-pointer active:scale-[0.99]"
+                                            >
+                                                <ShoppingCart size={16} />
+                                                <span>Add to Cart</span>
+                                            </button>
+                                        ) : (
+                                            <div 
+                                                style={FONT_DM_SANS} 
+                                                className="font-dm-sans font-medium flex-1 h-[48px] bg-[#2d3a27] text-white rounded-full px-3 flex items-center justify-between shadow-sm transition-all select-none"
+                                            >
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        const targetId = cartItem?.id || variantItemId;
+                                                        if (currentCartQty <= 1) {
+                                                            removeItem(targetId);
+                                                        } else {
+                                                            updateQuantity(targetId, currentCartQty - 1);
+                                                        }
+                                                    }}
+                                                    className="w-8 h-8 rounded-full hover:bg-white/20 active:scale-95 flex items-center justify-center text-white transition-all cursor-pointer"
+                                                    aria-label="Decrease quantity in cart"
+                                                >
+                                                    <Minus size={15} />
+                                                </button>
+
+                                                <div className="flex items-center gap-1.5 px-1">
+                                                    <span className="text-sm font-semibold">{currentCartQty}</span>
+                                                    <span className="text-[11px] text-white/80 font-normal">in cart</span>
+                                                </div>
+
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        const targetId = cartItem?.id || variantItemId;
+                                                        updateQuantity(targetId, currentCartQty + 1);
+                                                    }}
+                                                    className="w-8 h-8 rounded-full hover:bg-white/20 active:scale-95 flex items-center justify-center text-white transition-all cursor-pointer"
+                                                    aria-label="Increase quantity in cart"
+                                                >
+                                                    <Plus size={15} />
+                                                </button>
+                                            </div>
+                                        )}
+
+                                        {/* Buy Now: DM Sans Medium */}
+                                        <button
+                                            type="button"
+                                            onClick={handleBuyNow}
+                                            style={FONT_DM_SANS}
+                                            className="font-dm-sans font-medium flex-1 bg-white hover:bg-black/[0.04] text-[#1c1917] border border-[#2d3a27] h-[48px] px-6 rounded-full text-xs sm:text-sm tracking-wide flex items-center justify-center gap-2 transition-all duration-300 cursor-pointer active:scale-[0.99]"
+                                        >
+                                            <span style={FONT_DM_SANS} className="font-dm-sans font-medium">Buy Now</span>
+                                        </button>
+                                    </div>
+
+                                    {/* WhatsApp Concierge Enquiry: DM Sans */}
+                                    <a
+                                        href={whatsappLink}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        onClick={() => trackEnquiry(product.id, product.name)}
+                                        style={FONT_DM_SANS}
+                                        className="font-dm-sans font-medium w-full flex items-center justify-center gap-1.5 py-1 text-[11px] sm:text-xs text-gray-500 hover:text-gray-800 transition-colors"
+                                    >
+                                        <WhatsappIcon size={13} className="text-[#25D366]" />
+                                        <span style={FONT_DM_SANS}>Have a special request? Ask our florist on WhatsApp</span>
+                                    </a>
+                                </div>
+                            ) : (
+                                <div className="space-y-2 mb-2.5">
+                                    <a
+                                        href={whatsappLink}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        onClick={() => trackEnquiry(product.id, product.name)}
+                                        style={FONT_DM_SANS}
+                                        className="font-dm-sans font-medium w-full flex items-center justify-center gap-2 py-3 px-6 rounded-full bg-[#2d3a27] hover:bg-[#222c1e] text-white text-xs sm:text-sm tracking-wide shadow-sm hover:shadow transition-all"
+                                    >
+                                        <WhatsappIcon size={18} className="text-[#25D366]" />
+                                        <span style={FONT_DM_SANS} className="font-dm-sans font-medium">Enquire Price &amp; Availability</span>
+                                    </a>
+                                </div>
+                            )}
                         </div>
                     </div>
                 </div>

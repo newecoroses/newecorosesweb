@@ -6,13 +6,14 @@ import { PageHeader } from '@/components/admin/ui/page-header';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/admin/ui/card';
 import { Badge } from '@/components/admin/ui/badge';
 import { AUTO_DISCOUNT_PERCENT, AUTO_DISCOUNT_MAX } from '@/lib/coupons';
+import CouponManager from '@/components/admin/coupon-manager';
 
 export default function AdminDiscountsPage() {
     return (
         <div className="space-y-6">
             <PageHeader
                 title="Discounts & Offers"
-                description="Storewide automatic discount rule for the storefront"
+                description="Coupon codes customers can type, and the storewide 10% offer"
                 tag="E-Commerce"
             />
 
@@ -21,7 +22,7 @@ export default function AdminDiscountsPage() {
                 {[
                     { label: 'Active Rule', value: `${AUTO_DISCOUNT_PERCENT}% Off`, icon: Percent },
                     { label: 'Max Discount Cap', value: `₹${AUTO_DISCOUNT_MAX}`, icon: IndianRupee },
-                    { label: 'Promo Codes', value: 'Removed', icon: Ban },
+                    { label: 'Promo Codes', value: 'Typed at cart', icon: Ban },
                     { label: 'Application', value: 'Automatic', icon: CheckCircle2 },
                 ].map(item => (
                     <Card key={item.label}>
@@ -40,8 +41,18 @@ export default function AdminDiscountsPage() {
 
             <Card>
                 <CardHeader>
+                    <CardTitle>Coupon Codes</CardTitle>
+                    <CardDescription>Create codes that customers type into the &ldquo;Have a coupon code?&rdquo; box in the cart and checkout.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <CouponManager />
+                </CardContent>
+            </Card>
+
+            <Card>
+                <CardHeader>
                     <CardTitle>Automatic Storewide Discount</CardTitle>
-                    <CardDescription>All manual discount codes have been removed. Every eligible order receives a flat {AUTO_DISCOUNT_PERCENT}% discount capped at ₹{AUTO_DISCOUNT_MAX}.</CardDescription>
+                    <CardDescription>Customers press Apply for it (it is not applied by itself). Every eligible order receives a flat {AUTO_DISCOUNT_PERCENT}% discount capped at ₹{AUTO_DISCOUNT_MAX}.</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <div className="p-5 rounded-2xl bg-[#0f1118] border border-white/[0.08] space-y-3">

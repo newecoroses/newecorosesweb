@@ -18,8 +18,21 @@ const STACK = ['Next.js', 'React', 'TypeScript', 'Tailwind CSS', 'Supabase', 'Po
 
 export default function DeveloperPage() {
     return (
-        <main className="min-h-screen bg-[#faf9f6] pt-28 sm:pt-36 pb-28 px-5 sm:px-6" style={{ color: '#1c1917' }}>
-            <div className="max-w-[1080px] mx-auto">
+        <main className="relative overflow-hidden min-h-screen bg-[#faf9f6] pt-28 sm:pt-36 pb-16 sm:pb-20 px-5 sm:px-6" style={{ color: '#1c1917' }}>
+            {/* Lily background: sits behind the top of the page and fades into the cream below */}
+            <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-[64px] h-[500px] sm:h-[640px]"
+                style={{
+                    backgroundImage: "url('/images/developer/developer-bg.webp')",
+                    backgroundSize: 'cover',
+                    backgroundPosition: 'right top',
+                    backgroundRepeat: 'no-repeat',
+                    WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, #000 14%, #000 58%, transparent 100%)',
+                    maskImage: 'linear-gradient(to bottom, transparent 0%, #000 14%, #000 58%, transparent 100%)',
+                }}
+            />
+            <div className="relative max-w-[1080px] mx-auto">
                 <header className="pb-10 sm:pb-14 border-b border-black/[0.1]">
                     <p className="text-[11px] font-medium uppercase tracking-[0.24em] text-[#bfa81f]">Crafted by</p>
                     <h1 className="font-sans font-semibold tracking-[-0.035em] leading-[1.02] text-[44px] sm:text-[76px] mt-4" style={{ color: '#1c1917' }}>
@@ -51,7 +64,27 @@ export default function DeveloperPage() {
                         Every part of this website, from the storefront and checkout to the customer accounts and the admin and staff panels, was designed and built by Aditya for New Eco Roses.
                     </p>
 
-                    <h2 className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#8a857b] md:pt-1.5">What was built</h2>
+                    <div className="relative hidden md:block">
+                        <h2 className="relative z-10 text-[11px] font-medium uppercase tracking-[0.18em] text-[#8a857b] md:pt-1.5">What was built</h2>
+                        {/* Second lily: starts at the very left edge of the screen, fills the empty space beside the list and melts into the page colour on every side */}
+                        <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute top-0 bottom-0 max-h-[680px]"
+                            style={{
+                                left: 'calc(-1 * (max(0px, (100vw - 1080px) / 2) + 1.5rem))',
+                                width: 'calc(max(0px, (100vw - 1080px) / 2) + 1.5rem + 300px)',
+                                backgroundImage: "url('/images/developer/developer-bg-2.webp')",
+                                backgroundSize: 'auto 100%',
+                                backgroundPosition: 'left top',
+                                backgroundRepeat: 'no-repeat',
+                                WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, #000 22%, #000 74%, transparent 100%), linear-gradient(to right, #000 52%, transparent 100%)',
+                                maskImage: 'linear-gradient(to bottom, transparent 0%, #000 22%, #000 74%, transparent 100%), linear-gradient(to right, #000 52%, transparent 100%)',
+                                WebkitMaskComposite: 'source-in',
+                                maskComposite: 'intersect',
+                            }}
+                        />
+                    </div>
+                    <h2 className="md:hidden text-[11px] font-medium uppercase tracking-[0.18em] text-[#8a857b]">What was built</h2>
                     <div className="divide-y divide-black/[0.08] border-y border-black/[0.08]">
                         {BUILT.map((b, i) => (
                             <div key={b.t} className="py-6 grid sm:grid-cols-[40px_200px_1fr] gap-x-4 gap-y-1">
@@ -70,6 +103,7 @@ export default function DeveloperPage() {
                     </ul>
                 </div>
             </div>
+
         </main>
     );
 }

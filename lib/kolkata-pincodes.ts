@@ -1,6 +1,8 @@
-// ── Kolkata Delivery Pincode Checker (15km radius from Tollygunge) ─────────────
-// Store center: Tollygunge / Regent Park, Kolkata (22.4988° N, 88.3475° E)
-// Maximum serviceable radius: 15.0 km
+// ── Kolkata Delivery Pincode Checker ──────────────────────────────────────────
+// We deliver across the whole of Kolkata city (no distance limit).
+// Serviceable = any Kolkata city pincode (700001 to 700107) plus the extra
+// pincodes listed in SERVICEABLE_KOLKATA_PINCODES. Outer suburbs listed in
+// OUTSIDE_RADIUS_PINCODES (Baranagar, Baguiati, Khardah, New Town ...) are not served.
 
 export interface PincodeInfo {
   area: string;
@@ -20,6 +22,8 @@ export interface PincodeCheckResult {
 
 // ── Verified Serviceable Pincodes within 15 km of Tollygunge ──────────────────
 export const SERVICEABLE_KOLKATA_PINCODES: Record<string, PincodeInfo> = {
+  // Added by request: Rajarhat Gopalpur (outside the 700001-700107 city range)
+  '700135': { area: 'Rajarhat Gopalpur', dist: 0 },
   // Tollygunge & Immediate Surrounds (0 - 3 km)
   '700033': { area: 'Tollygunge / Prince Anwar Shah Road', dist: 0.1 },
   '700040': { area: 'Regent Park / Kudghat / Ranikuthi', dist: 1.6 },
@@ -120,21 +124,13 @@ export const SERVICEABLE_KOLKATA_PINCODES: Record<string, PincodeInfo> = {
 
 // ── Known Unserviceable Pincodes Outside 15 km Radius ────────────────────────
 export const OUTSIDE_RADIUS_PINCODES: Record<string, PincodeInfo> = {
-  '700028': { area: 'Dum Dum', dist: 18.1 },
-  '700030': { area: 'Dum Dum Cantonment', dist: 17.9 },
   '700035': { area: 'Alambazar / Dunlop', dist: 17.0 },
   '700036': { area: 'Baranagar / Bonhooghly', dist: 15.8 },
   '700049': { area: 'Nimta / Belgharia East', dist: 19.7 },
   '700051': { area: 'Birati / Gouripur', dist: 20.8 },
-  '700052': { area: 'Kolkata Airport', dist: 20.0 },
-  '700056': { area: 'Belgharia', dist: 18.7 },
   '700057': { area: 'Ariadaha', dist: 19.2 },
   '700058': { area: 'Kamarhati', dist: 19.8 },
   '700059': { area: 'Kaikhali / Teghoria', dist: 17.5 },
-  '700074': { area: 'Nagerbazar / Motijheel', dist: 16.6 },
-  '700076': { area: 'Dakshineswar', dist: 17.8 },
-  '700097': { area: 'Baguiati / Jora Mandir', dist: 15.6 },
-  '700102': { area: 'Rajarhat / Chinar Park', dist: 16.8 },
   '700108': { area: 'Dunlop Bridge', dist: 17.1 },
   '700109': { area: 'Panihati', dist: 21.0 },
   '700110': { area: 'Sodepur', dist: 22.5 },
@@ -145,7 +141,6 @@ export const OUTSIDE_RADIUS_PINCODES: Record<string, PincodeInfo> = {
   '700117': { area: 'Khardah Station', dist: 25.1 },
   '700120': { area: 'Barrackpore', dist: 31.0 },
   '700124': { area: 'Barasat', dist: 28.5 },
-  '700135': { area: 'Rajarhat Gopalpur', dist: 18.2 },
   '700136': { area: 'New Town Action Area 2', dist: 18.8 },
   '700144': { area: 'Baruipur', dist: 19.2 },
   '700154': { area: 'Champahati', dist: 18.0 },
@@ -154,7 +149,11 @@ export const OUTSIDE_RADIUS_PINCODES: Record<string, PincodeInfo> = {
   '700160': { area: 'New Town Action Area 3', dist: 21.5 },
 };
 
-export const MAX_DELIVERY_RADIUS_KM = 15.0;
+export const MAX_DELIVERY_RADIUS_KM = 15.0; // kept for older imports, no longer used for the check
+
+/** Kolkata city postal range. */
+const KOLKATA_CITY_FIRST = 700001;
+const KOLKATA_CITY_LAST = 700107;
 
 /**
  * Checks a pincode string and returns full serviceability details.
@@ -192,7 +191,7 @@ export function evaluatePincode(rawInput: string): PincodeCheckResult {
       city: '',
       state: '',
       status: 'unserviceable',
-      message: 'Delivery is currently available exclusively in Kolkata within 15 km of Tollygunge.',
+      message: 'We currently deliver only within Kolkata city. Please enter a Kolkata pincode (700xxx).',
     };
   }
 
@@ -207,7 +206,7 @@ export function evaluatePincode(rawInput: string): PincodeCheckResult {
       area: serviceableInfo.area,
       distanceKm: serviceableInfo.dist,
       status: 'serviceable',
-      message: `Delivery available to ${serviceableInfo.area}, Kolkata (~${serviceableInfo.dist} km from Tollygunge).`,
+      message: `Delivery available to ${serviceableInfo.area}, Kolkata.`,
     };
   }
 
@@ -222,17 +221,31 @@ export function evaluatePincode(rawInput: string): PincodeCheckResult {
       area: outsideInfo.area,
       distanceKm: outsideInfo.dist,
       status: 'unserviceable',
-      message: `Delivery to ${outsideInfo.area} (${outsideInfo.dist} km) is outside our 15km radius from Tollygunge.`,
+      message: `${outsideInfo.area} is outside Kolkata city, so we can't deliver there yet.`,
     };
   }
 
-  // Any other 700xxx not in the within-15km list
+  // Any other pincode inside the Kolkata city range: deliverable
+  const n = Number(pin);
+  if (n >= KOLKATA_CITY_FIRST && n <= KOLKATA_CITY_LAST) {
+    return {
+      isValidFormat: true,
+      isServiceable: true,
+      city: 'Kolkata',
+      state: 'West Bengal',
+      area: `Kolkata ${pin}`,
+      status: 'serviceable',
+      message: `We deliver across Kolkata city, including ${pin}.`,
+    };
+  }
+
+  // Any other 700xxx outside the city range
   return {
     isValidFormat: true,
     isServiceable: false,
     city: 'Kolkata',
     state: 'West Bengal',
     status: 'unserviceable',
-    message: `PIN ${pin} is outside our current 15 km delivery radius from Tollygunge, Kolkata.`,
+    message: `PIN ${pin} is outside Kolkata city, so we can't deliver there yet.`,
   };
 }

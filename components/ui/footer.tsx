@@ -243,7 +243,7 @@ export default function Footer() {
                         </a>
                         <Link href="/developer" className="nf-pill inline-flex items-center gap-2 h-7 pl-1 pr-3 rounded-full text-[11px]" aria-label="About the developer">
                             <span className="w-5 h-5 rounded-full flex items-center justify-center text-[8px] font-bold" style={{ backgroundColor: INK, color: '#ffffff' }}>AC</span>
-                            Aditya Choudhury
+                            Developer
                         </Link>
                     </div>
 

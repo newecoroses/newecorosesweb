@@ -42,6 +42,8 @@ import {
 } from '@/lib/addons';
 import { useLiveAddons } from '@/lib/use-live-addons';
 import { calculateAutoDiscount } from '@/lib/coupons';
+import { useCoupon } from '@/components/cart/use-coupon';
+import CouponBox from '@/components/cart/coupon-box';
 import {
     DELIVERY_SLOTS,
     DeliverySlotOption,
@@ -374,6 +376,7 @@ export default function CartPage() {
     };
 
     const handleToggleOffer = (apply: boolean) => {
+        if (apply) coupon.remove(); // a coupon code and the 10% offer never stack
         setIsOfferApplied(apply);
         try {
             if (apply) sessionStorage.setItem('ner_10pct_offer_applied', 'true');
@@ -452,7 +455,9 @@ export default function CartPage() {
         return calculateAutoDiscount(subtotal);
     }, [subtotal, hasUnpricedItems]);
 
-    const discountAmount = isOfferApplied ? eligibleDiscountAmount : 0;
+    const coupon = useCoupon(hasUnpricedItems ? 0 : subtotal);
+    const couponActive = coupon.applied && !hasUnpricedItems;
+    const discountAmount = couponActive ? coupon.discount : (isOfferApplied ? eligibleDiscountAmount : 0);
 
     const totalBill = Math.max(0, subtotal - discountAmount);
 
@@ -1652,54 +1657,28 @@ export default function CartPage() {
                                 )}
                             </div>
 
-                            {/* 2. 10% Instant Discount Offer (Up to ₹120 — click Apply, never auto-applied) */}
-                            {eligibleDiscountAmount > 0 && (
-                                <div className={`border rounded-[16px] p-3.5 flex items-center justify-between gap-3 shadow-2xs transition-colors ${
-                                    isOfferApplied
-                                        ? 'bg-emerald-50/80 border-emerald-200'
-                                        : 'bg-white border-black/[0.08]'
-                                }`}>
-                                    <div className="flex items-center gap-3">
-                                        <div className={`w-8 h-8 rounded-full border flex items-center justify-center flex-shrink-0 ${
-                                            isOfferApplied
-                                                ? 'bg-emerald-100 text-emerald-700 border-emerald-200'
-                                                : 'bg-gray-100 text-black border-black/[0.08]'
-                                        }`}>
-                                            <Tag size={15} className="stroke-[2.3]" />
-                                        </div>
-                                        <div>
-                                            <div className={`text-[13px] font-bold tracking-tight ${
-                                                isOfferApplied ? 'text-emerald-900' : 'text-[#111]'
-                                            }`}>
-                                                {isOfferApplied ? '10% Discount Applied' : '10% Off (Up to ₹120)'}
-                                            </div>
-                                            <p className={`text-[11px] font-medium leading-tight ${
-                                                isOfferApplied ? 'text-emerald-700' : 'text-[#666]'
-                                            }`}>
-                                                {isOfferApplied
-                                                    ? `Saving ₹${eligibleDiscountAmount.toLocaleString('en-IN')} on this order`
-                                                    : `Save ₹${eligibleDiscountAmount.toLocaleString('en-IN')} on your order`}
-                                            </p>
-                                        </div>
-                                    </div>
-                                    {isOfferApplied ? (
-                                        <button
-                                            type="button"
-                                            onClick={() => handleToggleOffer(false)}
-                                            className="px-3 py-1.5 rounded-lg text-xs font-bold text-rose-600 bg-white border border-rose-200 hover:bg-rose-50 transition-colors cursor-pointer"
-                                        >
-                                            Remove
-                                        </button>
-                                    ) : (
-                                        <button
-                                            type="button"
-                                            onClick={() => handleToggleOffer(true)}
-                                            className="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#bfa81f] hover:bg-[#a89216] text-white transition-colors cursor-pointer shadow-2xs"
-                                        >
-                                            Apply
-                                        </button>
-                                    )}
-                                </div>
+                            {/* 2. Coupon box: type a code, or "View available coupons" (the 10% offer is listed there) */}
+                            {!hasUnpricedItems && subtotal > 0 && (
+                                <CouponBox
+                                    subtotal={subtotal}
+                                    applied={couponActive}
+                                    code={coupon.code}
+                                    discount={coupon.discount}
+                                    busy={coupon.busy}
+                                    message={coupon.message}
+                                    onApply={async (c) => {
+                                        const ok = await coupon.apply(c);
+                                        if (ok) handleToggleOffer(false);
+                                        return ok;
+                                    }}
+                                    onRemove={coupon.remove}
+                                    offer={eligibleDiscountAmount > 0 ? {
+                                        amount: eligibleDiscountAmount,
+                                        applied: isOfferApplied,
+                                        onApply: () => handleToggleOffer(true),
+                                        onRemove: () => handleToggleOffer(false),
+                                    } : null}
+                                />
                             )}
 
                             {/* 3. Total Bill Card (Reference Image 1) */}
@@ -1753,7 +1732,7 @@ export default function CartPage() {
                                         </div>
                                         {discountAmount > 0 && (
                                             <div className="flex justify-between text-emerald-700 font-bold">
-                                                <span>10% Instant Discount (Max ₹120)</span>
+                                                <span>{couponActive ? `Coupon ${coupon.code}` : '10% Instant Discount (Max ₹120)'}</span>
                                                 <span>-₹{discountAmount.toLocaleString('en-IN')}</span>
                                             </div>
                                         )}

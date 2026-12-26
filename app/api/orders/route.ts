@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { SavedOrder, getAllOrders, saveOrder, findOrder, updateOrderStatus, assignOrderToStore, acknowledgeOrderAtStore, deleteOrder } from '@/lib/order-cache';
 import { calculateAutoDiscount } from '@/lib/coupons';
+import { checkCoupon } from '@/lib/coupon-server';
 import { logStaffActivity } from '@/lib/staff-activity';
 import { sendOrderConfirmationEmail } from '@/lib/email';
 import { guardAdmin, isAdminRequest, isStaffRequest } from '@/lib/admin-session';
@@ -10,7 +11,7 @@ import { consumeRewards, getRewardStatus, rewardDiscount, verifyCustomer, type R
 export async function POST(request: NextRequest) {
     try {
         const body = await request.json();
-        const { items, customer, shippingAddress, specialNote, paymentMethod, applyDiscount } = body;
+        const { items, customer, shippingAddress, specialNote, paymentMethod, applyDiscount, couponCode } = body;
         // Only signed-in staff/admin may choose an order status or record a staff name.
         // Public checkout can never create an order that is already "paid" or "confirmed".
         const privileged = isAdminRequest(request) || isStaffRequest(request);
@@ -42,7 +43,19 @@ export async function POST(request: NextRequest) {
         }, 0);
 
         // 10% discount up to ₹120 ONLY when explicitly applied by customer (never auto-applied)
-        const discountAmount = applyDiscount === true ? calculateAutoDiscount(subtotal) : 0;
+        // A typed coupon code is checked again here (the server is the final authority).
+        // It replaces the 10% offer: the two never stack.
+        let couponAmount = 0;
+        let couponLabel = '';
+        if (typeof couponCode === 'string' && couponCode.trim()) {
+            const c = await checkCoupon(couponCode, subtotal);
+            if (!c.valid) {
+                return NextResponse.json({ success: false, error: c.message }, { status: 400 });
+            }
+            couponAmount = c.discountAmount;
+            couponLabel = `COUPON ${c.code}`;
+        }
+        const discountAmount = couponAmount > 0 ? 0 : (applyDiscount === true ? calculateAutoDiscount(subtotal) : 0);
 
         // Birthday / anniversary rewards: 5% each, once, orders above ₹999, verified Google customers only
         let rewardAmount = 0;
@@ -62,7 +75,7 @@ export async function POST(request: NextRequest) {
         }
 
         const shippingCost = 0; // Free delivery in Kolkata & West Bengal
-        const totalDiscount = discountAmount + rewardAmount;
+        const totalDiscount = discountAmount + couponAmount + rewardAmount;
         const total = Math.max(0, subtotal - totalDiscount + shippingCost);
 
         const orderNumber = `NER-${Math.floor(100000 + Math.random() * 900000)}`;
@@ -94,7 +107,7 @@ export async function POST(request: NextRequest) {
             subtotal,
             discountAmount: totalDiscount,
             discountCode: totalDiscount > 0
-                ? [discountAmount > 0 ? '10% OFF (UP TO ₹120)' : '', rewardKinds.length ? `${rewardKinds.length * 5}% ${rewardKinds.join(' + ').toUpperCase()} REWARD` : ''].filter(Boolean).join(' + ')
+                ? [couponAmount > 0 ? couponLabel : '', discountAmount > 0 ? '10% OFF (UP TO ₹120)' : '', rewardKinds.length ? `${rewardKinds.length * 5}% ${rewardKinds.join(' + ').toUpperCase()} REWARD` : ''].filter(Boolean).join(' + ')
                 : undefined,
             shippingCost,
             total,
