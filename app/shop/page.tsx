@@ -13,6 +13,7 @@ import { fetchProducts, fetchCollections, DBProduct, DBCollection } from '@/lib/
 import { PRODUCTS, COLLECTIONS } from '@/lib/products';
 import { isLuxeProduct } from '@/lib/luxe';
 import { mixProducts } from '@/lib/product-mix';
+import { matchesOccasion } from '@/lib/occasion-map';
 
 const TAG_FILTERS = ['All', 'Luxe', 'Best Seller', 'New Arrival', 'Seasonal', 'Standard'];
 
@@ -143,9 +144,11 @@ function ShopContent() {
 
         const q = searchQuery.toLowerCase();
         const cleanQ = q.replace(/-/g, ' ').trim();
+        const occasionHit = q ? matchesOccasion(q, product) : null;
         const matchesSearch = !q ||
-            product.name.toLowerCase().includes(q) ||
-            product.name.toLowerCase().includes(cleanQ) ||
+            occasionHit === true ||
+            (occasionHit === null && product.name.toLowerCase().includes(q)) ||
+            (occasionHit === null && product.name.toLowerCase().includes(cleanQ)) ||
             (product.relationships ?? []).some((r: string) => r.toLowerCase().includes(q) || r.toLowerCase().includes(cleanQ)) ||
             (product.celebrations ?? []).some((c: string) => {
                 const lc = c.toLowerCase();

@@ -15,16 +15,16 @@ const SHOW_CARD_LABELS = true;
    Picture size: 180 × 180 px or larger, square (shown at up to 90 × 90).   */
 const CATEGORIES = [
     { name: 'New Year', slug: 'new-year', link: '/shop?celebration=new%20year' },
-    { name: 'Same Day', slug: 'same-day', link: '/shop?search=same%20day' },
+    { name: 'Same Day', slug: 'same-day', link: '/shop' },
     { name: 'Flowers', slug: 'flowers', link: '/shop?cat=fresh-flower' },
     { name: 'Cakes', slug: 'cakes', link: '/shop?cat=cake' },
     { name: 'Personalised', slug: 'personalised', link: '/shop?cat=personalized' },
     { name: 'Global', slug: 'global', link: '/shop' },
     { name: 'Christmas', slug: 'christmas', link: '/shop?celebration=christmas' },
-    { name: 'Just Launched', slug: 'just-launched', link: '/shop?tag=new+arrival' },
+    { name: 'Just Launched', slug: 'just-launched', link: '/shop?tag=New%20Arrival' },
     { name: 'Plants', slug: 'plants', link: '/shop?cat=plants' },
     { name: 'Chocolates', slug: 'chocolates', link: '/shop?cat=chocolate-bouquet' },
-    { name: 'Trendy Gifts', slug: 'trendy-gifts', link: '/shop?tag=trending' },
+    { name: 'Trendy Gifts', slug: 'trendy-gifts', link: '/shop?tag=Best%20Seller' },
     { name: 'LUXE Gifts', slug: 'luxe-gifts', link: '/shop?luxe=true' },
 ];
 
