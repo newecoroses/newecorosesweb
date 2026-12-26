@@ -13,6 +13,7 @@ import AddonModal from '@/components/checkout/addon-modal';
 import AuthSync from '@/components/auth/auth-sync';
 import AuthModalHost from '@/components/account/auth-modal';
 import XmasCursor from '@/components/ui/xmas-cursor';
+import Snowfall from '@/components/ui/snowfall';
 
 function AddonModalMount() {
     const { isAddonModalOpen, closeAddonModal } = useCart();
@@ -34,6 +35,7 @@ export default function LayoutWrapper({ children, seoSlot }: { children: React.R
             <WishlistProvider>
                 <ThemeProvider />
                 <XmasCursor />
+                {pathname === '/' && <Snowfall />}
                 <ScrollRestorer />
                 <AuthSync />
                 <AuthModalHost />
