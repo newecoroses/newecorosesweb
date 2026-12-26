@@ -12,6 +12,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { fetchProducts, fetchCollections, DBProduct, DBCollection } from '@/lib/supabase';
 import { PRODUCTS, COLLECTIONS } from '@/lib/products';
 import { isLuxeProduct } from '@/lib/luxe';
+import { mixProducts } from '@/lib/product-mix';
 
 const TAG_FILTERS = ['All', 'Luxe', 'Best Seller', 'New Arrival', 'Seasonal', 'Standard'];
 
@@ -109,7 +110,7 @@ function ShopContent() {
         searchQuery.toLowerCase().includes('lak') ||
         searchQuery.toLowerCase().includes('lakkhi');
 
-    const filteredProducts = products.filter((product) => {
+    const filteredProducts = mixProducts(products.filter((product) => {
         const cName = (product.collection_name ?? '').toLowerCase();
         const cSlug = (product.collection_slug ?? '').toLowerCase();
         const aColl = activeCollection.toLowerCase();
@@ -165,7 +166,7 @@ function ShopContent() {
             return rank(a) - rank(b);
         }
         return 0;
-    });
+    }));
 
     const FilterSidebar = ({ mobile = false }: { mobile?: boolean }) => (
         <div className={mobile ? '' : 'hidden lg:block'}>

@@ -11,6 +11,7 @@ import CategoryGrid from '@/components/home/category-grid';
 import OccasionSection from '@/components/home/occasion-section';
 import HeroCarousel from '@/components/home/hero-carousel';
 import FeaturedPicks from '@/components/home/featured-picks';
+import { mixProducts } from '@/lib/product-mix';
 import PromoSlider from '@/components/home/promo-slider';
 import ReviewVideos from '@/components/home/review-videos';
 import PhotoReviews from '@/components/home/photo-reviews';
@@ -112,9 +113,9 @@ export default function Home() {
       if (cols.length > 0) setCollections(cols);
       if (celebs.length > 0) setCelebrations(celebs);
       if (rels.length > 0) setRelationships(rels);
-      if (arrivals.length > 0) setNewArrivals(arrivals);
-      if (sellers.length > 0) setBestSellers(sellers);
-      if (trendList && trendList.length > 0) setTrending(trendList);
+      if (arrivals.length > 0) setNewArrivals(mixProducts(arrivals));
+      if (sellers.length > 0) setBestSellers(mixProducts(sellers));
+      if (trendList && trendList.length > 0) setTrending(mixProducts(trendList));
       if (featured.length > 0) setFeaturedRoses(featured);
       if (testimonial.length > 0) setTestimonials(testimonial);
       setSettings(setts);
@@ -138,7 +139,7 @@ export default function Home() {
       p => !featuredIds.has(p.id) && p.tag === 'Best Seller'
     );
     const combined = [...featured, ...bestSellersFallback];
-    return (combined.length > 0 ? combined : products).slice(0, 12);
+    return mixProducts(combined.length > 0 ? combined : products).slice(0, 12);
   }, [products]);
 
   // Use collections from Supabase; fallback to static
