@@ -4,13 +4,16 @@ import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Menu, X, ShoppingCart, MapPin, Heart, User, ChevronDown, CalendarHeart } from 'lucide-react';
+import AdiFinderModal, { ExactFinderIcon } from '@/components/ui/adi-finder-modal';
 import Image from 'next/image';
 import { motion, AnimatePresence } from 'framer-motion';
 import AnnouncementBar from '@/components/ui/announcement-bar';
 import MegaMenu from '@/components/ui/mega-menu';
 import DeliveryLocationModal from '@/components/ui/delivery-location-modal';
 import RemindersModal from '@/components/ui/reminders-modal';
+import NavSearch from '@/components/ui/nav-search';
 import AccountMenu from '@/components/account/account-menu';
+import MoreMenu from '@/components/ui/more-menu';
 import { useCart } from '@/lib/cart-context';
 import { useWishlist } from '@/lib/wishlist-context';
 
@@ -19,6 +22,7 @@ export default function Navbar() {
     const [hasScrolled, setHasScrolled] = useState(false);
     const [isDeliveryModalOpen, setIsDeliveryModalOpen] = useState(false);
     const [isRemindersOpen, setIsRemindersOpen] = useState(false);
+    const [isFinderOpen, setIsFinderOpen] = useState(false);
     const [deliveryLoc, setDeliveryLoc] = useState('');
     const pathname = usePathname();
     const isHomePage = pathname === '/';
@@ -97,7 +101,7 @@ export default function Navbar() {
                     }`}
                 >
                     <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10">
-                        <div className="flex items-center justify-between h-[58px] sm:h-[62px] gap-2 lg:gap-3 xl:gap-4">
+                        <div className="flex items-center justify-between h-[58px] sm:h-[62px] lg:h-[70px] gap-2 lg:gap-4 xl:gap-5">
                             
                             {/* ── 1. LEFT: Logo ── */}
                             <div className="flex items-center flex-shrink-0">
@@ -136,68 +140,64 @@ export default function Navbar() {
                                 </Link>
                             </div>
 
-                            {/* ── 2. CENTER: Category Navigation Menu (Desktop) ── */}
-                            <div className="hidden lg:flex items-center justify-center flex-1 mx-1 xl:mx-2 min-w-0">
-                                <MegaMenu />
+                            {/* ── Where to deliver? (lg+) ── */}
+                            <button
+                                type="button"
+                                onClick={() => setIsDeliveryModalOpen(true)}
+                                className="hidden lg:flex items-center gap-4 flex-shrink-0 cursor-pointer select-none text-left"
+                                title="Check / change delivery pincode"
+                            >
+                                <span className="h-10 w-px bg-black/[0.10]" />
+                                <span className="flex flex-col leading-tight">
+                                    <span className="text-[15px] xl:text-[16px] font-semibold text-[#1c1917] whitespace-nowrap">Where to deliver?</span>
+                                    <span className="text-[13px] font-medium flex items-center gap-1 whitespace-nowrap max-w-[170px]" style={{ color: '#bfa81f' }}>
+                                        <span className="truncate">{deliveryLoc ? deliveryLoc : 'Select location'}</span>
+                                        <ChevronDown size={14} strokeWidth={2.4} className="flex-shrink-0" />
+                                    </span>
+                                </span>
+                            </button>
+
+                            {/* ── Search box (xl+) / search icon + panel (smaller) ── */}
+                            <NavSearch />
+
+                            {/* ── Finder (xl+) ── */}
+                            <div className="hidden xl:block p-[2px] rounded-[14px] animate-moving-border flex-shrink-0">
+                                <button
+                                    type="button"
+                                    onClick={() => setIsFinderOpen(true)}
+                                    className="bg-white hover:bg-[#faf6ef] h-[42px] px-4 rounded-[12px] flex items-center gap-2.5 transition-colors cursor-pointer"
+                                >
+                                    <ExactFinderIcon className="w-6 h-6 flex-shrink-0" />
+                                    <span className="font-sans text-[16px] font-semibold tracking-tight text-[#1a1a1a]">Finder</span>
+                                </button>
                             </div>
 
-                            {/* ── 3. RIGHT: Deliver To + Wishlist + User + Cart (Matches Reference Image) ── */}
-                            <div className="hidden lg:flex items-center gap-1.5 sm:gap-2 xl:gap-2.5 flex-shrink-0">
-                                
-                                {/* Deliver to / Pincode box (Checkout Page UI Theme) */}
-                                <button
-                                    type="button"
-                                    onClick={() => setIsDeliveryModalOpen(true)}
-                                    className="flex items-center gap-2 bg-[#f7f7f7] hover:bg-[#f0f0f0] border border-black/[0.09] hover:border-black/[0.2] rounded-[10px] px-2.5 xl:px-3 h-[38px] transition-all shadow-2xs group cursor-pointer select-none flex-shrink-0"
-                                    title="Check / change delivery pincode"
-                                >
-                                    <div className="w-5 h-5 rounded-[6px] bg-white border border-black/[0.08] flex items-center justify-center flex-shrink-0 text-[#bfa81f] shadow-2xs">
-                                        <MapPin size={12} className="stroke-[2.4] text-[#bfa81f]" />
-                                    </div>
-                                    <div className="flex flex-col text-left justify-center whitespace-nowrap">
-                                        <span className="text-[8.5px] xl:text-[9px] font-bold uppercase tracking-[0.1em] text-[#777] leading-none">
-                                            DELIVER TO
-                                        </span>
-                                        <span className="text-[11.5px] xl:text-[12px] font-extrabold text-[#111] flex items-center gap-1 leading-none mt-0.5 whitespace-nowrap">
-                                            <span>{deliveryLoc ? deliveryLoc : 'Kolkata, 700001'}</span>
-                                            <ChevronDown size={11} className="stroke-[2.4] text-[#bfa81f]" />
-                                        </span>
-                                    </div>
+                            {/* ── Right: labelled icons (lg+) ── */}
+                            <div className="hidden lg:flex items-center gap-0.5 xl:gap-1 flex-shrink-0 ml-auto">
+                                <button type="button" onClick={() => setIsRemindersOpen(true)} className="flex flex-col items-center justify-center gap-1 px-2.5 py-1 text-[#1c1917] hover:text-[#bfa81f] transition-colors cursor-pointer select-none relative" aria-label="My Reminders">
+                                    <CalendarHeart size={23} className="stroke-[1.6]" />
+                                    <span className="text-[12px] leading-none whitespace-nowrap">My Reminders</span>
                                 </button>
-
-                                {/* Wishlist Heart Icon */}
-                                <button
-                                    type="button"
-                                    onClick={() => openWishlistDrawer()}
-                                    className="relative w-[38px] h-[38px] rounded-full flex items-center justify-center text-[#1c1917] hover:text-rose-500 hover:bg-rose-50/70 transition-colors cursor-pointer select-none flex-shrink-0"
-                                    title="Your Wishlist"
-                                    aria-label="Your Wishlist"
-                                >
-                                    <Heart size={19} className={wishlistCount > 0 ? 'stroke-[2] fill-rose-500 text-rose-500' : 'stroke-[1.9]'} />
+                                <button type="button" onClick={() => openWishlistDrawer()} className="flex flex-col items-center justify-center gap-1 px-2.5 py-1 text-[#1c1917] hover:text-[#bfa81f] transition-colors cursor-pointer select-none relative" aria-label="Your Wishlist">
+                                    <Heart size={23} className={wishlistCount > 0 ? 'stroke-[1.8] fill-rose-500 text-rose-500' : 'stroke-[1.6]'} />
+                                    <span className="text-[12px] leading-none whitespace-nowrap">Wishlist</span>
                                     {wishlistCount > 0 && (
-                                        <span className="absolute top-0.5 right-0.5 min-w-[16px] h-[16px] bg-rose-500 text-white text-[9px] font-extrabold rounded-full flex items-center justify-center px-0.5 shadow-2xs pointer-events-none">
+                                        <span className="absolute top-0 right-1.5 min-w-[16px] h-[16px] bg-rose-500 text-white text-[9px] font-extrabold rounded-full flex items-center justify-center px-0.5 pointer-events-none">
                                             {wishlistCount > 9 ? '9+' : wishlistCount}
                                         </span>
                                     )}
                                 </button>
-
-                                {/* User Profile / Account menu */}
-                                <AccountMenu />
-
-                                {/* Cart Icon with Gold Badge */}
-                                <Link
-                                    href="/cart"
-                                    className="relative w-[38px] h-[38px] rounded-full flex items-center justify-center text-[#1c1917] hover:text-[#bfa81f] hover:bg-black/[0.04] transition-colors cursor-pointer select-none flex-shrink-0"
-                                    aria-label="Shopping Cart"
-                                    title="Shopping Cart"
-                                >
-                                    <ShoppingCart size={20} className="stroke-[1.9]" />
+                                <AccountMenu labeled />
+                                <Link href="/cart" className="flex flex-col items-center justify-center gap-1 px-2.5 py-1 text-[#1c1917] hover:text-[#bfa81f] transition-colors cursor-pointer select-none relative" aria-label="Shopping Cart">
+                                    <ShoppingCart size={23} className="stroke-[1.6]" />
+                                    <span className="text-[12px] leading-none whitespace-nowrap">Cart</span>
                                     {itemCount > 0 && (
-                                        <span className="absolute top-0.5 right-0.5 min-w-[16px] h-[16px] bg-[#bfa81f] text-white text-[9px] font-extrabold rounded-full flex items-center justify-center px-0.5 shadow-2xs pointer-events-none">
+                                        <span className="absolute top-0 right-1 min-w-[16px] h-[16px] bg-[#bfa81f] text-white text-[9px] font-extrabold rounded-full flex items-center justify-center px-0.5 pointer-events-none">
                                             {itemCount > 9 ? '9+' : itemCount}
                                         </span>
                                     )}
                                 </Link>
+                                <MoreMenu />
                             </div>
 
                             {/* ── Mobile Controls (Below LG) ── */}
@@ -238,6 +238,12 @@ export default function Navbar() {
                                     {isOpen ? <X size={22} /> : <Menu size={22} />}
                                 </button>
                             </div>
+                        </div>
+                    </div>
+                    {/* ── Row 2: category menu (lg+) ── */}
+                    <div className="hidden lg:block border-t border-black/[0.06]">
+                        <div className="w-full max-w-[1440px] mx-auto px-6 lg:px-8 xl:px-10 h-[46px] flex items-center">
+                            <div className="w-full"><MegaMenu /></div>
                         </div>
                     </div>
                 </nav>
@@ -337,6 +343,9 @@ export default function Navbar() {
                     setDeliveryLoc(locationName);
                 }}
             />
+
+            {/* Adi AI Finder Modal */}
+            <AdiFinderModal isOpen={isFinderOpen} onClose={() => setIsFinderOpen(false)} />
 
             {/* My Reminders Modal */}
             <RemindersModal

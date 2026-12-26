@@ -154,7 +154,7 @@ export default function SocialsPage() {
                     className="flex flex-col items-center gap-3 mt-6 md:mt-10"
                 >
                     <p className="text-center text-xs text-muted font-light tracking-wide">
-                        New Eco Roses — Kolkata&apos;s finest luxury floral boutique
+                        New Eco Roses — India&apos;s finest luxury floral boutique
                     </p>
                     <Link
                         href="/"

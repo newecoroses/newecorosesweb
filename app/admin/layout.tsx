@@ -28,6 +28,7 @@ import {
     FlaskConical,
     TriangleAlert,
     CornerDownLeft,
+    FileText,
 } from 'lucide-react';
 import { ThemeToggle } from '@/components/admin/ui/theme-toggle';
 
@@ -78,6 +79,7 @@ const NAV_GROUPS: NavGroup[] = [
             { href: '/admin/banners', label: 'Banners Slider', icon: ImageIcon, keywords: 'hero slides' },
             { href: '/admin/announcements', label: 'Announcements', icon: Megaphone, keywords: 'notice bar' },
             { href: '/admin/testimonials', label: 'Customer Reviews', icon: Star, keywords: 'testimonials ratings' },
+            { href: '/admin/seo', label: 'SEO Content', icon: FileText, keywords: 'google articles blog ranking journal' },
         ],
     },
     {

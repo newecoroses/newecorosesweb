@@ -617,7 +617,7 @@ function OrderConfirmationContent() {
                                                 NEW ECO ROSES
                                             </h4>
                                             <p className="text-[9.5px] uppercase tracking-wider text-zinc-600 font-sans font-medium">
-                                                Luxury Botanical Atelier &bull; Kolkata
+                                                Luxury Botanical Atelier &bull; India
                                             </p>
                                             <p className="text-[9px] text-zinc-500 font-mono mt-0.5">
                                                 support@newecoroses.com &bull; GSTIN: 19AAECN1234F1Z5

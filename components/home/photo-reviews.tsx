@@ -94,7 +94,7 @@ export default function PhotoReviews() {
     const marqueeItems = [...PHOTO_REVIEWS, ...PHOTO_REVIEWS];
 
     return (
-        <section className="pb-20 lg:pb-28 bg-blush overflow-hidden">
+        <section className="pb-8 lg:pb-12 bg-blush overflow-hidden">
             {/* Marquee track — reverse direction vs. videos */}
             <div className="relative w-full max-w-full overflow-hidden">
                 {/* Edge fades */}

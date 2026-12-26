@@ -441,7 +441,7 @@ export default function MegaMenu({
                     >
                         <Link
                             href={`/shop?cat=${col.slug}`}
-                            className={`group inline-flex items-center gap-0.5 xl:gap-1 text-[12px] xl:text-[13px] font-semibold px-1.5 xl:px-2.5 py-1.5 transition-colors duration-200 whitespace-nowrap cursor-pointer ${
+                            className={`group inline-flex items-center gap-0.5 xl:gap-1 text-[13px] xl:text-[14.5px] font-semibold px-2 xl:px-3.5 py-1.5 transition-colors duration-200 whitespace-nowrap cursor-pointer ${
                                 activeCollection === col.slug
                                     ? 'text-[#bfa81f]'
                                     : 'text-[#1c1917] hover:text-[#bfa81f]'
@@ -508,7 +508,7 @@ export default function MegaMenu({
                     >
                         <button
                             type="button"
-                            className={`group inline-flex items-center gap-0.5 xl:gap-1 text-[12px] xl:text-[13px] font-semibold px-1.5 xl:px-2.5 py-1.5 transition-colors duration-200 whitespace-nowrap cursor-pointer ${
+                            className={`group inline-flex items-center gap-0.5 xl:gap-1 text-[13px] xl:text-[14.5px] font-semibold px-2 xl:px-3.5 py-1.5 transition-colors duration-200 whitespace-nowrap cursor-pointer ${
                                 activeCollection === '__more__'
                                     ? 'text-[#bfa81f]'
                                     : 'text-[#1c1917] hover:text-[#bfa81f]'

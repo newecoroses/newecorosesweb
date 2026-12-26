@@ -9,6 +9,8 @@ import { FreeMode } from 'swiper/modules';
 import 'swiper/css';
 import 'swiper/css/free-mode';
 
+const SHOW_BIRTHDAY_GIFTS = false;
+
 const FAV_FLOWERS = [
     { name: 'Roses', image: '/images/picks/flowers/roses.webp', link: '/shop?search=rose', bg: '#f5e6e0' },
     { name: 'Carnations', image: '/images/picks/flowers/carnations.webp', link: '/shop?search=carnation', bg: '#f0e0e8' },
@@ -16,7 +18,7 @@ const FAV_FLOWERS = [
     { name: 'Orchids', image: '/images/picks/flowers/orchids.webp', link: '/shop?search=orchid', bg: '#e8eae0', scale: 1.1 },
     { name: 'Sunflowers', image: '/images/picks/flowers/sunflowers.webp', link: '/shop?search=sunflower', bg: '#f5f0e0' },
     { name: 'Gerberas', image: '/images/picks/flowers/gerberas.webp', link: '/shop?search=gerbera', bg: '#f0e8e0' },
-    { name: 'Luxe', image: '/images/picks/flowers/luxe.webp', link: '/shop?luxe=true', bg: '#e8e4f0' },
+    { name: 'Chocolates', image: '/images/picks/flowers/luxe.webp', link: '/shop?cat=chocolate-bouquet', bg: '#e8e4f0' },
 ];
 
 const BIRTHDAY_GIFTS = [
@@ -47,7 +49,7 @@ function PickSwiper({ items, breakpoints }: PickSwiperProps) {
             slidesPerView={2.35}
             freeMode={{ enabled: true, sticky: true }}
             breakpoints={breakpoints}
-            className="!px-3 md:!px-8 !pb-1"
+            className="!px-3 md:!px-[50px] !pb-1"
         >
             {items.map((item) => (
                 <SwiperSlide key={item.name}>
@@ -61,7 +63,7 @@ function PickSwiper({ items, breakpoints }: PickSwiperProps) {
                                 alt={item.name}
                                 fill
                                 className="object-cover group-hover:scale-105 transition-transform duration-700"
-                                sizes="(max-width: 640px) 45vw, (max-width: 1024px) 25vw, 15vw"
+                                sizes="(max-width: 640px) 45vw, (max-width: 1024px) 25vw, 220px"
                                 style={item.scale ? { transform: `scale(${item.scale})` } : undefined}
                             />
                         </div>
@@ -79,10 +81,10 @@ export default function FeaturedPicks() {
     return (
         <>
             {/* ── Pick Their Fav Flowers ── */}
-            <section className="py-3 md:py-6 bg-white w-full max-w-full overflow-hidden">
-                <div className="max-w-7xl mx-auto">
+            <section className="pt-2 pb-1 md:pt-3 md:pb-2 bg-white w-full max-w-full overflow-hidden">
+                <div className="max-w-[1600px] mx-auto">
                     {/* Header with matching left-padding to Swiper slides */}
-                    <div className="px-3 md:px-8 mb-2 md:mb-3">
+                    <div className="px-3 md:px-[50px] mb-2 md:mb-4">
                         <motion.h2
                             initial={{ opacity: 0 }}
                             whileInView={{ opacity: 1 }}
@@ -105,31 +107,33 @@ export default function FeaturedPicks() {
                 </div>
             </section>
 
-            {/* ── Birthday Gifts That Wow ── */}
-            <section className="py-3 md:py-6 bg-white w-full max-w-full overflow-hidden">
-                <div className="max-w-7xl mx-auto">
-                    <div className="px-3 md:px-8 mb-2 md:mb-3">
-                        <motion.h2
-                            initial={{ opacity: 0 }}
-                            whileInView={{ opacity: 1 }}
-                            transition={{ duration: 0.5 }}
-                            viewport={{ once: true }}
-                            className="font-sans text-base sm:text-lg md:text-xl text-[#1c1917] font-extrabold tracking-tight"
-                        >
-                            Birthday Gifts That Wow
-                        </motion.h2>
-                    </div>
+            {/* ── Birthday Gifts That Wow — hidden for now (set SHOW_BIRTHDAY_GIFTS = true to bring it back) ── */}
+            {SHOW_BIRTHDAY_GIFTS && (
+                <section className="py-3 md:py-6 bg-white w-full max-w-full overflow-hidden">
+                    <div className="max-w-[1600px] mx-auto">
+                        <div className="px-3 md:px-[50px] mb-2 md:mb-4">
+                            <motion.h2
+                                initial={{ opacity: 0 }}
+                                whileInView={{ opacity: 1 }}
+                                transition={{ duration: 0.5 }}
+                                viewport={{ once: true }}
+                                className="font-sans text-base sm:text-lg md:text-xl text-[#1c1917] font-extrabold tracking-tight"
+                            >
+                                Birthday Gifts That Wow
+                            </motion.h2>
+                        </div>
 
-                    <PickSwiper
-                        items={BIRTHDAY_GIFTS}
-                        breakpoints={{
-                            640: { slidesPerView: 2.8, spaceBetween: 14 },
-                            768: { slidesPerView: 4, spaceBetween: 16 },
-                            1024: { slidesPerView: 4, spaceBetween: 20 },
-                        }}
-                    />
-                </div>
-            </section>
+                        <PickSwiper
+                            items={BIRTHDAY_GIFTS}
+                            breakpoints={{
+                                640: { slidesPerView: 2.8, spaceBetween: 14 },
+                                768: { slidesPerView: 4, spaceBetween: 16 },
+                                1024: { slidesPerView: 4, spaceBetween: 20 },
+                            }}
+                        />
+                    </div>
+                </section>
+            )}
         </>
     );
 }

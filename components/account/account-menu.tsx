@@ -6,7 +6,7 @@ import { User, LogIn, Package, MapPin, MessageCircle, Truck, LogOut, ChevronRigh
 import { openAuthModal, readStoredCustomer, signOutCustomer, type CustomerUser } from '@/lib/customer-auth';
 
 /** Navbar profile icon with a dropdown: Login / Register for guests, account links for customers. */
-export default function AccountMenu() {
+export default function AccountMenu({ labeled = false }: { labeled?: boolean }) {
     const [open, setOpen] = useState(false);
     const [customer, setCustomer] = useState<CustomerUser | null>(null);
     const [imgFailed, setImgFailed] = useState(false);
@@ -50,7 +50,9 @@ export default function AccountMenu() {
                 type="button"
                 onClick={() => setOpen(o => !o)}
                 aria-haspopup="menu" aria-expanded={open} aria-label="Account menu" title="Account"
-                className="w-[38px] h-[38px] rounded-full flex items-center justify-center text-[#1c1917] hover:text-[#bfa81f] hover:bg-black/[0.04] transition-colors cursor-pointer select-none"
+                className={labeled
+                    ? 'flex flex-col items-center justify-center gap-1 px-2.5 py-1 text-[#1c1917] hover:text-[#bfa81f] transition-colors cursor-pointer select-none'
+                    : 'w-[38px] h-[38px] rounded-full flex items-center justify-center text-[#1c1917] hover:text-[#bfa81f] hover:bg-black/[0.04] transition-colors cursor-pointer select-none'}
             >
                 {customer && photo ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -58,12 +60,13 @@ export default function AccountMenu() {
                 ) : customer && first ? (
                     <span className="w-[26px] h-[26px] rounded-full bg-[#1c1917] flex items-center justify-center text-[12px] font-semibold" style={{ color: '#ffffff' }}>{first.charAt(0).toUpperCase()}</span>
                 ) : (
-                    <User size={19} className="stroke-[1.9]" />
+                    <User size={labeled ? 23 : 19} className={labeled ? 'stroke-[1.6]' : 'stroke-[1.9]'} />
                 )}
+                {labeled && <span className="text-[12px] leading-none whitespace-nowrap">Hello {first || 'Guest'}</span>}
             </button>
 
             {open && (
-                <div role="menu" className="absolute right-0 top-[46px] z-[60] w-[300px] rounded-3xl bg-white border border-black/[0.07] shadow-[0_30px_70px_-25px_rgba(28,25,23,0.4)] overflow-hidden">
+                <div role="menu" className={`absolute right-0 ${labeled ? 'top-[58px]' : 'top-[46px]'} z-[60] w-[300px] rounded-3xl bg-white border border-black/[0.07] shadow-[0_30px_70px_-25px_rgba(28,25,23,0.4)] overflow-hidden`}>
                     <div className="flex items-center gap-4 px-5 py-4 bg-[#f6f3ee]">
                         {customer && photo ? (
                             // eslint-disable-next-line @next/next/no-img-element

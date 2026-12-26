@@ -113,7 +113,7 @@ export default function Contact() {
                             <div className="py-5 grid grid-cols-[110px_1fr] gap-x-3 items-baseline">
                                 <dt className={rowLabel}>Email</dt>
                                 <dd className="text-[15px] min-w-0">
-                                    <a href="https://mail.google.com/mail/?view=cm&fs=1&to=newecoroses@gmail.com" target="_blank" rel="noopener noreferrer" className="font-medium hover:text-[#9a8514] transition-colors break-all">newecoroses@gmail.com</a>
+                                    <a href="mailto:support@newecoroses.com" target="_blank" rel="noopener noreferrer" className="font-medium hover:text-[#9a8514] transition-colors break-all">support@newecoroses.com</a>
                                 </dd>
                             </div>
                             <div className="py-5 grid grid-cols-[110px_1fr] gap-x-3 items-baseline">
@@ -133,7 +133,7 @@ export default function Contact() {
                     </div>
 
                     {/* Map */}
-                    <div className="flex flex-col rounded-3xl overflow-hidden bg-white border border-black/[0.07] lg:sticky lg:top-28">
+                    <div className="flex flex-col rounded-3xl overflow-hidden bg-white border border-black/[0.07] lg:sticky lg:top-36">
                         <div className="px-4 sm:px-5 py-4 flex flex-wrap items-center justify-between gap-3 border-b border-black/[0.06]">
                             <div className="inline-flex p-1 rounded-full bg-[#f1ede6]">
                                 {STORES.map((store, idx) => (

@@ -538,8 +538,8 @@ export default function ReviewVideos() {
     };
 
     return (
-        <section className="py-10 sm:py-14 md:py-16 bg-[#faf7f2] overflow-hidden">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-6 sm:mb-8">
+        <section className="py-6 sm:py-8 md:py-10 bg-[#faf7f2] overflow-hidden">
+            <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-[50px] mb-6 sm:mb-8">
                 <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
                     <h2 className="text-lg sm:text-xl md:text-2xl font-bold text-[#1c1917] tracking-tight">
                         Joyful Gifting Stories

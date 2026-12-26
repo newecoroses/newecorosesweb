@@ -159,7 +159,7 @@ Enjoy an automatic 10% discount (up to ₹120) on your next online order — app
 Valid on all bouquets, luxury hampers, and floral arrangements.
 
 Shop online: https://newecoroses.com
-Store Location: Kolkata, West Bengal
+Store Location: India
 WhatsApp / Call: +91 98300 00000
 
 With love,
@@ -230,7 +230,7 @@ New Eco Roses Team
           <!-- Footer -->
           <tr>
             <td style="padding: 24px 36px; border-top: 1px solid #1f2230; text-align: center; font-size: 11px; color: #71717a; line-height: 1.5;">
-              <p style="margin: 0 0 4px;">New Eco Roses Boutique · Kolkata, West Bengal</p>
+              <p style="margin: 0 0 4px;">New Eco Roses Boutique · India</p>
               <p style="margin: 0;">Designed by Aditya Choudhury · For assistance WhatsApp us anytime</p>
             </td>
           </tr>

@@ -1,7 +1,7 @@
 import LegalLayout, { type LegalSection } from '@/components/legal/legal-layout';
 
 export const metadata = {
-    title: 'Shipping & Refunds — New Eco Roses Kolkata',
+    title: 'Shipping & Refunds — New Eco Roses',
     description: 'Delivery coverage, timings, cancellations and our refund and replacement policy.',
 };
 

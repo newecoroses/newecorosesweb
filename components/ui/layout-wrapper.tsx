@@ -12,13 +12,14 @@ import ScrollRestorer from '@/components/ui/scroll-restorer';
 import AddonModal from '@/components/checkout/addon-modal';
 import AuthSync from '@/components/auth/auth-sync';
 import AuthModalHost from '@/components/account/auth-modal';
+import XmasCursor from '@/components/ui/xmas-cursor';
 
 function AddonModalMount() {
     const { isAddonModalOpen, closeAddonModal } = useCart();
     return <AddonModal isOpen={isAddonModalOpen} onClose={closeAddonModal} />;
 }
 
-export default function LayoutWrapper({ children }: { children: React.ReactNode }) {
+export default function LayoutWrapper({ children, seoSlot }: { children: React.ReactNode; seoSlot?: React.ReactNode }) {
     const pathname = usePathname();
     const isBarePortal = pathname?.startsWith('/admin') || pathname?.startsWith('/staff') || pathname === '/tv-marquee' || pathname?.startsWith('/auth/callback');
     const isCheckout = pathname?.startsWith('/checkout') || pathname?.startsWith('/order-confirmation') || pathname?.startsWith('/track-order');
@@ -32,15 +33,17 @@ export default function LayoutWrapper({ children }: { children: React.ReactNode 
         <CartProvider>
             <WishlistProvider>
                 <ThemeProvider />
+                <XmasCursor />
                 <ScrollRestorer />
                 <AuthSync />
                 <AuthModalHost />
                 <AddonModalMount />
                 {!isCheckout && !isCart && <Navbar />}
-                <main className="flex-grow w-full max-w-full overflow-x-clip">
+                <main className={`flex-grow w-full max-w-full overflow-x-clip ${!isCheckout && !isCart ? 'lg:pt-[55px]' : ''}`}>
                     {children}
                 </main>
                 {!isCheckout && !isCart && <Footer />}
+                {!isCheckout && !isCart && seoSlot}
                 {!isCheckout && !isCart && <CartDrawer />}
                 <WishlistDrawer />
             </WishlistProvider>

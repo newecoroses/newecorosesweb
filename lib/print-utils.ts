@@ -982,7 +982,7 @@ export function generateLuxuryDeliverySlip(order: SavedOrder, storeName: string)
   </div>
 
   <div class="footer-strip">
-    <div class="origin-text">Crafted with Passion &middot; newecoroses.com &middot; Kolkata</div>
+    <div class="origin-text">Crafted with Passion &middot; newecoroses.com &middot; India</div>
     <div class="order-ref">ORDER #${order.orderNumber}</div>
   </div>
 </div>

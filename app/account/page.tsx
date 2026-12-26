@@ -307,7 +307,7 @@ export default function AccountPage() {
 
                 <div className="mt-5 grid lg:grid-cols-[272px_1fr] gap-6 items-start">
                     {/* Sidebar */}
-                    <aside className="rounded-3xl bg-white border border-black/[0.06] overflow-hidden lg:sticky lg:top-28">
+                    <aside className="rounded-3xl bg-white border border-black/[0.06] overflow-hidden lg:sticky lg:top-36">
                         <div className="flex items-center gap-4 px-5 py-5 border-b border-black/[0.06]">
                             {customer.picture ? (
                                 // eslint-disable-next-line @next/next/no-img-element
@@ -548,7 +548,7 @@ export default function AccountPage() {
                         )}
 
                         {tab === 'address' && (
-                            <Card eyebrow="Delivery" title="Delivery address" subtitle="Your usual address in Kolkata" icon={MapPin}>
+                            <Card eyebrow="Delivery" title="Delivery address" subtitle="Your usual delivery address" icon={MapPin}>
                                 <div className="grid sm:grid-cols-2 gap-4">
                                     <div className="sm:col-span-2"><Field label="Address line 1"><input className={inputCls} value={profile.address.line1} onChange={e => setAddr('line1', e.target.value)} placeholder="Flat / house no., building, street" maxLength={160} /></Field></div>
                                     <div className="sm:col-span-2"><Field label="Address line 2 (optional)"><input className={inputCls} value={profile.address.line2} onChange={e => setAddr('line2', e.target.value)} placeholder="Area, locality" maxLength={160} /></Field></div>

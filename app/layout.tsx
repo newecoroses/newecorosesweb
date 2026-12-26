@@ -6,6 +6,7 @@ import './globals.css';
 import LayoutWrapper from '@/components/ui/layout-wrapper';
 import AnalyticsTracker from '@/components/analytics/analytics-tracker';
 import MetaPixelRouteTracker from '@/components/analytics/meta-pixel';
+import SeoJournal from '@/components/seo/seo-journal';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -49,8 +50,8 @@ const montserrat = Montserrat({
 
 export const metadata: Metadata = {
   title: 'New Eco Roses — Premium Luxury Gifts & Flowers',
-  description: 'Kolkata\'s finest luxury floral & gifting boutique. Hand-curated roses, bespoke bouquets, and personalized gifts with same-day delivery.',
-  keywords: ['luxury gifts', 'roses', 'flowers', 'bouquets', 'same-day delivery', 'Kolkata', 'premium gifts', 'New Eco Roses'],
+  description: 'India\'s finest luxury floral & gifting boutique. Hand-curated roses, bespoke bouquets, and personalized gifts with same-day delivery.',
+  keywords: ['luxury gifts', 'roses', 'flowers', 'bouquets', 'same-day delivery', 'India', 'premium gifts', 'New Eco Roses'],
   icons: {
     icon: [
       { url: '/favicon_io/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
@@ -143,7 +144,7 @@ fbq('track', 'PageView');`,
         <Suspense fallback={null}>
           <MetaPixelRouteTracker />
         </Suspense>
-        <LayoutWrapper>
+        <LayoutWrapper seoSlot={<SeoJournal />}>
           {children}
         </LayoutWrapper>
       </body>

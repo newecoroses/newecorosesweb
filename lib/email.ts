@@ -116,7 +116,7 @@ function shell(headerHtml: string, bodyHtml: string): string {
               New Eco Roses
             </p>
             <p style="margin:0 0 4px;color:#9ca3af;font-size:11px;font-family:Arial,sans-serif;">
-              Premium Fresh Flowers &amp; Luxury Gifts · Kolkata, West Bengal
+              Premium Fresh Flowers &amp; Luxury Gifts · India
             </p>
             <p style="margin:16px 0 0;color:#4b5563;font-size:10px;font-family:Arial,sans-serif;">
               © ${new Date().getFullYear()} New Eco Roses. All rights reserved.
@@ -374,7 +374,7 @@ export function buildOrderConfirmationHtml(data: OrderEmailData, siteUrl = 'http
                         NEW ECO ROSES
                       </p>
                       <p style="margin:3px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:#52525b;font-weight:600;">
-                        Luxury Botanical Atelier &bull; Kolkata
+                        Luxury Botanical Atelier &bull; India
                       </p>
                       <p style="margin:3px 0 0;font-family:'Courier New',Courier,monospace;font-size:9.5px;color:#71717a;">
                         support@newecoroses.com &bull; GSTIN: 19AAECN1234F1Z5
@@ -519,7 +519,7 @@ export function buildOrderConfirmationHtml(data: OrderEmailData, siteUrl = 'http
                     </td>
                     <td style="padding-bottom:10px;">
                       <p style="margin:0;font-size:13px;font-weight:700;color:#111111;">We check your order</p>
-                      <p style="margin:2px 0 0;font-size:12px;color:#6b7280;">Your order details &amp; receipt are confirmed with our Kolkata atelier.</p>
+                      <p style="margin:2px 0 0;font-size:12px;color:#6b7280;">Your order details &amp; receipt are confirmed with our atelier.</p>
                     </td>
                   </tr>
                   <tr>
@@ -583,7 +583,7 @@ export function buildOrderConfirmationHtml(data: OrderEmailData, siteUrl = 'http
                 NEW ECO ROSES
               </p>
               <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#6b7280;">
-                Luxury Botanical Atelier &bull; Kolkata, West Bengal &bull; &copy; ${new Date().getFullYear()} New Eco Roses
+                Luxury Botanical Atelier &bull; India &bull; &copy; ${new Date().getFullYear()} New Eco Roses
               </p>
             </td>
           </tr>

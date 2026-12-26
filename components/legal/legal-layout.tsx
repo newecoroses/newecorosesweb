@@ -72,7 +72,7 @@ export default function LegalLayout({ title, intro, sections, current }: {
                             <p className="text-[13px]" style={{ color: '#8a8a8a' }}>Contact</p>
                             <p className="mt-2 text-[15px] leading-relaxed" style={{ color: '#111111' }}>
                                 New Eco Roses, Regent Park &amp; New Alipore, Kolkata<br />
-                                <a href="mailto:newecoroses@gmail.com" className="underline underline-offset-4">newecoroses@gmail.com</a>
+                                <a href="mailto:support@newecoroses.com" className="underline underline-offset-4">support@newecoroses.com</a>
                                 {'  ·  '}
                                 <a href="tel:+919936911611" className="underline underline-offset-4">+91 99369 11611</a>
                             </p>

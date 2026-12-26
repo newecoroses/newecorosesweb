@@ -1,13 +1,13 @@
 import LegalLayout, { type LegalSection } from '@/components/legal/legal-layout';
 
 export const metadata = {
-    title: 'Privacy Policy — New Eco Roses Kolkata',
+    title: 'Privacy Policy — New Eco Roses',
     description: 'What personal information New Eco Roses collects, why, and the choices you have.',
 };
 
 const sections: LegalSection[] = [
     { title: 'Who we are', body: [
-        'New Eco Roses is a florist and gifting boutique with stores at Regent Park and New Alipore, Kolkata, and an online store at newecoroses.com. This policy explains what personal information we collect, how we use it and the choices you have.',
+        'New Eco Roses is a florist and gifting boutique with stores in Kolkata and Pune, and an online store at newecoroses.com. This policy explains what personal information we collect, how we use it and the choices you have.',
     ] },
     { title: 'What we collect', body: [
         { list: [

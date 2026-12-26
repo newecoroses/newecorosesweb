@@ -4051,7 +4051,7 @@ export const PRODUCTS: Product[] = [
         "id": "dec9-2",
         "name": "Cadbury Chocolate and Rose Heart Bouquet",
         "slug": "cadbury-chocolate-and-rose-heart-bouquet",
-        "description": "Handcrafted Cadbury Chocolate and Rose Heart Bouquet pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "description": "Handcrafted Cadbury Chocolate and Rose Heart Bouquet pairing indulgent chocolates with signature luxury floral presentation — curated fresh in India for memorable celebrations.",
         "collection": "Chocolate Bouquet",
         "collectionSlug": "chocolate-bouquet",
         "relationships": [
@@ -4080,7 +4080,7 @@ export const PRODUCTS: Product[] = [
         "id": "dec9-3",
         "name": "Cadbury Chocolate Gift Bouquet",
         "slug": "cadbury-chocolate-gift-bouquet",
-        "description": "Handcrafted Cadbury Chocolate Gift Bouquet pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "description": "Handcrafted Cadbury Chocolate Gift Bouquet pairing indulgent chocolates with signature luxury floral presentation — curated fresh in India for memorable celebrations.",
         "collection": "Chocolate Bouquet",
         "collectionSlug": "chocolate-bouquet",
         "relationships": [
@@ -4136,7 +4136,7 @@ export const PRODUCTS: Product[] = [
         "id": "dec9-5",
         "name": "Diagonal Ferrero Rocher Chocolate Bouquet",
         "slug": "diagonal-ferrero-rocher-chocolate-bouquet",
-        "description": "Handcrafted Diagonal Ferrero Rocher Chocolate Bouquet pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "description": "Handcrafted Diagonal Ferrero Rocher Chocolate Bouquet pairing indulgent chocolates with signature luxury floral presentation — curated fresh in India for memorable celebrations.",
         "collection": "Chocolate Bouquet",
         "collectionSlug": "chocolate-bouquet",
         "relationships": [
@@ -4448,7 +4448,7 @@ export const PRODUCTS: Product[] = [
         "id": "dec9-16",
         "name": "Golden Chocolate Bouquet with Baby's Breath",
         "slug": "golden-chocolate-bouquet-with-babys-breath",
-        "description": "Handcrafted Golden Chocolate Bouquet with Baby's Breath pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "description": "Handcrafted Golden Chocolate Bouquet with Baby's Breath pairing indulgent chocolates with signature luxury floral presentation — curated fresh in India for memorable celebrations.",
         "collection": "Chocolate Bouquet",
         "collectionSlug": "chocolate-bouquet",
         "relationships": [
@@ -4476,7 +4476,7 @@ export const PRODUCTS: Product[] = [
         "id": "dec9-17",
         "name": "Golden Chocolate Bouquet with Pink Ruffles",
         "slug": "golden-chocolate-bouquet-with-pink-ruffles",
-        "description": "Handcrafted Golden Chocolate Bouquet with Pink Ruffles pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "description": "Handcrafted Golden Chocolate Bouquet with Pink Ruffles pairing indulgent chocolates with signature luxury floral presentation — curated fresh in India for memorable celebrations.",
         "collection": "Chocolate Bouquet",
         "collectionSlug": "chocolate-bouquet",
         "relationships": [
@@ -4504,7 +4504,7 @@ export const PRODUCTS: Product[] = [
         "id": "dec9-18",
         "name": "Golden Chocolate Bouquet with Red Wrapping",
         "slug": "golden-chocolate-bouquet-with-red-wrapping",
-        "description": "Handcrafted Golden Chocolate Bouquet with Red Wrapping pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "description": "Handcrafted Golden Chocolate Bouquet with Red Wrapping pairing indulgent chocolates with signature luxury floral presentation — curated fresh in India for memorable celebrations.",
         "collection": "Chocolate Bouquet",
         "collectionSlug": "chocolate-bouquet",
         "relationships": [
@@ -4532,7 +4532,7 @@ export const PRODUCTS: Product[] = [
         "id": "dec9-19",
         "name": "Golden Chocolate Rose Bouquet",
         "slug": "golden-chocolate-rose-bouquet",
-        "description": "Handcrafted Golden Chocolate Rose Bouquet pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "description": "Handcrafted Golden Chocolate Rose Bouquet pairing indulgent chocolates with signature luxury floral presentation — curated fresh in India for memorable celebrations.",
         "collection": "Chocolate Bouquet",
         "collectionSlug": "chocolate-bouquet",
         "relationships": [
@@ -4588,7 +4588,7 @@ export const PRODUCTS: Product[] = [
         "id": "dec9-21",
         "name": "Happy Birthday Sweet Bouquet",
         "slug": "happy-birthday-sweet-bouquet",
-        "description": "Handcrafted Happy Birthday Sweet Bouquet pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "description": "Handcrafted Happy Birthday Sweet Bouquet pairing indulgent chocolates with signature luxury floral presentation — curated fresh in India for memorable celebrations.",
         "collection": "Chocolate Bouquet",
         "collectionSlug": "chocolate-bouquet",
         "relationships": [
@@ -4614,7 +4614,7 @@ export const PRODUCTS: Product[] = [
         "id": "dec9-22",
         "name": "Heart-Shaped Chocolate and Rose Gift Box",
         "slug": "heart-shaped-chocolate-and-rose-gift-box",
-        "description": "Handcrafted Heart-Shaped Chocolate and Rose Gift Box pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "description": "Handcrafted Heart-Shaped Chocolate and Rose Gift Box pairing indulgent chocolates with signature luxury floral presentation — curated fresh in India for memorable celebrations.",
         "collection": "Chocolate Bouquet",
         "collectionSlug": "chocolate-bouquet",
         "relationships": [
@@ -4644,7 +4644,7 @@ export const PRODUCTS: Product[] = [
         "id": "dec9-23",
         "name": "KitKat Chocolate Gift Cake with Red Bows",
         "slug": "kitkat-chocolate-gift-cake-with-red-bows",
-        "description": "Handcrafted KitKat Chocolate Gift Cake with Red Bows pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "description": "Handcrafted KitKat Chocolate Gift Cake with Red Bows pairing indulgent chocolates with signature luxury floral presentation — curated fresh in India for memorable celebrations.",
         "collection": "Chocolate Bouquet",
         "collectionSlug": "chocolate-bouquet",
         "relationships": [
@@ -4757,7 +4757,7 @@ export const PRODUCTS: Product[] = [
         "id": "dec9-27",
         "name": "Luxurious Gold Chocolate Bouquet",
         "slug": "luxurious-gold-chocolate-bouquet",
-        "description": "Handcrafted Luxurious Gold Chocolate Bouquet pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "description": "Handcrafted Luxurious Gold Chocolate Bouquet pairing indulgent chocolates with signature luxury floral presentation — curated fresh in India for memorable celebrations.",
         "collection": "Chocolate Bouquet",
         "collectionSlug": "chocolate-bouquet",
         "relationships": [
@@ -5009,7 +5009,7 @@ export const PRODUCTS: Product[] = [
         "id": "dec9-36",
         "name": "Red Rose and Chocolate Bouquet",
         "slug": "red-rose-and-chocolate-bouquet",
-        "description": "Handcrafted Red Rose and Chocolate Bouquet pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "description": "Handcrafted Red Rose and Chocolate Bouquet pairing indulgent chocolates with signature luxury floral presentation — curated fresh in India for memorable celebrations.",
         "collection": "Chocolate Bouquet",
         "collectionSlug": "chocolate-bouquet",
         "relationships": [
@@ -5038,7 +5038,7 @@ export const PRODUCTS: Product[] = [
         "id": "dec9-37",
         "name": "Red Rose and Dairy Milk Bouquet",
         "slug": "red-rose-and-dairy-milk-bouquet",
-        "description": "Handcrafted Red Rose and Dairy Milk Bouquet pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "description": "Handcrafted Red Rose and Dairy Milk Bouquet pairing indulgent chocolates with signature luxury floral presentation — curated fresh in India for memorable celebrations.",
         "collection": "Chocolate Bouquet",
         "collectionSlug": "chocolate-bouquet",
         "relationships": [
@@ -5067,7 +5067,7 @@ export const PRODUCTS: Product[] = [
         "id": "dec9-38",
         "name": "Red Rose and Gold Chocolate Heart",
         "slug": "red-rose-and-gold-chocolate-heart",
-        "description": "Handcrafted Red Rose and Gold Chocolate Heart pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "description": "Handcrafted Red Rose and Gold Chocolate Heart pairing indulgent chocolates with signature luxury floral presentation — curated fresh in India for memorable celebrations.",
         "collection": "Chocolate Bouquet",
         "collectionSlug": "chocolate-bouquet",
         "relationships": [
@@ -5125,7 +5125,7 @@ export const PRODUCTS: Product[] = [
         "id": "dec9-40",
         "name": "Red Rose Bouquet with Cadbury Chocolates",
         "slug": "red-rose-bouquet-with-cadbury-chocolates",
-        "description": "Handcrafted Red Rose Bouquet with Cadbury Chocolates pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "description": "Handcrafted Red Rose Bouquet with Cadbury Chocolates pairing indulgent chocolates with signature luxury floral presentation — curated fresh in India for memorable celebrations.",
         "collection": "Chocolate Bouquet",
         "collectionSlug": "chocolate-bouquet",
         "relationships": [
@@ -5212,7 +5212,7 @@ export const PRODUCTS: Product[] = [
         "id": "dec9-43",
         "name": "Red Roses and Dark Chocolate Gift Bouquet",
         "slug": "red-roses-and-dark-chocolate-gift-bouquet",
-        "description": "Handcrafted Red Roses and Dark Chocolate Gift Bouquet pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "description": "Handcrafted Red Roses and Dark Chocolate Gift Bouquet pairing indulgent chocolates with signature luxury floral presentation — curated fresh in India for memorable celebrations.",
         "collection": "Chocolate Bouquet",
         "collectionSlug": "chocolate-bouquet",
         "relationships": [
@@ -5299,7 +5299,7 @@ export const PRODUCTS: Product[] = [
         "id": "dec9-46",
         "name": "Rose and Chocolate Bouquet with Gold Bow",
         "slug": "rose-and-chocolate-bouquet-with-gold-bow",
-        "description": "Handcrafted Rose and Chocolate Bouquet with Gold Bow pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "description": "Handcrafted Rose and Chocolate Bouquet with Gold Bow pairing indulgent chocolates with signature luxury floral presentation — curated fresh in India for memorable celebrations.",
         "collection": "Chocolate Bouquet",
         "collectionSlug": "chocolate-bouquet",
         "relationships": [
@@ -5748,7 +5748,7 @@ export const PRODUCTS: Product[] = [
         "id": "dec9-62",
         "name": "Yellow Rose Bouquet with Bournville Chocolates",
         "slug": "yellow-rose-bouquet-with-bournville-chocolates",
-        "description": "Handcrafted Yellow Rose Bouquet with Bournville Chocolates pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "description": "Handcrafted Yellow Rose Bouquet with Bournville Chocolates pairing indulgent chocolates with signature luxury floral presentation — curated fresh in India for memorable celebrations.",
         "collection": "Chocolate Bouquet",
         "collectionSlug": "chocolate-bouquet",
         "relationships": [
@@ -5776,7 +5776,7 @@ export const PRODUCTS: Product[] = [
         "id": "dec9-63",
         "name": "Yellow Rose Bouquet with Chocolate Bars",
         "slug": "yellow-rose-bouquet-with-chocolate-bars",
-        "description": "Handcrafted Yellow Rose Bouquet with Chocolate Bars pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "description": "Handcrafted Yellow Rose Bouquet with Chocolate Bars pairing indulgent chocolates with signature luxury floral presentation — curated fresh in India for memorable celebrations.",
         "collection": "Chocolate Bouquet",
         "collectionSlug": "chocolate-bouquet",
         "relationships": [
@@ -5972,7 +5972,7 @@ export const PRODUCTS: Product[] = [
         "id": "dec13-6",
         "name": "Cadbury Dairy Milk Birthday Bouquet",
         "slug": "cadbury-dairy-milk-birthday-bouquet",
-        "description": "Handcrafted Cadbury Dairy Milk Birthday Bouquet pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "description": "Handcrafted Cadbury Dairy Milk Birthday Bouquet pairing indulgent chocolates with signature luxury floral presentation — curated fresh in India for memorable celebrations.",
         "collection": "Chocolate Bouquet",
         "collectionSlug": "chocolate-bouquet",
         "relationships": [
@@ -5998,7 +5998,7 @@ export const PRODUCTS: Product[] = [
         "id": "dec13-7",
         "name": "Cadbury Dairy Milk Chocolate Bouquet",
         "slug": "cadbury-dairy-milk-chocolate-bouquet",
-        "description": "Handcrafted Cadbury Dairy Milk Chocolate Bouquet pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "description": "Handcrafted Cadbury Dairy Milk Chocolate Bouquet pairing indulgent chocolates with signature luxury floral presentation — curated fresh in India for memorable celebrations.",
         "collection": "Chocolate Bouquet",
         "collectionSlug": "chocolate-bouquet",
         "relationships": [
@@ -6054,7 +6054,7 @@ export const PRODUCTS: Product[] = [
         "id": "dec13-9",
         "name": "Candy Rose Chocolate Bouquet",
         "slug": "candy-rose-chocolate-bouquet",
-        "description": "Handcrafted Candy Rose Chocolate Bouquet pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "description": "Handcrafted Candy Rose Chocolate Bouquet pairing indulgent chocolates with signature luxury floral presentation — curated fresh in India for memorable celebrations.",
         "collection": "Chocolate Bouquet",
         "collectionSlug": "chocolate-bouquet",
         "relationships": [
@@ -6668,7 +6668,7 @@ export const PRODUCTS: Product[] = [
         "id": "dec13-31",
         "name": "Lucky Bamboo in a Chocolate Wrapper Pot",
         "slug": "lucky-bamboo-in-a-chocolate-wrapper-pot",
-        "description": "Handcrafted Lucky Bamboo in a Chocolate Wrapper Pot pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "description": "Handcrafted Lucky Bamboo in a Chocolate Wrapper Pot pairing indulgent chocolates with signature luxury floral presentation — curated fresh in India for memorable celebrations.",
         "collection": "Chocolate Bouquet",
         "collectionSlug": "chocolate-bouquet",
         "relationships": [
@@ -7004,7 +7004,7 @@ export const PRODUCTS: Product[] = [
         "id": "dec13-43",
         "name": "Pink Rose Chocolate Gift Bouquet",
         "slug": "pink-rose-chocolate-gift-bouquet",
-        "description": "Handcrafted Pink Rose Chocolate Gift Bouquet pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "description": "Handcrafted Pink Rose Chocolate Gift Bouquet pairing indulgent chocolates with signature luxury floral presentation — curated fresh in India for memorable celebrations.",
         "collection": "Chocolate Bouquet",
         "collectionSlug": "chocolate-bouquet",
         "relationships": [
@@ -7172,7 +7172,7 @@ export const PRODUCTS: Product[] = [
         "id": "dec13-49",
         "name": "Red Rose Bouquet with Purple Chocolates",
         "slug": "red-rose-bouquet-with-purple-chocolates",
-        "description": "Handcrafted Red Rose Bouquet with Purple Chocolates pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "description": "Handcrafted Red Rose Bouquet with Purple Chocolates pairing indulgent chocolates with signature luxury floral presentation — curated fresh in India for memorable celebrations.",
         "collection": "Chocolate Bouquet",
         "collectionSlug": "chocolate-bouquet",
         "relationships": [
@@ -7228,7 +7228,7 @@ export const PRODUCTS: Product[] = [
         "id": "dec13-51",
         "name": "Red Rose, KitKat & Dairy Milk Bouquet",
         "slug": "red-rose-kitkat-and-dairy-milk-bouquet",
-        "description": "Handcrafted Red Rose, KitKat & Dairy Milk Bouquet pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "description": "Handcrafted Red Rose, KitKat & Dairy Milk Bouquet pairing indulgent chocolates with signature luxury floral presentation — curated fresh in India for memorable celebrations.",
         "collection": "Chocolate Bouquet",
         "collectionSlug": "chocolate-bouquet",
         "relationships": [
@@ -7256,7 +7256,7 @@ export const PRODUCTS: Product[] = [
         "id": "dec13-52",
         "name": "Red Rose and Golden Chocolate Bouquet",
         "slug": "red-rose-and-golden-chocolate-bouquet",
-        "description": "Handcrafted Red Rose and Golden Chocolate Bouquet pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "description": "Handcrafted Red Rose and Golden Chocolate Bouquet pairing indulgent chocolates with signature luxury floral presentation — curated fresh in India for memorable celebrations.",
         "collection": "Chocolate Bouquet",
         "collectionSlug": "chocolate-bouquet",
         "relationships": [
@@ -7284,7 +7284,7 @@ export const PRODUCTS: Product[] = [
         "id": "dec13-53",
         "name": "Red Rose and Golden Chocolate Heart",
         "slug": "red-rose-and-golden-chocolate-heart",
-        "description": "Handcrafted Red Rose and Golden Chocolate Heart pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "description": "Handcrafted Red Rose and Golden Chocolate Heart pairing indulgent chocolates with signature luxury floral presentation — curated fresh in India for memorable celebrations.",
         "collection": "Chocolate Bouquet",
         "collectionSlug": "chocolate-bouquet",
         "relationships": [
@@ -7313,7 +7313,7 @@ export const PRODUCTS: Product[] = [
         "id": "dec13-54",
         "name": "Red Roses and Cadbury Silk Bouquet",
         "slug": "red-roses-and-cadbury-silk-bouquet",
-        "description": "Handcrafted Red Roses and Cadbury Silk Bouquet pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "description": "Handcrafted Red Roses and Cadbury Silk Bouquet pairing indulgent chocolates with signature luxury floral presentation — curated fresh in India for memorable celebrations.",
         "collection": "Chocolate Bouquet",
         "collectionSlug": "chocolate-bouquet",
         "relationships": [
@@ -7397,7 +7397,7 @@ export const PRODUCTS: Product[] = [
         "id": "dec13-57",
         "name": "Red Roses and Purple Chocolate Bouquet",
         "slug": "red-roses-and-purple-chocolate-bouquet",
-        "description": "Handcrafted Red Roses and Purple Chocolate Bouquet pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "description": "Handcrafted Red Roses and Purple Chocolate Bouquet pairing indulgent chocolates with signature luxury floral presentation — curated fresh in India for memorable celebrations.",
         "collection": "Chocolate Bouquet",
         "collectionSlug": "chocolate-bouquet",
         "relationships": [
@@ -7510,7 +7510,7 @@ export const PRODUCTS: Product[] = [
         "id": "dec13-61",
         "name": "Romantic Red Roses and Golden Chocolates",
         "slug": "romantic-red-roses-and-golden-chocolates",
-        "description": "Handcrafted Romantic Red Roses and Golden Chocolates pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "description": "Handcrafted Romantic Red Roses and Golden Chocolates pairing indulgent chocolates with signature luxury floral presentation — curated fresh in India for memorable celebrations.",
         "collection": "Chocolate Bouquet",
         "collectionSlug": "chocolate-bouquet",
         "relationships": [
@@ -7626,7 +7626,7 @@ export const PRODUCTS: Product[] = [
         "id": "dec13-65",
         "name": "Romantic Roses and Ferrero Rocher Display",
         "slug": "romantic-roses-and-ferrero-rocher-display",
-        "description": "Handcrafted Romantic Roses and Ferrero Rocher Display pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "description": "Handcrafted Romantic Roses and Ferrero Rocher Display pairing indulgent chocolates with signature luxury floral presentation — curated fresh in India for memorable celebrations.",
         "collection": "Chocolate Bouquet",
         "collectionSlug": "chocolate-bouquet",
         "relationships": [
@@ -7655,7 +7655,7 @@ export const PRODUCTS: Product[] = [
         "id": "dec13-66",
         "name": "Romantic Roses and Golden Chocolates",
         "slug": "romantic-roses-and-golden-chocolates",
-        "description": "Handcrafted Romantic Roses and Golden Chocolates pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "description": "Handcrafted Romantic Roses and Golden Chocolates pairing indulgent chocolates with signature luxury floral presentation — curated fresh in India for memorable celebrations.",
         "collection": "Chocolate Bouquet",
         "collectionSlug": "chocolate-bouquet",
         "relationships": [
@@ -7853,7 +7853,7 @@ export const PRODUCTS: Product[] = [
         "id": "dec13-73",
         "name": "Sweeter Than Chocolate Bouquet",
         "slug": "sweeter-than-chocolate-bouquet",
-        "description": "Handcrafted Sweeter Than Chocolate Bouquet pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "description": "Handcrafted Sweeter Than Chocolate Bouquet pairing indulgent chocolates with signature luxury floral presentation — curated fresh in India for memorable celebrations.",
         "collection": "Chocolate Bouquet",
         "collectionSlug": "chocolate-bouquet",
         "relationships": [
@@ -8049,7 +8049,7 @@ export const PRODUCTS: Product[] = [
         "id": "dec13-80",
         "name": "Yellow Rose Bouquet with Ferrero Rocher",
         "slug": "yellow-rose-bouquet-with-ferrero-rocher",
-        "description": "Handcrafted Yellow Rose Bouquet with Ferrero Rocher pairing indulgent chocolates with signature luxury floral presentation — curated fresh in Kolkata for memorable celebrations.",
+        "description": "Handcrafted Yellow Rose Bouquet with Ferrero Rocher pairing indulgent chocolates with signature luxury floral presentation — curated fresh in India for memorable celebrations.",
         "collection": "Chocolate Bouquet",
         "collectionSlug": "chocolate-bouquet",
         "relationships": [

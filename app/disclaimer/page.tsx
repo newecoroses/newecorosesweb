@@ -1,7 +1,7 @@
 import LegalLayout, { type LegalSection } from '@/components/legal/legal-layout';
 
 export const metadata = {
-    title: 'Disclaimer — New Eco Roses Kolkata',
+    title: 'Disclaimer — New Eco Roses',
     description: 'Important notes about our products, images, information and third-party services.',
 };
 

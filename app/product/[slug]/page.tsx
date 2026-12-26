@@ -1062,7 +1062,7 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
                                         "A beautiful arrangement of blush pink roses complemented by delicate baby's breath."}
                                 </p>
                                 <p className="font-dm-sans text-xs sm:text-sm text-gray-500 font-normal">
-                                    Handcrafted daily by master florists at our Kolkata floral studio using the freshest morning harvests. Delivered in signature gift presentation with personalized greeting note card.
+                                    Handcrafted daily by master florists at our floral studio using the freshest morning harvests. Delivered in signature gift presentation with personalized greeting note card.
                                 </p>
                             </div>
                         )}

@@ -7,8 +7,9 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowRight, Star, Quote, Truck, Gift, MessageCircle, ChevronRight } from 'lucide-react';
 
 import HeroSlider from '@/components/home/hero-slider';
-import SearchBar from '@/components/home/search-bar';
 import CategoryGrid from '@/components/home/category-grid';
+import OccasionSection from '@/components/home/occasion-section';
+import HeroCarousel from '@/components/home/hero-carousel';
 import FeaturedPicks from '@/components/home/featured-picks';
 import PromoSlider from '@/components/home/promo-slider';
 import ReviewVideos from '@/components/home/review-videos';
@@ -71,6 +72,13 @@ const staggerContainer = {
     transition: { staggerChildren: 0.06 },
   },
 };
+
+// The homepage shows a preview of each product section. The full lists live on the shop page.
+// (Rendering every product here put 300+ cards and images on the homepage and made it slow.)
+const HOME_SECTION_LIMIT = 12;
+
+const SHOW_WHY_SECTION = false;
+const SHOW_PROMO_SLIDER = false;
 
 export default function Home() {
   const [products, setProducts] = useState<DBProduct[]>([]);
@@ -164,50 +172,49 @@ export default function Home() {
   );
 
 
+  // While the data loads, the top of the page (categories, occasion cards, banners,
+  // flower picks) is already shown because it does not need the database. Only the
+  // data-driven part below it is a skeleton, shaped like the real "Our Best Picks" grid.
   if (!loaded) {
     return (
-      <div className="pt-[90px] pb-20 min-h-[80vh] bg-white">
-        {/* Skeleton hero */}
-        <div className="px-4 md:px-8 pt-4">
-          <div className="w-full aspect-[21/9] md:aspect-[3/1] rounded-3xl bg-[#f5f0ea] animate-pulse" />
+      <>
+        <div className="pt-[90px] sm:pt-[94px] lg:pt-[98px] bg-white">
+          <OccasionSection />
         </div>
-        {/* Skeleton search */}
-        <div className="max-w-2xl mx-auto px-4 py-5">
-          <div className="h-14 rounded-xl bg-[#faf7f2] animate-pulse" />
+        <div className="bg-white">
+          <HeroCarousel />
         </div>
-        {/* Skeleton categories */}
-        <div className="flex gap-3 px-4 py-4 overflow-hidden">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="w-[72px] h-[72px] rounded-2xl bg-[#faf7f2] animate-pulse flex-shrink-0" />
-          ))}
+        <div className="bg-white">
+          <FeaturedPicks />
         </div>
-        {/* Skeleton products grid */}
-        <div className="max-w-7xl mx-auto px-4 md:px-8 mt-8">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-6">
-            {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="aspect-[3/4] bg-[#faf7f2] rounded-2xl animate-pulse" />
-            ))}
+        <section className="pt-4 pb-8 md:pt-5 md:pb-12 bg-white" aria-hidden="true">
+          <div className="max-w-[1600px] mx-auto px-3 sm:px-4 md:px-[50px]">
+            <div className="h-6 w-40 rounded-md bg-[#f5f0ea] animate-pulse mb-3 md:mb-4" />
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 md:gap-5">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <div key={i}>
+                  <div className="aspect-[3/4] bg-[#faf7f2] rounded-2xl animate-pulse" />
+                  <div className="h-4 w-3/4 rounded bg-[#f5f0ea] animate-pulse mt-3" />
+                  <div className="h-4 w-1/3 rounded bg-[#f5f0ea] animate-pulse mt-2" />
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
-      </div>
+        </section>
+      </>
     );
   }
 
   return (
     <>
-      {/* ═══ 1. HERO BANNER CAROUSEL ═══ */}
+      {/* ═══ 1. CATEGORY ICONS + GIFTS FOR EVERY OCCASION ═══ */}
       <div className="pt-[90px] sm:pt-[94px] lg:pt-[98px] bg-white">
-        <HeroSlider />
+        <OccasionSection />
       </div>
 
-      {/* ═══ 2. SEARCH BAR WITH TYPING ANIMATION ═══ */}
+      {/* ═══ 2. HERO BANNER CAROUSEL (centre mode, neighbours peek in) ═══ */}
       <div className="bg-white">
-        <SearchBar />
-      </div>
-
-      {/* ═══ 3. CATEGORY GRID ═══ */}
-      <div className="bg-white">
-        <CategoryGrid />
+        <HeroCarousel />
       </div>
 
       {/* ═══ 3.5 FEATURED PICKS — Fav Flowers + Birthday Gifts ═══ */}
@@ -215,22 +222,23 @@ export default function Home() {
         <FeaturedPicks />
       </div>
 
-      {/* ═══ 4. PROMO SLIDER BANNERS ═══ */}
-      <div className="bg-white pb-6">
-        <PromoSlider />
-      </div>
+      {/* ═══ 4. PROMO SLIDER BANNERS — hidden on request (set SHOW_PROMO_SLIDER = true to bring it back) ═══ */}
+      {SHOW_PROMO_SLIDER && (
+        <div className="bg-white pb-6">
+          <PromoSlider />
+        </div>
+      )}
 
       {/* ═══ 5. PRODUCT GRID — ALL PRODUCTS ═══ */}
-      <section className="py-8 md:py-14 bg-white border-t border-[#f0ece4]">
-        <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-8">
+      <section className="pt-4 pb-8 md:pt-5 md:pb-12 bg-white">
+        <div className="max-w-[1600px] mx-auto px-3 sm:px-4 md:px-[50px]">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
             viewport={{ once: true }}
-            className="mb-5 md:mb-8"
+            className="mb-3 md:mb-4"
           >
-            <span className="block text-[10px] uppercase tracking-[0.16em] font-bold text-gray-400 mb-1">CURATED FOR YOU</span>
             <h2 className="font-sans text-base sm:text-lg md:text-xl font-extrabold text-[#1c1917] tracking-tight">Our Best Picks</h2>
           </motion.div>
 
@@ -271,11 +279,11 @@ export default function Home() {
 
       {/* ═══ SHOP BY RELATIONSHIP ═══ */}
       {showRelationships && (
-        <section className="relative py-10 sm:py-14 md:py-16 bg-[#cde5fc] overflow-hidden my-4">
+        <section className="relative py-6 sm:py-8 md:py-10 bg-[#cde5fc] overflow-hidden my-4">
           {/* Top Scalloped Dual Layer Wave Border */}
           <div className="scallop-wave-top pointer-events-none" />
 
-          <div className="max-w-7xl mx-auto px-3 sm:px-6 md:px-8 relative z-10">
+          <div className="max-w-[1600px] mx-auto px-3 sm:px-6 md:px-[50px] relative z-10">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -339,18 +347,16 @@ export default function Home() {
       )}
 
       {/* ═══ LUXURY COLLECTION GRID ═══ */}
-      <section id="categories" className="py-8 md:py-16 bg-white">
-        <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-8">
+      <section id="categories" className="pt-4 pb-6 md:pt-6 md:pb-10 bg-white">
+        <div className="max-w-[1600px] mx-auto px-3 sm:px-4 md:px-[50px]">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
             viewport={{ once: true }}
-            className="mb-5 md:mb-8"
+            className="mb-3 md:mb-4"
           >
-            <span className="block text-[10px] uppercase tracking-[0.16em] font-bold text-gray-400 mb-1">Browse Categories</span>
             <h2 className="font-sans text-base sm:text-lg md:text-xl font-extrabold text-[#1c1917] tracking-tight">Our Collections</h2>
-            <p className="text-gray-500 text-xs font-normal mt-0.5 max-w-lg">Discover thoughtfully arranged categories, each designed to make every occasion unforgettable.</p>
           </motion.div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 auto-rows-[180px] md:auto-rows-[240px]">
             {displayCollections.map((cat, idx) => (
@@ -407,14 +413,14 @@ export default function Home() {
 
       {/* ═══ CELEBRATIONS CALENDAR ═══ */}
       {showCelebrations && visibleCelebrations.length > 0 && (
-        <section className="py-12 md:py-16 bg-white border-t border-[#f0ece4]">
-          <div className="max-w-7xl mx-auto px-4 md:px-8">
+        <section className="py-6 md:py-9 bg-white border-t border-[#f0ece4]">
+          <div className="max-w-[1600px] mx-auto px-4 md:px-[50px]">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6 }}
               viewport={{ once: true }}
-              className="mb-8 md:mb-12"
+              className="mb-4 md:mb-6"
             >
               <span className="block text-[10px] md:text-xs uppercase tracking-[0.25em] font-medium text-[#bfa81f] mb-3">Mark Your Calendar</span>
               <h2 className="font-serif text-xl md:text-3xl text-[#3a3226]">Celebrations Calendar</h2>
@@ -450,8 +456,8 @@ export default function Home() {
 
       {/* ═══ NEW ARRIVALS ═══ */}
       {showNewArrivals && newArrivals.length > 0 && (
-        <section className="py-8 md:py-14 bg-[#faf7f2] border-y border-[#ede4d6]">
-          <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-8">
+        <section className="py-5 md:py-8 bg-[#faf7f2] border-y border-[#ede4d6]">
+          <div className="max-w-[1600px] mx-auto px-3 sm:px-4 md:px-[50px]">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -464,7 +470,7 @@ export default function Home() {
               <p className="text-gray-500 text-xs font-normal mt-0.5 max-w-lg">Discover our latest collection of premium gifts and floral arrangements.</p>
             </motion.div>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 md:gap-5">
-              {newArrivals.map((product, idx) => (
+              {newArrivals.slice(0, HOME_SECTION_LIMIT).map((product, idx) => (
                 <ProductCard key={product.id} product={product as unknown as { id: string; name: string; image_url: string; slug: string; stock: number; image_scale?: number; tag?: string }} index={idx} />
               ))}
             </div>
@@ -474,8 +480,8 @@ export default function Home() {
 
       {/* ═══ BEST SELLERS ═══ */}
       {showBestSellers && bestSellers.length > 0 && (
-        <section className="py-8 md:py-14 bg-white">
-          <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-8">
+        <section className="py-5 md:py-8 bg-white">
+          <div className="max-w-[1600px] mx-auto px-3 sm:px-4 md:px-[50px]">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -488,7 +494,7 @@ export default function Home() {
               <p className="text-gray-500 text-xs font-normal mt-0.5 max-w-lg">Our most adored premium gifts — curated for those who appreciate the finest.</p>
             </motion.div>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 md:gap-5">
-              {bestSellers.map((product, idx) => (
+              {bestSellers.slice(0, HOME_SECTION_LIMIT).map((product, idx) => (
                 <ProductCard key={product.id} product={product as unknown as { id: string; name: string; image_url: string; slug: string; stock: number; image_scale?: number; tag?: string }} index={idx} />
               ))}
             </div>
@@ -503,8 +509,8 @@ export default function Home() {
 
       {/* ═══ TRENDING NOW ═══ */}
       {trending.length > 0 && (
-        <section className="py-8 md:py-14 bg-[#faf7f2] border-b border-[#ede4d6]">
-          <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-8">
+        <section className="py-5 md:py-8 bg-[#faf7f2] border-b border-[#ede4d6]">
+          <div className="max-w-[1600px] mx-auto px-3 sm:px-4 md:px-[50px]">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -517,7 +523,7 @@ export default function Home() {
               <p className="text-gray-500 text-xs font-normal mt-0.5 max-w-lg">Customer favorites catching everyone&apos;s attention right now.</p>
             </motion.div>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 md:gap-5">
-              {trending.map((product, idx) => (
+              {trending.slice(0, HOME_SECTION_LIMIT).map((product, idx) => (
                 <ProductCard key={product.id} product={product as any} index={idx} />
               ))}
             </div>
@@ -527,8 +533,8 @@ export default function Home() {
 
       {/* ═══ FEATURED ROSES GRID ═══ */}
       {showFeaturedRoses && featuredRoses.length > 0 && (
-        <section className="py-8 md:py-16 bg-[#faf7f2]">
-          <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-8">
+        <section className="py-5 md:py-9 bg-[#faf7f2]">
+          <div className="max-w-[1600px] mx-auto px-3 sm:px-4 md:px-[50px]">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -564,8 +570,8 @@ export default function Home() {
 
       {/* ═══ ABOUT BRAND ═══ */}
       {showOurStory && (
-        <section id="about" className="py-8 md:py-16 bg-white">
-          <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-8">
+        <section id="about" className="py-5 md:py-9 bg-white">
+          <div className="max-w-[1600px] mx-auto px-3 sm:px-4 md:px-[50px]">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-20 items-center">
               <motion.div initial={{ opacity: 0, x: -30 }} whileInView={{ opacity: 1, x: 0 }} transition={{ duration: 0.7 }} viewport={{ once: true }} className="relative aspect-[4/5] rounded-3xl overflow-hidden shadow-card">
                 <Image src="/images/our-story.webp" alt="New Eco Roses Storefront" fill className="object-cover" sizes="(max-width: 1024px) 100vw, 50vw" />
@@ -576,7 +582,7 @@ export default function Home() {
                   Crafted With Love,<br /><em className="italic text-[#bfa81f]">Delivered With Care</em>
                 </h2>
                 <p className="text-[#8a7a5a] leading-relaxed mb-5 font-light max-w-lg">
-                  At New Eco Roses, we believe every occasion deserves to be celebrated beautifully. Located in the heart of Kolkata, we have built a reputation as one of the city&apos;s most trusted and loved gifting destinations.
+                  At New Eco Roses, we believe every occasion deserves to be celebrated beautifully. With stores in Kolkata and Pune, we have built a reputation as one of India&apos;s most trusted and loved gifting destinations.
                 </p>
                 <p className="text-[#8a7a5a] leading-relaxed mb-10 font-light max-w-lg">
                   Every arrangement is crafted using fresh, handpicked blooms sourced with care and arranged by experienced florists who understand the art of elegance.
@@ -603,8 +609,8 @@ export default function Home() {
 
       {/* ═══ TESTIMONIALS ═══ */}
       {showTestimonials && testimonials.length > 0 && (
-        <section className="py-8 md:py-16 bg-[#faf7f2] overflow-hidden">
-          <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-8 mb-6">
+        <section className="py-5 md:py-9 bg-[#faf7f2] overflow-hidden">
+          <div className="max-w-[1600px] mx-auto px-3 sm:px-4 md:px-[50px] mb-6">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -653,8 +659,9 @@ export default function Home() {
         </section>
       )}
 
-      {/* ═══ WHY CHOOSE US ═══ */}
-      <section className="py-20 md:py-32 overflow-hidden relative bg-[#FAF7F2]">
+      {/* ═══ WHY CHOOSE US — hidden for now (set SHOW_WHY_SECTION = true to bring it back) ═══ */}
+      {SHOW_WHY_SECTION && (
+      <section className="py-10 md:py-16 overflow-hidden relative bg-[#FAF7F2]">
         {/* Custom Luxury Background Image */}
         <Image
           src="/why%20new%20eco%20roses%20banner.webp"
@@ -805,9 +812,10 @@ export default function Home() {
           </div>
         </div>
       </section>
+      )}
 
       {/* ═══ CTA BANNER ═══ */}
-      <section className="relative py-20 md:py-32 overflow-hidden">
+      <section className="relative py-10 md:py-16 overflow-hidden">
         <Image src="/images/banners/cta-banner.webp" alt="Premium gifts" fill className="object-cover" sizes="100vw" />
         <div className="absolute inset-0 bg-black/50" />
         <div className="relative z-10 text-center px-6">

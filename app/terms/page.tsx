@@ -1,13 +1,13 @@
 import LegalLayout, { type LegalSection } from '@/components/legal/legal-layout';
 
 export const metadata = {
-    title: 'Terms of Service — New Eco Roses Kolkata',
-    description: 'The terms that apply when you shop with New Eco Roses, online or in our Kolkata stores.',
+    title: 'Terms of Service — New Eco Roses',
+    description: 'The terms that apply when you shop with New Eco Roses, online or in our stores.',
 };
 
 const sections: LegalSection[] = [
     { title: 'Agreement', body: [
-        'These terms apply whenever you use newecoroses.com or buy from New Eco Roses ("we", "us"), including our stores at Regent Park and New Alipore, Kolkata. By placing an order or creating an account you agree to them. If you do not agree, please do not use the service.',
+        'These terms apply whenever you use newecoroses.com or buy from New Eco Roses ("we", "us"), including our stores in Kolkata and Pune. By placing an order or creating an account you agree to them. If you do not agree, please do not use the service.',
     ] },
     { title: 'Your account', body: [
         'You can browse and order as a guest or sign in with Google. When you sign in, we receive your name, email address and profile photo from Google, and you may add optional details such as a mobile number, birthday, anniversary, saved address and special dates.',

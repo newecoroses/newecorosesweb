@@ -17,8 +17,8 @@ const heartCategories = [
 
 export default function CelebrateLove() {
     return (
-        <section className="py-12 md:py-20 bg-white">
-            <div className="max-w-7xl mx-auto px-4 md:px-8">
+        <section className="py-6 md:py-10 bg-white">
+            <div className="max-w-[1600px] mx-auto px-4 md:px-[50px]">
                 <div className="flex flex-col lg:flex-row gap-10 lg:gap-14 items-center">
                     {/* Left Banner */}
                     <motion.div

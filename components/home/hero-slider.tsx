@@ -14,7 +14,7 @@ interface BannerItem {
     endDate?: string;
 }
 
-const ALL_BANNERS: BannerItem[] = [
+export const ALL_BANNERS: BannerItem[] = [
     {
         id: 'anniversary-flowers-and-gifts',
         src: '/images/banners/hero/anniversary-flowers-and-gifts.webp',

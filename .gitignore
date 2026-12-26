@@ -42,3 +42,6 @@ next-env.d.ts
 
 # Picture Studio key (never commit)
 picture-update-tools/magichour.key
+
+# Original picture drafts (not needed on the live site)
+/public/cards for desktop/
